@@ -1,0 +1,75 @@
+// Layout for customers: top bar (logo, search, cart, account) + centered content.
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import { ShoppingCart, ClipboardList, UserRound, LogOut } from 'lucide-react';
+import { logout } from '../store/authSlice';
+import { selectCartCount } from '../store/cartSlice';
+import { Badge, SearchInput } from '../components/ui';
+
+export function CustomerLayout() {
+  const user = useSelector((state) => state.auth.user);
+  const cartCount = useSelector(selectCartCount);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+
+  // The search box mirrors ?search= in the address, which the catalog reads.
+  const [search, setSearch] = useState(searchParams.get('search') || '');
+  useEffect(() => {
+    setSearch(searchParams.get('search') || '');
+  }, [searchParams]);
+
+  function handleSearch(event) {
+    event.preventDefault();
+    const text = search.trim();
+    navigate(text ? `/products?search=${encodeURIComponent(text)}` : '/products');
+  }
+
+  async function handleLogout() {
+    await dispatch(logout());
+    navigate('/login');
+  }
+
+  const linkClass = ({ isActive }) => `topbar-link ${isActive ? 'active' : ''}`;
+
+  return (
+    <>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <Link to="/products" className="topbar-logo">
+            Pharmacie du Jasmin
+          </Link>
+
+          <form className="topbar-search" onSubmit={handleSearch} role="search">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search medicines" label="Search medicines" />
+          </form>
+
+          <nav className="topbar-links" aria-label="Account">
+            <NavLink to="/cart" className={linkClass} title="Cart">
+              <ShoppingCart size={20} aria-hidden="true" />
+              <span className="nav-label">Cart</span>
+              {cartCount > 0 && <Badge color="blue">{cartCount}</Badge>}
+            </NavLink>
+            <NavLink to="/my-orders" className={linkClass} title="My orders">
+              <ClipboardList size={20} aria-hidden="true" />
+              <span className="nav-label">My orders</span>
+            </NavLink>
+            <NavLink to="/profile" className={linkClass} title="Profile">
+              <UserRound size={20} aria-hidden="true" />
+              <span className="nav-label">{user.name}</span>
+            </NavLink>
+            <button className="topbar-link" onClick={handleLogout} title="Log out">
+              <LogOut size={20} aria-hidden="true" />
+              <span className="nav-label">Log out</span>
+            </button>
+          </nav>
+        </div>
+      </header>
+
+      <main className="customer-content">
+        <Outlet />
+      </main>
+    </>
+  );
+}

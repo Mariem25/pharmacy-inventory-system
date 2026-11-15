@@ -1,0 +1,109 @@
+// Layout for cashier, pharmacist and admin: fixed sidebar + page content.
+import { useEffect } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useDispatch, useSelector } from 'react-redux';
+import {
+  LayoutDashboard,
+  ShoppingCart,
+  ClipboardList,
+  Pill,
+  Package,
+  TriangleAlert,
+  Truck,
+  FileText,
+  ChartColumn,
+  Users,
+  UserRound,
+  LogOut,
+} from 'lucide-react';
+import { logout, STAFF_ROLES, MANAGER_ROLES } from '../store/authSlice';
+import { fetchCounts } from '../store/countsSlice';
+import { Badge } from '../components/ui';
+import { ROLE_LABELS } from '../format';
+
+// Every staff page, with the roles that may open it. The sidebar shows
+// only the pages the logged-in role can use. (The server checks the role
+// again on every request; this list is only about what to display.)
+const NAV_ITEMS = [
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: STAFF_ROLES },
+  { to: '/pos', label: 'Point of sale', icon: ShoppingCart, roles: STAFF_ROLES },
+  { to: '/orders', label: 'Order queue', icon: ClipboardList, roles: STAFF_ROLES, count: 'orders' },
+  { to: '/products', label: 'Catalog', icon: Pill, roles: STAFF_ROLES },
+  { to: '/inventory', label: 'Inventory', icon: Package, roles: MANAGER_ROLES },
+  { to: '/alerts', label: 'Alerts', icon: TriangleAlert, roles: MANAGER_ROLES, count: 'alerts' },
+  { to: '/suppliers', label: 'Suppliers', icon: Truck, roles: MANAGER_ROLES },
+  { to: '/purchase-orders', label: 'Purchase orders', icon: FileText, roles: MANAGER_ROLES },
+  { to: '/reports', label: 'Reports', icon: ChartColumn, roles: MANAGER_ROLES },
+  { to: '/admin/users', label: 'Users', icon: Users, roles: ['admin'] },
+  { to: '/profile', label: 'Profile', icon: UserRound, roles: STAFF_ROLES },
+];
+
+export function StaffLayout() {
+  const user = useSelector((state) => state.auth.user);
+  const counts = useSelector((state) => state.counts.data);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // Refresh the badge numbers each time the user moves to another page.
+  useEffect(() => {
+    dispatch(fetchCounts());
+  }, [dispatch, location.pathname]);
+
+  const badgeNumbers = counts && {
+    orders: counts.pending_orders,
+    alerts: counts.low_stock_count + counts.expiring_count + counts.expired_count,
+  };
+
+  async function handleLogout() {
+    await dispatch(logout());
+    navigate('/login');
+  }
+
+  return (
+    <div className="staff-layout">
+      <aside className="sidebar">
+        <div className="sidebar-brand">
+          Pharmacie du Jasmin
+          <small>Staff</small>
+        </div>
+
+        <nav className="sidebar-nav" aria-label="Main">
+          {NAV_ITEMS.filter((item) => item.roles.includes(user.role)).map((item) => {
+            const number = item.count && badgeNumbers ? badgeNumbers[item.count] : null;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                title={item.label}
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              >
+                <item.icon size={20} aria-hidden="true" />
+                <span className="nav-label">{item.label}</span>
+                {/* Gray when zero, orange when something is waiting. */}
+                {number !== null && <Badge color={number > 0 ? 'orange' : 'gray'}>{number}</Badge>}
+              </NavLink>
+            );
+          })}
+        </nav>
+
+        <div className="sidebar-user">
+          <div className="sidebar-user-name">
+            <strong>{user.name}</strong>
+            {ROLE_LABELS[user.role]}
+          </div>
+          <button className="nav-item" style={{ width: '100%', border: 'none', background: 'none', cursor: 'pointer' }} onClick={handleLogout} title="Log out">
+            <LogOut size={20} aria-hidden="true" />
+            <span className="nav-label" style={{ textAlign: 'left' }}>Log out</span>
+          </button>
+        </div>
+      </aside>
+
+      <main className="staff-main">
+        <div className="staff-content">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,65 @@
+/* Design tokens: every color, size and radius from DESIGN.md, as CSS
+   variables. Components use only these names, never raw values. */
+:root {
+  /* Accent: primary actions, focus and the active nav item only */
+  --primary: #1b6e6b;
+  --primary-pressed: #155955;
+  --primary-soft: #e3f1f0;
+  --on-primary: #ffffff;
+  --link: #0075de;
+
+  /* Surfaces */
+  --canvas: #ffffff;
+  --surface: #f6f5f4;
+  --surface-soft: #fafaf9;
+  --hairline: #e5e3df;
+  --hairline-strong: #c8c4be;
+
+  /* Text */
+  --ink: #1a1a1a;
+  --charcoal: #37352f;
+  --slate: #5d5b54;
+  --steel: #787671;
+  --muted: #a4a097;
+
+  /* Semantic solids: icons, borders and dots only, never text on white */
+  --success: #1aae39;
+  --warning: #dd5b00;
+  --error: #e03131;
+
+  /* Status badge pairs (background / text) */
+  --badge-green-bg: #d9f3e1;
+  --badge-green-text: #1e7b34;
+  --badge-orange-bg: #ffe8d4;
+  --badge-orange-text: #793400;
+  --badge-red-bg: #fde0ec;
+  --badge-red-text: #a12828;
+  --badge-blue-bg: #dcecfa;
+  --badge-blue-text: #0b5394;
+  --badge-yellow-bg: #fef7d6;
+  --badge-yellow-text: #8a4b00;
+  --badge-gray-bg: #f0eeec;
+  --badge-gray-text: #37352f;
+
+  /* Spacing (4px base) */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-xxl: 48px;
+
+  /* Corner radius */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Shadows: almost none */
+  --shadow-raised: rgba(15, 15, 15, 0.04) 0px 1px 2px 0px;
+  --shadow-overlay: rgba(15, 15, 15, 0.16) 0px 16px 48px -8px;
+
+  --font: Inter, -apple-system, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
+  --ease: 160ms ease;
+}

@@ -1,0 +1,235 @@
+-- =====================================================================
+-- schema.sql  —  all tables for the pharmacy app.
+--
+-- Loaded as pharmacy_app (never root) into `pharmacy`, and by the tests
+-- into `pharmacy_test`. There is deliberately no "USE ..." line here, so
+-- the same file works for both databases.
+--
+-- WARNING: this drops and recreates every table. All data is lost.
+-- =====================================================================
+
+SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS
+  stock_adjustments, sale_items, sales, order_items, orders,
+  purchase_order_items, purchase_orders, batches, products,
+  suppliers, categories, users;
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- ---------------------------------------------------------------------
+-- users: everyone who can log in. The role decides what they may do.
+-- ---------------------------------------------------------------------
+CREATE TABLE users (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name          VARCHAR(100) NOT NULL,
+  email         VARCHAR(255) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,          -- bcrypt hash, never the password
+  role          ENUM('customer', 'cashier', 'pharmacist', 'admin') NOT NULL DEFAULT 'customer',
+  phone         VARCHAR(30)  NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_email (email)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- categories: pain relief, vitamins, skin care, ...
+-- ---------------------------------------------------------------------
+CREATE TABLE categories (
+  id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(100) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_categories_name (name)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- products: one row per medicine.
+-- There is NO stock column here. On-hand stock is the sum of the product's
+-- non-expired batches. quantity_reserved counts boxes held for approved
+-- pickup orders that have not been collected yet.
+-- Prices are DECIMAL(10,3) because the Tunisian dinar has 3 decimals.
+-- ---------------------------------------------------------------------
+CREATE TABLE products (
+  id                    INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name                  VARCHAR(150) NOT NULL,
+  active_ingredient     VARCHAR(200) NOT NULL,
+  dosage                VARCHAR(50)  NOT NULL,   -- e.g. '500 mg'
+  form                  VARCHAR(80)  NOT NULL,   -- e.g. 'Tablet', 'Syrup 125 ml'
+  description           TEXT         NULL,
+  category_id           INT UNSIGNED NOT NULL,
+  price                 DECIMAL(10, 3) NOT NULL,
+  requires_prescription TINYINT(1)   NOT NULL DEFAULT 0,
+  low_stock_threshold   INT          NOT NULL DEFAULT 10,
+  quantity_reserved     INT          NOT NULL DEFAULT 0,
+  is_active             TINYINT(1)   NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  KEY idx_products_name (name),
+  KEY idx_products_category (category_id),
+  CONSTRAINT fk_products_category FOREIGN KEY (category_id) REFERENCES categories (id),
+  CONSTRAINT chk_products_price     CHECK (price >= 0),
+  CONSTRAINT chk_products_threshold CHECK (low_stock_threshold >= 0),
+  CONSTRAINT chk_products_reserved  CHECK (quantity_reserved >= 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- suppliers: the wholesalers the pharmacy buys from.
+-- ---------------------------------------------------------------------
+CREATE TABLE suppliers (
+  id      INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name    VARCHAR(150) NOT NULL,
+  phone   VARCHAR(30)  NULL,
+  email   VARCHAR(255) NULL,
+  address VARCHAR(255) NULL,
+  PRIMARY KEY (id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- batches: one row per delivery of one product. THIS is where stock lives.
+-- The same batch number cannot be entered twice for the same product.
+-- The (product_id, expiry_date) index is the one FEFO uses: "this product's
+-- batches, earliest expiry first".
+-- ---------------------------------------------------------------------
+CREATE TABLE batches (
+  id                 INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  product_id         INT UNSIGNED NOT NULL,
+  supplier_id        INT UNSIGNED NOT NULL,
+  batch_number       VARCHAR(50)  NOT NULL,
+  quantity_remaining INT          NOT NULL,
+  expiry_date        DATE         NOT NULL,
+  purchase_cost      DECIMAL(10, 3) NOT NULL,    -- cost of ONE box
+  received_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_batches_product_number (product_id, batch_number),
+  KEY idx_batches_product_expiry (product_id, expiry_date),
+  KEY idx_batches_expiry (expiry_date),
+  CONSTRAINT fk_batches_product  FOREIGN KEY (product_id)  REFERENCES products (id),
+  CONSTRAINT fk_batches_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers (id),
+  CONSTRAINT chk_batches_quantity CHECK (quantity_remaining >= 0),
+  CONSTRAINT chk_batches_cost     CHECK (purchase_cost >= 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- purchase_orders: an order the pharmacy sends TO a supplier.
+-- draft -> sent -> received. Receiving creates the batches.
+-- ---------------------------------------------------------------------
+CREATE TABLE purchase_orders (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  supplier_id INT UNSIGNED NOT NULL,
+  status      ENUM('draft', 'sent', 'received') NOT NULL DEFAULT 'draft',
+  created_by  INT UNSIGNED NOT NULL,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  received_at DATETIME     NULL,
+  PRIMARY KEY (id),
+  KEY idx_po_status (status),
+  CONSTRAINT fk_po_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers (id),
+  CONSTRAINT fk_po_user     FOREIGN KEY (created_by)  REFERENCES users (id)
+) ENGINE = InnoDB;
+
+CREATE TABLE purchase_order_items (
+  id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  purchase_order_id INT UNSIGNED NOT NULL,
+  product_id        INT UNSIGNED NOT NULL,
+  quantity          INT          NOT NULL,
+  unit_cost         DECIMAL(10, 3) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_poi_order_product (purchase_order_id, product_id),
+  CONSTRAINT fk_poi_order   FOREIGN KEY (purchase_order_id) REFERENCES purchase_orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_poi_product FOREIGN KEY (product_id)        REFERENCES products (id),
+  CONSTRAINT chk_poi_quantity CHECK (quantity > 0),
+  CONSTRAINT chk_poi_cost     CHECK (unit_cost >= 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- orders: a customer's pickup order.
+-- prescription_viewed_at is set when a pharmacist opens the prescription
+-- image; an order with a prescription cannot be approved while it is NULL.
+-- ---------------------------------------------------------------------
+CREATE TABLE orders (
+  id                     INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  customer_id            INT UNSIGNED NOT NULL,
+  status                 ENUM('pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled')
+                           NOT NULL DEFAULT 'pending',
+  prescription_image_url VARCHAR(255) NULL,      -- file name inside server/uploads
+  prescription_viewed_at DATETIME     NULL,
+  rejection_reason       VARCHAR(500) NULL,
+  approved_by            INT UNSIGNED NULL,
+  created_at             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  completed_at           DATETIME     NULL,
+  PRIMARY KEY (id),
+  KEY idx_orders_status_created (status, created_at),
+  KEY idx_orders_customer (customer_id, created_at),
+  CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users (id),
+  CONSTRAINT fk_orders_approver FOREIGN KEY (approved_by) REFERENCES users (id)
+) ENGINE = InnoDB;
+
+-- Order lines point at products, not batches: the batch is only chosen
+-- at pickup, when FEFO runs. unit_price is copied at checkout so a later
+-- price change does not alter an existing order.
+CREATE TABLE order_items (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_id   INT UNSIGNED NOT NULL,
+  product_id INT UNSIGNED NOT NULL,
+  quantity   INT          NOT NULL,
+  unit_price DECIMAL(10, 3) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_order_items_order_product (order_id, product_id),
+  CONSTRAINT fk_order_items_order   FOREIGN KEY (order_id)   REFERENCES orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_order_items_product FOREIGN KEY (product_id) REFERENCES products (id),
+  CONSTRAINT chk_order_items_quantity CHECK (quantity > 0),
+  CONSTRAINT chk_order_items_price    CHECK (unit_price >= 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- sales: every time money is taken. In-store sales have order_id NULL;
+-- a completed pickup order has its order_id here (at most one sale per order).
+-- ---------------------------------------------------------------------
+CREATE TABLE sales (
+  id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_id       INT UNSIGNED NULL,
+  cashier_id     INT UNSIGNED NOT NULL,
+  total          DECIMAL(10, 3) NOT NULL,
+  payment_method ENUM('cash', 'card') NOT NULL,
+  created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_sales_order (order_id),
+  KEY idx_sales_created (created_at),
+  CONSTRAINT fk_sales_order   FOREIGN KEY (order_id)   REFERENCES orders (id),
+  CONSTRAINT fk_sales_cashier FOREIGN KEY (cashier_id) REFERENCES users (id),
+  CONSTRAINT chk_sales_total CHECK (total >= 0)
+) ENGINE = InnoDB;
+
+-- One row per BATCH drawn from. Selling 50 boxes that come from two
+-- batches writes two rows. This is how any sold box is traced to its batch.
+CREATE TABLE sale_items (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  sale_id    INT UNSIGNED NOT NULL,
+  product_id INT UNSIGNED NOT NULL,
+  batch_id   INT UNSIGNED NOT NULL,
+  quantity   INT          NOT NULL,
+  unit_price DECIMAL(10, 3) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_sale_items_sale (sale_id),
+  KEY idx_sale_items_product (product_id),
+  CONSTRAINT fk_sale_items_sale    FOREIGN KEY (sale_id)    REFERENCES sales (id) ON DELETE CASCADE,
+  CONSTRAINT fk_sale_items_product FOREIGN KEY (product_id) REFERENCES products (id),
+  CONSTRAINT fk_sale_items_batch   FOREIGN KEY (batch_id)   REFERENCES batches (id),
+  CONSTRAINT chk_sale_items_quantity CHECK (quantity > 0),
+  CONSTRAINT chk_sale_items_price    CHECK (unit_price >= 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- stock_adjustments: write-offs and corrections. Stock never changes
+-- outside a sale without a row here saying who did it and why.
+-- quantity_change is negative for a write-off, positive for a correction up.
+-- ---------------------------------------------------------------------
+CREATE TABLE stock_adjustments (
+  id              INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  batch_id        INT UNSIGNED NOT NULL,
+  quantity_change INT          NOT NULL,
+  reason          VARCHAR(255) NOT NULL,
+  user_id         INT UNSIGNED NOT NULL,
+  created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_adjustments_batch (batch_id),
+  CONSTRAINT fk_adjustments_batch FOREIGN KEY (batch_id) REFERENCES batches (id),
+  CONSTRAINT fk_adjustments_user  FOREIGN KEY (user_id)  REFERENCES users (id),
+  CONSTRAINT chk_adjustments_change CHECK (quantity_change <> 0)
+) ENGINE = InnoDB;

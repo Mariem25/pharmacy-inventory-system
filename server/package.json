@@ -1,0 +1,24 @@
+{
+  "name": "pharmacy-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "REST API for the pharmacy inventory and sales system",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
+    "db:schema": "node scripts/db-load.js schema",
+    "db:seed": "node scripts/db-load.js seed",
+    "db:reset": "node scripts/db-load.js schema seed"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "mysql2": "^3.24.6"
+  }
+}

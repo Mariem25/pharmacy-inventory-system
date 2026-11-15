@@ -1,0 +1,17 @@
+# Secrets: the real values live only on each developer's machine
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Uploaded prescription images (personal data, never committed)
+uploads/
+
+# Editor and OS noise
+.vscode/
+.DS_Store
+Thumbs.db
+*.log

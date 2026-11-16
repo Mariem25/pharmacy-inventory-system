@@ -143,7 +143,7 @@ export default function ProductForm() {
             checked={form.values.requires_prescription}
             onChange={form.field('requires_prescription').onChange}
           />
-          Prescription required (customers must upload a prescription to order it)
+          Prescription required (the prescription is checked when the order is collected)
         </label>
         <TextAreaField label="Description" help="Shown to customers on the product page." error={form.errors.description} {...form.field('description')} />
 

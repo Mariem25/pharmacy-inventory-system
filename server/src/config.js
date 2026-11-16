@@ -33,8 +33,6 @@ export const config = {
   jwtSecret: required('JWT_SECRET'),
   port: Number(process.env.PORT || 4000),
   isProduction: process.env.NODE_ENV === 'production',
-  // Folder where Multer saves prescription images (ignored by git).
-  uploadsDir: path.join(here, '..', 'uploads'),
 };
 
 // The app must never run as MySQL root (project rule).

@@ -2,7 +2,7 @@
 
 A web app that runs an independent pharmacy's stock and sales, with a pickup-ordering storefront for customers. University group project (web software engineering).
 
-What makes it more than an online store: medicines are stocked in **batches** with expiry dates, sales take the batch that **expires first** (FEFO), customer orders **reserve** stock, and prescription-only items wait for a **pharmacist's approval**.
+What makes it more than an online store: medicines are stocked in **batches** with expiry dates, sales take the batch that **expires first** (FEFO), customer orders **reserve** stock, every order waits for a **pharmacist's approval**, and prescriptions are **checked at pickup**.
 
 - `PLAN.md` — the project plan
 - `DESIGN.md` — the UI design system
@@ -17,7 +17,6 @@ What makes it more than an online store: medicines are stocked in **batches** wi
 | Backend | Node.js + Express, REST API over JSON |
 | Database | MySQL 8, `mysql2` with raw parameterized SQL (no ORM) |
 | Auth | JWT in an httpOnly cookie, bcrypt password hashes, role check on every route |
-| Uploads | Multer, saved in `server/uploads` |
 
 ## Folders
 
@@ -105,9 +104,9 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 npm run db:reset --prefix server
 ```
 
-This runs `database/schema.sql` then `database/seed.sql` as `pharmacy_app`, and copies the sample prescription image into `server/uploads`. Run it again at any time to return to the starting demo data (**it deletes everything in the `pharmacy` database**).
+This runs `database/schema.sql` then `database/seed.sql` as `pharmacy_app`. Run it again at any time to return to the starting demo data (**it deletes everything in the `pharmacy` database**).
 
-The plain MySQL way also works (the sample prescription image is then missing until you run the command above once):
+The plain MySQL way also works:
 
 ```bash
 mysql -u pharmacy_app -p pharmacy < database/schema.sql
@@ -165,9 +164,9 @@ Run `npm run db:reset --prefix server` first so the data matches.
 
 1. **FEFO** — log in as the cashier, open *Point of sale*, search "doliprane", add *Doliprane 500 mg*, set the quantity to 50, complete the sale. The receipt shows 40 boxes from batch DOL500-A (expires first) and 10 from DOL500-B.
 2. **Alerts** — log in as the pharmacist, open *Alerts*: low stock, batches expiring within 30 days, expired batches. Write off an expired batch (a reason is required).
-3. **The last box** — still the pharmacist, open *Order queue*. Orders #8 and #2 both want the single box of Zithromax. Open #8, view the prescription, approve it. Open #2, view the prescription, approve: refused, not enough stock to reserve.
-4. **Order lifecycle** — open order #5 (*Ready for pickup* tab), mark it as picked up: stock is deducted and the reservation released. Check *Inventory* before and after.
-5. **Customer side** — log in as the customer, add a medicine marked *Rx* to the cart: checkout asks for a prescription photo. *My orders* shows each status and the reason of the rejected order.
+3. **The last box** — still the pharmacist, open *Order queue*. Orders #8 and #2 both want the single box of Zithromax. Open #8 and approve it. Open #2 and approve: refused, not enough stock to reserve.
+4. **Order lifecycle** — open order #5 (*Ready for pickup* tab), mark it as picked up: stock is deducted and the reservation released. Check *Inventory* before and after. For a prescription order: open #4 (Amlor, Rx, already approved), mark it ready, then try to pick it up. The button stays disabled until "Prescription checked" is ticked, and the server refuses the request without it.
+5. **Customer side** — log in as the customer, add a medicine marked *Rx* to the cart: the cart says "Bring your prescription when you collect". *My orders* shows each status, the reason of the rejected order, and a Cancel button on orders that are not collected yet.
 6. **Roles** — as the customer, type `/inventory` in the address bar: you are sent back to the catalog. In `docs/API.md` and the tests you can show that the server refuses too (403), which is the part that matters.
 7. **Admin** — log in as the admin, open *Users*, create a staff account, change a role. Open *Reports*.
 

@@ -81,6 +81,10 @@ export default function MyOrders() {
                 ))}
               </div>
 
+              {order.needs_prescription && ['pending', 'approved', 'ready'].includes(order.status) && (
+                <Alert type="info">Bring your prescription when you collect this order.</Alert>
+              )}
+
               <div className="summary-line summary-total">
                 <span>Total, paid at pickup</span>
                 <span>{formatMoney(order.total)}</span>

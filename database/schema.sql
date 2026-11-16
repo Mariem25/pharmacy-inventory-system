@@ -139,16 +139,17 @@ CREATE TABLE purchase_order_items (
 
 -- ---------------------------------------------------------------------
 -- orders: a customer's pickup order.
--- prescription_viewed_at is set when a pharmacist opens the prescription
--- image; an order with a prescription cannot be approved while it is NULL.
+-- No prescription image is stored. The customer shows the paper
+-- prescription at pickup; prescription_checked_at / _by record which staff
+-- member confirmed it and when (required to complete an order with an Rx item).
 -- ---------------------------------------------------------------------
 CREATE TABLE orders (
   id                     INT UNSIGNED NOT NULL AUTO_INCREMENT,
   customer_id            INT UNSIGNED NOT NULL,
   status                 ENUM('pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled')
                            NOT NULL DEFAULT 'pending',
-  prescription_image_url VARCHAR(255) NULL,      -- file name inside server/uploads
-  prescription_viewed_at DATETIME     NULL,
+  prescription_checked_at DATETIME    NULL,
+  prescription_checked_by INT UNSIGNED NULL,
   rejection_reason       VARCHAR(500) NULL,
   approved_by            INT UNSIGNED NULL,
   created_at             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -157,7 +158,8 @@ CREATE TABLE orders (
   KEY idx_orders_status_created (status, created_at),
   KEY idx_orders_customer (customer_id, created_at),
   CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users (id),
-  CONSTRAINT fk_orders_approver FOREIGN KEY (approved_by) REFERENCES users (id)
+  CONSTRAINT fk_orders_approver FOREIGN KEY (approved_by) REFERENCES users (id),
+  CONSTRAINT fk_orders_rx_checker FOREIGN KEY (prescription_checked_by) REFERENCES users (id)
 ) ENGINE = InnoDB;
 
 -- Order lines point at products, not batches: the batch is only chosen

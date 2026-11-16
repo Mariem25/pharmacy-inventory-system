@@ -4,7 +4,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { Eye } from 'lucide-react';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import { showToast } from '../store/toastSlice';
@@ -20,49 +19,6 @@ const TABS = ['pending', 'approved', 'ready', 'completed', 'rejected', 'cancelle
 
 const boxesIn = (order) => order.items.reduce((sum, item) => sum + item.quantity, 0);
 const itemSummary = (order) => order.items.map((item) => `${item.quantity} × ${item.name} ${item.dosage}`).join(', ');
-
-// The prescription image. Loading it is what marks the prescription as
-// "viewed" on the server, so we tell the parent when it has loaded.
-function PrescriptionViewer({ order, onViewed }) {
-  const [show, setShow] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  if (!show) {
-    return (
-      <Button icon={Eye} onClick={() => setShow(true)}>
-        View prescription
-      </Button>
-    );
-  }
-  if (failed) {
-    return (
-      <Alert type="error">
-        The prescription image could not be loaded.{' '}
-        <a
-          href="#retry"
-          onClick={(event) => {
-            event.preventDefault();
-            setFailed(false);
-            setAttempt((n) => n + 1);
-          }}
-        >
-          Try again
-        </a>
-      </Alert>
-    );
-  }
-  return (
-    <img
-      className="prescription-image"
-      // ?n= only makes the browser ask again after "Try again".
-      src={`/api/orders/${order.id}/prescription?n=${attempt}`}
-      alt={`Prescription uploaded by ${order.customer_name} for order ${order.id}`}
-      onLoad={onViewed}
-      onError={() => setFailed(true)}
-    />
-  );
-}
 
 export default function OrderQueue() {
   const dispatch = useDispatch();
@@ -83,11 +39,13 @@ export default function OrderQueue() {
   const [actionError, setActionError] = useState('');
   const [reason, setReason] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [prescriptionChecked, setPrescriptionChecked] = useState(false);
   const selected = dialog && orders.find((order) => order.id === dialog.orderId);
 
   function open(type, order) {
     setActionError('');
     setReason('');
+    setPrescriptionChecked(false);
     setDialog({ type, orderId: order.id });
   }
 
@@ -155,11 +113,7 @@ export default function OrderQueue() {
             </td>
             <td>
               {itemSummary(order)}
-              {order.has_prescription && (
-                <span className="cell-sub">
-                  Prescription {order.prescription_viewed ? 'viewed' : 'not viewed yet'}
-                </span>
-              )}
+{order.needs_prescription && <span className="cell-sub">Prescription to check at pickup</span>}
             </td>
             <td className="num">{formatMoney(order.total)}</td>
             <td className="nowrap">{formatDateTime(order.created_at)}</td>
@@ -224,22 +178,17 @@ export default function OrderQueue() {
 
             {selected.status === 'rejected' && <Alert type="error">Rejected: {selected.rejection_reason}</Alert>}
 
-            {/* Prescription (pharmacist and admin only; a cashier may not open it) */}
-            {selected.has_prescription && (
-              <div>
-                <h3 style={{ marginBottom: 8 }}>Prescription</h3>
-                {canApprove ? (
-                  <PrescriptionViewer order={selected} onViewed={reload} />
-                ) : (
-                  <p className="text-secondary">Only a pharmacist can open the prescription.</p>
-                )}
-              </div>
+{selected.needs_prescription && selected.status !== 'completed' && (
+              <Alert type="info">
+                This order contains a prescription-only medicine. The customer brings the prescription, and it must be checked
+                before the order is handed over.
+              </Alert>
+            )}
+            {selected.prescription_checked_at && (
+              <p className="caption">Prescription checked at pickup on {formatDateTime(selected.prescription_checked_at)}.</p>
             )}
 
             {actionError && <Alert type="error">{actionError}</Alert>}
-            {selected.status === 'pending' && canApprove && selected.has_prescription && !selected.prescription_viewed && (
-              <p className="caption">View the prescription to enable approval.</p>
-            )}
             {selected.status === 'pending' && !canApprove && (
               <p className="caption">Waiting for a pharmacist to approve or reject this order.</p>
             )}
@@ -257,7 +206,6 @@ export default function OrderQueue() {
                 <Button
                   variant="primary"
                   loading={busy}
-                  disabled={selected.has_prescription && !selected.prescription_viewed}
                   onClick={() => run('approve', {}, `Order #${selected.id} approved: ${pluralize(boxesIn(selected), 'box', 'boxes')} reserved`)}
                 >
                   Approve order
@@ -341,7 +289,14 @@ export default function OrderQueue() {
           confirmLabel="Mark as picked up"
           loading={busy}
           error={actionError}
-          onConfirm={() => run('complete', { payment_method: paymentMethod }, `Order #${selected.id} completed: ${formatMoney(selected.total)} paid`)}
+          confirmDisabled={selected.needs_prescription && !prescriptionChecked}
+          onConfirm={() =>
+            run(
+              'complete',
+              { payment_method: paymentMethod, prescription_checked: prescriptionChecked },
+              `Order #${selected.id} completed: ${formatMoney(selected.total)} paid`
+            )
+          }
           onClose={() => open('detail', selected)}
         >
           <div className="stack">
@@ -356,6 +311,13 @@ export default function OrderQueue() {
                 <option value="card">Card</option>
               </select>
             </label>
+            {/* The server refuses the pickup of an Rx order unless this is ticked. */}
+            {selected.needs_prescription && (
+              <label className="checkbox">
+                <input type="checkbox" checked={prescriptionChecked} onChange={(event) => setPrescriptionChecked(event.target.checked)} />
+                Prescription checked (required: this order has a prescription-only medicine)
+              </label>
+            )}
           </div>
         </ConfirmDialog>
       )}

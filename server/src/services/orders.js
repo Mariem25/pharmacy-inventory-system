@@ -29,7 +29,7 @@ async function lockOrder(conn, orderId) {
 // The order's lines, sorted by product id (same lock order everywhere).
 async function getItems(conn, orderId) {
   const [rows] = await conn.query(
-    `SELECT oi.product_id, oi.quantity, oi.unit_price, p.name, p.dosage
+    `SELECT oi.product_id, oi.quantity, oi.unit_price, p.name, p.dosage, p.requires_prescription
        FROM order_items oi
        JOIN products p ON p.id = oi.product_id
       WHERE oi.order_id = ?
@@ -53,12 +53,11 @@ async function releaseReservation(conn, items) {
 // Checkout: the customer places the order. It becomes "pending".
 // Availability is CHECKED here but nothing is reserved yet (rule 3).
 // ---------------------------------------------------------------------
-export async function placeOrder({ customerId, items, prescriptionFile }) {
+export async function placeOrder({ customerId, items }) {
   const wanted = mergeAndSortItems(items);
   if (wanted.length === 0) throw badRequest('Your cart is empty.');
 
   const lines = [];
-  let needsPrescription = false;
   for (const item of wanted) {
     const product = await getProductWithStock(pool, item.product_id);
     if (!product.is_active) {
@@ -72,23 +71,16 @@ export async function placeOrder({ customerId, items, prescriptionFile }) {
         { product_id: product.id, available: product.available, requested: item.quantity }
       );
     }
-    if (product.requires_prescription) needsPrescription = true;
     lines.push({ product_id: product.id, quantity: item.quantity, unit_price: product.price });
   }
 
-  // Rule 5: a prescription-only item needs an uploaded prescription image.
-  if (needsPrescription && !prescriptionFile) {
-    throw new AppError(
-      400,
-      'PRESCRIPTION_REQUIRED',
-      'Your cart contains a prescription-only medicine. Upload a photo of your prescription.'
-    );
-  }
-
+  // Rule 5: nothing about prescriptions is asked here. The customer brings
+  // the paper prescription to the pharmacy; it is checked at pickup
+  // (see completeOrder).
   return withTransaction(async (conn) => {
     const [result] = await conn.query(
-      'INSERT INTO orders (customer_id, status, prescription_image_url) VALUES (?, ?, ?)',
-      [customerId, 'pending', needsPrescription ? prescriptionFile : null]
+      'INSERT INTO orders (customer_id, status) VALUES (?, ?)',
+      [customerId, 'pending']
     );
     for (const line of lines) {
       await conn.query(
@@ -101,33 +93,12 @@ export async function placeOrder({ customerId, items, prescriptionFile }) {
 }
 
 // ---------------------------------------------------------------------
-// A pharmacist opened the prescription image. Approval is blocked until
-// this has happened (rule 5).
-// ---------------------------------------------------------------------
-export async function markPrescriptionViewed(orderId) {
-  await pool.query(
-    `UPDATE orders
-        SET prescription_viewed_at = NOW()
-      WHERE id = ? AND prescription_viewed_at IS NULL`,
-    [orderId]
-  );
-}
-
-// ---------------------------------------------------------------------
 // Pending -> Approved. Stock is re-checked and reserved in one atomic step.
 // ---------------------------------------------------------------------
 export async function approveOrder(orderId, user) {
   return withTransaction(async (conn) => {
     const order = await lockOrder(conn, orderId);
     assertTransition(order.status, 'approved', user.role);
-
-    if (order.prescription_image_url && !order.prescription_viewed_at) {
-      throw new AppError(
-        409,
-        'PRESCRIPTION_NOT_VIEWED',
-        'Open the prescription before approving this order.'
-      );
-    }
 
     for (const item of await getItems(conn, orderId)) {
       // ONE statement that checks and reserves together. The WHERE clause
@@ -232,13 +203,31 @@ export async function cancelOrder(orderId, user) {
 // Ready -> Completed. The customer pays and collects.
 // This is the only order step that touches batches: FEFO deducts the
 // boxes and the reservation is released, all in one transaction.
+//
+// Rule 5: if the order contains a prescription-only medicine, the staff
+// member must confirm they checked the customer's paper prescription
+// (prescriptionChecked). Who confirmed and when is stored on the order.
 // ---------------------------------------------------------------------
-export async function completeOrder(orderId, user, paymentMethod) {
+export async function completeOrder(orderId, user, paymentMethod, { prescriptionChecked = false } = {}) {
   return withTransaction(async (conn) => {
     const order = await lockOrder(conn, orderId);
     assertTransition(order.status, 'completed', user.role);
 
     const items = await getItems(conn, orderId);
+    const needsPrescription = items.some((item) => item.requires_prescription);
+    if (needsPrescription && !prescriptionChecked) {
+      throw new AppError(
+        409,
+        'PRESCRIPTION_NOT_CHECKED',
+        'This order contains a prescription-only medicine. Check the prescription and tick "Prescription checked" first.'
+      );
+    }
+    if (needsPrescription) {
+      await conn.query(
+        'UPDATE orders SET prescription_checked_at = NOW(), prescription_checked_by = ? WHERE id = ?',
+        [user.id, orderId]
+      );
+    }
     const total = totalOf(items);
     const [saleResult] = await conn.query(
       'INSERT INTO sales (order_id, cashier_id, total, payment_method) VALUES (?, ?, ?, ?)',

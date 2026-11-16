@@ -220,59 +220,33 @@ test('point of sale over HTTP: the price comes from the server, stock is deducte
   assert.equal(tooMany.body.error.code, 'INSUFFICIENT_STOCK');
 });
 
-test('a prescription order over HTTP: upload, view, approve, ready, complete', async () => {
+test('a prescription order over HTTP: order, approve, ready, prescription checked, complete', async () => {
   const product = await createProduct({ requiresPrescription: true, price: 15.9 });
   const batch = await addBatch(product, 5, 90);
   const customerCookie = await login('customer');
   const pharmacistCookie = await login('pharmacist');
   const cashierCookie = await login('cashier');
-  const items = JSON.stringify([{ product_id: product, quantity: 2 }]);
 
-  // Without a prescription image the checkout is refused.
-  const noFile = new FormData();
-  noFile.append('items', items);
-  const refused = await api('POST', '/api/orders', { cookie: customerCookie, form: noFile });
-  assert.equal(refused.status, 400);
-  assert.equal(refused.body.error.code, 'PRESCRIPTION_REQUIRED');
-
-  // A file that is not an image is refused too.
-  const badFile = new FormData();
-  badFile.append('items', items);
-  badFile.append('prescription', new Blob(['hello'], { type: 'text/plain' }), 'note.txt');
-  const wrongType = await api('POST', '/api/orders', { cookie: customerCookie, form: badFile });
-  assert.equal(wrongType.status, 400);
-  assert.equal(wrongType.body.error.code, 'INVALID_FILE');
-
-  // With an image it is accepted.
-  const form = new FormData();
-  form.append('items', items);
-  form.append('prescription', new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' }), 'rx.png');
-  const placed = await api('POST', '/api/orders', { cookie: customerCookie, form });
+  // Checkout is plain JSON: no file is uploaded any more.
+  const placed = await api('POST', '/api/orders', {
+    cookie: customerCookie,
+    json: { items: [{ product_id: product, quantity: 2 }] },
+  });
   assert.equal(placed.status, 201);
   const orderId = placed.body.order.id;
 
-  // Another customer cannot see the order or its prescription.
+  // The old prescription image route is gone.
+  assert.equal((await api('GET', `/api/orders/${orderId}/prescription`, { cookie: pharmacistCookie })).status, 404);
+
+  // Another customer cannot see the order.
   const stranger = await api('POST', '/api/auth/register', {
     json: { name: 'Stranger', email: 'stranger@test.example', password: 'long-enough-1' },
   });
   const strangerCookie = stranger.setCookie.split(';')[0];
   assert.equal((await api('GET', `/api/orders/${orderId}`, { cookie: strangerCookie })).status, 404);
-  assert.equal((await api('GET', `/api/orders/${orderId}/prescription`, { cookie: strangerCookie })).status, 404);
-  // A cashier may not open prescriptions.
-  assert.equal((await api('GET', `/api/orders/${orderId}/prescription`, { cookie: cashierCookie })).status, 403);
 
-  // Approval is blocked until the pharmacist has opened the prescription.
-  const early = await api('POST', `/api/orders/${orderId}/approve`, { cookie: pharmacistCookie, json: {} });
-  assert.equal(early.status, 409);
-  assert.equal(early.body.error.code, 'PRESCRIPTION_NOT_VIEWED');
-
-  const image = await fetch(`${baseUrl}/api/orders/${orderId}/prescription`, {
-    headers: { Cookie: pharmacistCookie },
-  });
-  assert.equal(image.status, 200);
-  assert.equal(image.headers.get('content-type'), 'image/png');
-  await image.arrayBuffer();
-
+  // An Rx order still needs a pharmacist: the cashier cannot approve it.
+  assert.equal((await api('POST', `/api/orders/${orderId}/approve`, { cookie: cashierCookie, json: {} })).status, 403);
   const approved = await api('POST', `/api/orders/${orderId}/approve`, { cookie: pharmacistCookie, json: {} });
   assert.equal(approved.status, 200);
   assert.equal(await reservedQuantity(product), 2);
@@ -280,15 +254,29 @@ test('a prescription order over HTTP: upload, view, approve, ready, complete', a
   // Skipping "ready" is refused.
   const jump = await api('POST', `/api/orders/${orderId}/complete`, {
     cookie: cashierCookie,
-    json: { payment_method: 'cash' },
+    json: { payment_method: 'cash', prescription_checked: true },
   });
   assert.equal(jump.status, 409);
   assert.equal(jump.body.error.code, 'INVALID_TRANSITION');
 
   assert.equal((await api('POST', `/api/orders/${orderId}/ready`, { cookie: cashierCookie, json: {} })).status, 200);
-  const done = await api('POST', `/api/orders/${orderId}/complete`, {
+
+  // The staff queue says a prescription must be shown at pickup.
+  const queue = await api('GET', '/api/orders?status=ready', { cookie: cashierCookie });
+  assert.equal(queue.body.orders.find((o) => o.id === orderId).needs_prescription, true);
+
+  // Pickup without ticking "Prescription checked" is refused by the server.
+  const unchecked = await api('POST', `/api/orders/${orderId}/complete`, {
     cookie: cashierCookie,
     json: { payment_method: 'card' },
+  });
+  assert.equal(unchecked.status, 409);
+  assert.equal(unchecked.body.error.code, 'PRESCRIPTION_NOT_CHECKED');
+  assert.equal(await batchQuantity(batch), 5);
+
+  const done = await api('POST', `/api/orders/${orderId}/complete`, {
+    cookie: cashierCookie,
+    json: { payment_method: 'card', prescription_checked: true },
   });
   assert.equal(done.status, 200);
   assert.equal(done.body.order.sale.total, 31.8);

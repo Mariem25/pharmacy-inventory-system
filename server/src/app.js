@@ -2,7 +2,6 @@
 // (server.js starts it; the tests import it without starting the real port.)
 import express from 'express';
 import cookieParser from 'cookie-parser';
-import multer from 'multer';
 import { AppError } from './errors.js';
 import { authRouter } from './routes/auth.js';
 import { categoriesRouter, productsRouter } from './routes/products.js';
@@ -48,14 +47,6 @@ app.use((err, req, res, next) => {
     return res.status(err.status).json({
       error: { code: err.code, message: err.message, details: err.details },
     });
-  }
-  // Upload problems reported by Multer (for example a file over 5 MB).
-  if (err instanceof multer.MulterError) {
-    const message =
-      err.code === 'LIMIT_FILE_SIZE'
-        ? 'The image is too large. The maximum is 5 MB.'
-        : 'The file could not be uploaded.';
-    return res.status(400).json({ error: { code: 'INVALID_FILE', message } });
   }
   // The request body was not valid JSON.
   if (err.type === 'entity.parse.failed') {

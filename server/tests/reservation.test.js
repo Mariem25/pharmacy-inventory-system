@@ -18,7 +18,6 @@ import {
 } from './helpers.js';
 import {
   placeOrder,
-  markPrescriptionViewed,
   approveOrder,
   rejectOrder,
   markOrderReady,
@@ -30,11 +29,10 @@ before(resetDatabase);
 after(() => pool.end());
 
 // Places an order for `quantity` boxes of one product and returns its id.
-async function order(productId, quantity, { by = customer, prescriptionFile = null } = {}) {
+async function order(productId, quantity, { by = customer } = {}) {
   const placed = await placeOrder({
     customerId: by.id,
     items: [{ product_id: productId, quantity }],
-    prescriptionFile,
   });
   return placed.id;
 }
@@ -66,12 +64,12 @@ test('checkout ignores expired batches when checking availability', async () => 
   await assert.rejects(order(product, 1), { code: 'INSUFFICIENT_STOCK' });
 });
 
-test('a prescription-only item cannot be ordered without a prescription image', async () => {
+test('a prescription-only item can be ordered online; nothing is uploaded', async () => {
   const product = await createProduct({ requiresPrescription: true });
   await addBatch(product, 10, 90);
 
-  await assert.rejects(order(product, 1), { code: 'PRESCRIPTION_REQUIRED', status: 400 });
-  await assert.doesNotReject(order(product, 1, { prescriptionFile: 'rx.png' }));
+  const orderId = await order(product, 1);
+  assert.equal(await orderStatus(orderId), 'pending'); // still needs approval by a pharmacist
 });
 
 // ----------------------------- approval ------------------------------
@@ -143,17 +141,45 @@ test('if one line cannot be reserved, the lines reserved before it are rolled ba
   assert.equal(await orderStatus(placed.id), 'pending');
 });
 
-test('an order with a prescription cannot be approved before the prescription was viewed', async () => {
+test('an Rx order cannot be completed until staff confirm the prescription was checked', async () => {
   const product = await createProduct({ requiresPrescription: true });
-  await addBatch(product, 10, 90);
-  const orderId = await order(product, 1, { prescriptionFile: 'rx.png' });
-
-  await assert.rejects(approveOrder(orderId, pharmacist), { code: 'PRESCRIPTION_NOT_VIEWED' });
-  assert.equal(await reservedQuantity(product), 0);
-
-  await markPrescriptionViewed(orderId);
+  const batch = await addBatch(product, 10, 90);
+  const orderId = await order(product, 2);
   await approveOrder(orderId, pharmacist);
-  assert.equal(await orderStatus(orderId), 'approved');
+  await markOrderReady(orderId, cashier);
+
+  // Without the confirmation: refused, nothing moves.
+  await assert.rejects(completeOrder(orderId, cashier, 'cash'), { code: 'PRESCRIPTION_NOT_CHECKED', status: 409 });
+  await assert.rejects(completeOrder(orderId, cashier, 'cash', { prescriptionChecked: false }), {
+    code: 'PRESCRIPTION_NOT_CHECKED',
+  });
+  assert.equal(await orderStatus(orderId), 'ready');
+  assert.equal(await batchQuantity(batch), 10);
+  assert.equal(await reservedQuantity(product), 2);
+
+  // With it: completed, and the order remembers who checked and when.
+  await completeOrder(orderId, cashier, 'cash', { prescriptionChecked: true });
+  const [[saved]] = await pool.query(
+    'SELECT status, prescription_checked_at, prescription_checked_by FROM orders WHERE id = ?',
+    [orderId]
+  );
+  assert.equal(saved.status, 'completed');
+  assert.notEqual(saved.prescription_checked_at, null);
+  assert.equal(saved.prescription_checked_by, cashier.id);
+  assert.equal(await batchQuantity(batch), 8);
+});
+
+test('an order without Rx items needs no prescription check', async () => {
+  const product = await createProduct();
+  await addBatch(product, 10, 90);
+  const orderId = await order(product, 1);
+  await approveOrder(orderId, pharmacist);
+  await markOrderReady(orderId, cashier);
+
+  await completeOrder(orderId, cashier, 'cash');
+  const [[saved]] = await pool.query('SELECT status, prescription_checked_at FROM orders WHERE id = ?', [orderId]);
+  assert.equal(saved.status, 'completed');
+  assert.equal(saved.prescription_checked_at, null);
 });
 
 test('a cashier cannot approve an order', async () => {

@@ -50,7 +50,8 @@ export function Modal({ title, wide, onClose, children }) {
 // Asked before anything that changes stock or cannot be undone.
 // `children` says exactly what will happen ("Cancelling releases 6 reserved boxes.").
 // `danger` makes the confirm button red (reject, cancel, write off).
-export function ConfirmDialog({ title, confirmLabel, danger, loading, error, onConfirm, onClose, children }) {
+// `confirmDisabled` keeps the confirm button off until a condition is met (a ticked box, for example).
+export function ConfirmDialog({ title, confirmLabel, danger, loading, error, confirmDisabled, onConfirm, onClose, children }) {
   return (
     <Modal title={title} onClose={loading ? () => {} : onClose}>
       <div className="stack">
@@ -65,7 +66,7 @@ export function ConfirmDialog({ title, confirmLabel, danger, loading, error, onC
         <Button onClick={onClose} disabled={loading}>
           Go back
         </Button>
-        <Button variant={danger ? 'danger' : 'primary'} loading={loading} onClick={onConfirm}>
+        <Button variant={danger ? 'danger' : 'primary'} loading={loading} disabled={confirmDisabled} onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>

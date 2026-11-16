@@ -101,8 +101,8 @@ export default function ProductDetail() {
 
         {product.requires_prescription && !staff && (
           <Alert type="info">
-            Prescription required. You will be asked to upload a photo of your prescription at checkout, and a pharmacist checks it
-            before your order is approved.
+            Prescription required. You can order it online; a pharmacist approves the order, and you bring your prescription when
+            you collect.
           </Alert>
         )}
         {!staff && <p className="caption">Reserve online, then pay and collect in the pharmacy.</p>}

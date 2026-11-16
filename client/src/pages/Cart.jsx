@@ -10,9 +10,6 @@ import { Alert, Button, PageHeader, RxBadge } from '../components/ui';
 import { EmptyState } from '../components/States';
 import { formatMoney } from '../format';
 
-const MAX_FILE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
 export default function Cart() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -20,39 +17,16 @@ export default function Cart() {
   const total = useSelector(selectCartTotal);
   const needsPrescription = items.some((item) => item.requires_prescription);
 
-  const [file, setFile] = useState(null);
-  const [fileError, setFileError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Quick checks in the browser for a fast answer; the server checks again.
-  function handleFile(event) {
-    const chosen = event.target.files[0] || null;
-    setFileError('');
-    if (chosen && !ALLOWED_TYPES.includes(chosen.type)) {
-      setFile(null);
-      return setFileError('The prescription must be a JPG, PNG or WebP image.');
-    }
-    if (chosen && chosen.size > MAX_FILE_BYTES) {
-      setFile(null);
-      return setFileError('The image is too large. The maximum is 5 MB.');
-    }
-    setFile(chosen);
-  }
-
   async function placeOrder() {
-    if (needsPrescription && !file) {
-      return setFileError('Upload a photo of your prescription to order prescription-only medicines.');
-    }
     setSubmitting(true);
     setError('');
     try {
-      // multipart/form-data, because the request may carry the image.
-      const form = new FormData();
-      form.append('items', JSON.stringify(items.map((item) => ({ product_id: item.product_id, quantity: item.quantity }))));
-      if (needsPrescription && file) form.append('prescription', file);
-
-      const { order } = await api.postForm('/orders', form);
+const { order } = await api.post('/orders', {
+        items: items.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
+      });
       dispatch(clearCart());
       dispatch(showToast(`Order #${order.id} placed. We will prepare it once a pharmacist approves it.`));
       navigate('/my-orders');
@@ -150,27 +124,11 @@ export default function Cart() {
           </div>
           <p className="caption">You pay in the pharmacy when you collect your order. Nothing is charged online.</p>
 
-          {needsPrescription && (
-            <label className="field">
-              <span className="field-label">Prescription photo *</span>
-              <input
-                className={`input ${fileError ? 'has-error' : ''}`}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleFile}
-                style={{ height: 'auto' }}
-              />
-              {!fileError && (
-                <span className="field-help">
-                  Your cart has a prescription-only medicine (marked Rx). JPG, PNG or WebP, up to 5 MB. Only the pharmacist sees it.
-                </span>
-              )}
-              {fileError && (
-                <span className="field-error" role="alert">
-                  {fileError}
-                </span>
-              )}
-            </label>
+{needsPrescription && (
+            <Alert type="info">
+              Your cart has a prescription-only medicine (marked Rx). <strong>Bring your prescription when you collect.</strong>{' '}
+              The pharmacy checks it before handing over the order.
+            </Alert>
           )}
 
           <Button variant="primary" block loading={submitting} onClick={placeOrder}>

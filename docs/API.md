@@ -2,7 +2,7 @@
 
 Base URL in development: `http://localhost:4000` (the React dev server forwards `/api/...` to it).
 
-- Requests and responses are JSON, except checkout (multipart, because it can carry a file) and the prescription image.
+- Requests and responses are JSON.
 - Login puts a JWT in an httpOnly cookie named `token`. The browser sends it back automatically.
 - **Every route checks the role on the server**, except register, login and logout. The check is the `allow(...)` call at the start of each route in `server/src/routes/`.
 
@@ -19,15 +19,13 @@ Every error has the same shape:
 | HTTP | `code` | Meaning |
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Input is wrong. `details` maps each field to what to fix. |
-| 400 | `PRESCRIPTION_REQUIRED` | The cart has a prescription-only item and no image was uploaded. |
-| 400 | `INVALID_FILE` | The upload is not a JPG, PNG or WebP, or is over 5 MB. |
 | 401 | `NOT_LOGGED_IN` | No cookie, or the token is expired or was changed. |
 | 401 | `INVALID_CREDENTIALS` | Wrong email or password (same message for both). |
 | 403 | `FORBIDDEN` | Logged in, but the role may not do this. |
 | 404 | `NOT_FOUND` | The thing does not exist, or belongs to another customer. |
 | 409 | `INSUFFICIENT_STOCK` | Not enough available stock to sell, order or reserve. |
 | 409 | `INVALID_TRANSITION` | The order (or purchase order) cannot go to that state from where it is. |
-| 409 | `PRESCRIPTION_NOT_VIEWED` | Approve was called before a pharmacist opened the prescription. |
+| 409 | `PRESCRIPTION_NOT_CHECKED` | Pickup of an order with a prescription-only item without `prescription_checked: true`. |
 | 409 | `DUPLICATE_BATCH` | That batch number already exists for the product. |
 | 409 | `EMAIL_TAKEN` | An account with this email exists. |
 | 409 | `PRODUCT_INACTIVE` | The product was deactivated. |
@@ -77,15 +75,14 @@ Every error has the same shape:
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| POST | `/api/orders` | customer | Checkout. `multipart/form-data`: `items` (JSON text `[{ "product_id": 1, "quantity": 2 }]`) and `prescription` (image, required if any item is prescription-only). Checks availability, reserves nothing. |
+| POST | `/api/orders` | customer | Checkout. Body: `items: [{ product_id, quantity }]`. Checks availability, reserves nothing. No prescription is uploaded. |
 | GET | `/api/orders/mine` | customer | The customer's own orders with status and rejection reason. |
 | GET | `/api/orders` | Staff | The order queue. Query: `status`. |
 | GET | `/api/orders/:id` | All | One order. A customer can only open their own. |
-| GET | `/api/orders/:id/prescription` | customer (owner), Ph/Ad | The prescription image. When a pharmacist or admin opens it, the order is marked as viewed. |
 | POST | `/api/orders/:id/approve` | Ph/Ad | Pending → Approved. Re-checks stock and reserves it atomically. |
 | POST | `/api/orders/:id/reject` | Ph/Ad | Pending → Rejected. Body: `reason` (required). |
 | POST | `/api/orders/:id/ready` | Staff | Approved → Ready. |
-| POST | `/api/orders/:id/complete` | Staff | Ready → Completed. Body: `payment_method`. Runs FEFO, creates the sale, releases the reservation. |
+| POST | `/api/orders/:id/complete` | Staff | Ready → Completed. Body: `payment_method`, `prescription_checked` (must be `true` if the order has a prescription-only item). Runs FEFO, creates the sale, releases the reservation. |
 | POST | `/api/orders/:id/cancel` | All | Pending, Approved or Ready → Cancelled. A customer can only cancel their own order. Releases the reservation if there was one. |
 
 ## Suppliers and purchase orders

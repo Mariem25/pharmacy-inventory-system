@@ -942,3 +942,32 @@ a.stat-card:hover {
     padding-right: 6px;
   }
 }
+
+/* Catalog landing page: one tile per category */
+.category-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-md);
+}
+
+.category-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-xxs);
+  min-height: 88px;
+  color: inherit;
+  transition: border-color var(--ease), background var(--ease);
+}
+
+.category-tile:hover {
+  border-color: var(--hairline-strong);
+  background: var(--surface-soft);
+  text-decoration: none;
+}
+
+@media (max-width: 720px) {
+  .category-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

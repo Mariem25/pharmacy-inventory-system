@@ -1,4 +1,7 @@
-// /products — the catalog. Customers see price and "in stock / out of
+// /products — the catalog. It opens on a grid of category tiles ("All
+// categories" first, each with its number of products). Clicking a tile, or
+// searching from the top bar, shows the product list.
+// Customers see price and "in stock / out of
 // stock" and can add to the cart. Staff see the same cards with the stock
 // numbers (the server only sends those numbers to staff).
 // Search and category live in the address (?search=...&category=...), so
@@ -63,7 +66,11 @@ export default function Catalog() {
   const staff = isStaff(user);
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get('search') || '';
-  const categoryId = searchParams.get('category') || '';
+  // ?category=3 is one category, ?category=all is every product, and no
+  // category at all (and no search) means "show the category tiles".
+  const categoryParam = searchParams.get('category') || '';
+  const categoryId = categoryParam === 'all' ? '' : categoryParam;
+  const showTiles = !search && !categoryParam;
   const page = Number(searchParams.get('page')) || 1;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -78,7 +85,7 @@ export default function Catalog() {
 
   // Changes one or more values in the address and goes back to page 1.
   function updateParams(changes) {
-    const next = { search, category: categoryId, ...changes };
+    const next = { search, category: categoryParam, ...changes };
     const clean = {};
     for (const [key, value] of Object.entries(next)) {
       if (value) clean[key] = value;
@@ -88,8 +95,9 @@ export default function Catalog() {
 
   const categories = useApi(() => api.get('/categories'), []);
   const { data, loading, error, reload } = useApi(
-    () => api.get('/products', { search, category_id: categoryId, page, page_size: PAGE_SIZE }),
-    [search, categoryId, page]
+    // Nothing to load while the tiles are shown.
+    () => (showTiles ? Promise.resolve(null) : api.get('/products', { search, category_id: categoryId, page, page_size: PAGE_SIZE })),
+    [search, categoryId, page, showTiles]
   );
   const products = data?.products || [];
   const categoryList = categories.data?.categories || [];
@@ -108,7 +116,7 @@ export default function Catalog() {
         Categories
       </p>
       <div className="filter-list">
-        <button className={`filter-item ${categoryId === '' ? 'active' : ''}`} onClick={() => chooseCategory('')}>
+        <button className={`filter-item ${categoryId === '' ? 'active' : ''}`} onClick={() => chooseCategory('all')}>
           All categories
         </button>
         {categoryList.map((category) => (
@@ -139,7 +147,7 @@ export default function Catalog() {
     content = (
       <EmptyState
         message={search || categoryId ? 'No medicine matches this search.' : 'The catalog is empty. Products added in the inventory appear here.'}
-        action={(search || categoryId) && <Button onClick={() => setSearchParams({})}>Show all medicines</Button>}
+        action={(search || categoryId) && <Button onClick={() => setSearchParams({ category: 'all' })}>Show all medicines</Button>}
       />
     );
   } else {
@@ -152,9 +160,61 @@ export default function Catalog() {
     );
   }
 
+  // ------------------------- Landing: category tiles -------------------------
+  if (showTiles) {
+    let tiles;
+    if (categories.error) {
+      tiles = <ErrorState error={categories.error} onRetry={categories.reload} />;
+    } else if (categories.loading) {
+      tiles = (
+        <div className="category-grid" aria-busy="true" aria-label="Loading">
+          {Array.from({ length: 9 }, (_, index) => (
+            <div key={index} className="skeleton-block" style={{ height: 88 }} />
+          ))}
+        </div>
+      );
+    } else if (categoryList.length === 0) {
+      tiles = <EmptyState message="There are no categories yet. Products added in the inventory appear here." />;
+    } else {
+      tiles = (
+        <div className="category-grid">
+          <Link to="/products?category=all" className="card category-tile">
+            <h3>All categories</h3>
+            <span className="caption">{pluralize(categories.data.total_products, 'product')}</span>
+          </Link>
+          {categoryList.map((category) => (
+            <Link key={category.id} to={`/products?category=${category.id}`} className="card category-tile">
+              <h3>{category.name}</h3>
+              <span className="caption">{pluralize(category.product_count, 'product')}</span>
+            </Link>
+          ))}
+        </div>
+      );
+    }
+    return (
+      <>
+        <PageHeader title="Catalog">
+          <p className="text-secondary">Choose a category{staff ? ' or search below' : ', or search from the top bar'}.</p>
+        </PageHeader>
+        {staff && (
+          <div className="toolbar">
+            <SearchInput className="toolbar-search" value={searchText} onChange={setSearchText} placeholder="Search by name or ingredient" label="Search products" />
+          </div>
+        )}
+        {tiles}
+      </>
+    );
+  }
+
+  // ----------------------------- Product list -----------------------------
+  const currentCategory = categoryList.find((category) => String(category.id) === categoryId);
+  const listTitle = search ? 'Search results' : currentCategory ? currentCategory.name : 'All categories';
+
   return (
     <>
-      <PageHeader title="Catalog">{search && <p className="text-secondary">Results for "{search}"</p>}</PageHeader>
+      <PageHeader title={listTitle} breadcrumb={[{ label: 'Catalog', to: '/products' }, { label: listTitle }]}>
+        {search && <p className="text-secondary">Results for "{search}"</p>}
+      </PageHeader>
 
       <div className="toolbar">
         {staff && (

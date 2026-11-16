@@ -290,6 +290,25 @@ test('validation errors use one JSON shape and name each field', async () => {
   assert.ok(result.body.error.details.dosage);
 });
 
+test('categories come with the number of active products in each', async () => {
+  await pool.query("INSERT INTO categories (id, name) VALUES (50, 'Counted category'), (51, 'Empty category')");
+  await pool.query(
+    `INSERT INTO products (name, active_ingredient, dosage, form, category_id, price, is_active) VALUES
+       ('Counted A', 'x', '1 mg', 'Tablet', 50, 1.000, 1),
+       ('Counted B', 'x', '1 mg', 'Tablet', 50, 1.000, 1),
+       ('Counted hidden', 'x', '1 mg', 'Tablet', 50, 1.000, 0)`
+  );
+  const result = await api('GET', '/api/categories', { cookie: await login('customer') });
+  assert.equal(result.status, 200);
+  const byName = Object.fromEntries(result.body.categories.map((c) => [c.name, c.product_count]));
+  assert.equal(byName['Counted category'], 2); // the inactive product is not counted
+  assert.equal(byName['Empty category'], 0);
+  assert.equal(
+    result.body.total_products,
+    result.body.categories.reduce((sum, c) => sum + c.product_count, 0)
+  );
+});
+
 test('customers see "in stock" but never exact quantities', async () => {
   const product = await createProduct({ name: 'Visible product' });
   await addBatch(product, 7, 90);

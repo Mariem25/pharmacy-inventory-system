@@ -9,10 +9,19 @@ import { ON_HAND_SQL } from '../services/stock.js';
 export const categoriesRouter = Router();
 export const productsRouter = Router();
 
-// GET /api/categories — for the catalog filter and the product form.
+// GET /api/categories — for the category tiles, the catalog filter and the
+// product form. product_count counts the active products of each category
+// (what a customer would see); total_products is the "All categories" tile.
 categoriesRouter.get('/', allow(...ALL_ROLES), async (req, res) => {
-  const [rows] = await pool.query('SELECT id, name FROM categories ORDER BY name');
-  res.json({ categories: rows });
+  const [rows] = await pool.query(
+    `SELECT c.id, c.name, COUNT(p.id) AS product_count
+       FROM categories c
+       LEFT JOIN products p ON p.category_id = c.id AND p.is_active = 1
+      GROUP BY c.id, c.name
+      ORDER BY c.name`
+  );
+  const totalProducts = rows.reduce((sum, row) => sum + row.product_count, 0);
+  res.json({ categories: rows, total_products: totalProducts });
 });
 
 const PRODUCT_SELECT = `

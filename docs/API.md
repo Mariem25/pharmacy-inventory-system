@@ -49,7 +49,7 @@ Every error has the same shape:
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| GET | `/api/categories` | All | List of categories for the filter and the product form. |
+| GET | `/api/categories` | All | Categories with `product_count` (active products), plus `total_products`. Used by the category tiles, the filter and the product form. |
 | GET | `/api/products` | All | Search and list. Query: `search, category_id, page, page_size, include_inactive`. Customers get `in_stock` only; staff also get `on_hand, reserved, available`. |
 | GET | `/api/products/:id` | All | One product (same fields as above). |
 | POST | `/api/products` | Ph/Ad | Add a product. |

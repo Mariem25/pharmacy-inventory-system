@@ -12,7 +12,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS
   stock_adjustments, sale_items, sales, order_items, orders,
   purchase_order_items, purchase_orders, batches, products,
-  suppliers, categories, users;
+  suppliers, categories, users, opening_hours, pharmacy_info;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -252,3 +252,47 @@ CREATE TABLE stock_adjustments (
   CONSTRAINT fk_adjustments_user  FOREIGN KEY (user_id)  REFERENCES users (id),
   CONSTRAINT chk_adjustments_change CHECK (quantity_change <> 0)
 ) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- pharmacy_info: the details shown on the "Our pharmacy" page.
+-- Always exactly ONE row (id = 1); the admin edits it, nobody adds rows.
+-- latitude / longitude place the marker on the map.
+-- ---------------------------------------------------------------------
+CREATE TABLE pharmacy_info (
+  id         TINYINT UNSIGNED NOT NULL,
+  name       VARCHAR(150) NOT NULL,
+  phone      VARCHAR(30)  NOT NULL,
+  email      VARCHAR(255) NOT NULL,
+  address    VARCHAR(255) NOT NULL,
+  latitude   DECIMAL(9, 6) NOT NULL,
+  longitude  DECIMAL(9, 6) NOT NULL,
+  hours_note VARCHAR(500) NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT chk_pharmacy_single_row CHECK (id = 1),
+  CONSTRAINT chk_pharmacy_latitude  CHECK (latitude BETWEEN -90 AND 90),
+  CONSTRAINT chk_pharmacy_longitude CHECK (longitude BETWEEN -180 AND 180)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- opening_hours: one row per day of the week (1 = Monday ... 7 = Sunday).
+-- is_on_duty marks the days the pharmacy is "de garde".
+-- ---------------------------------------------------------------------
+CREATE TABLE opening_hours (
+  day_of_week TINYINT UNSIGNED NOT NULL,
+  is_open     TINYINT(1) NOT NULL DEFAULT 1,
+  opens_at    TIME NULL,
+  closes_at   TIME NULL,
+  is_on_duty  TINYINT(1) NOT NULL DEFAULT 0,
+  PRIMARY KEY (day_of_week),
+  CONSTRAINT chk_hours_day CHECK (day_of_week BETWEEN 1 AND 7)
+) ENGINE = InnoDB;
+
+-- These rows are part of the structure: the app only ever UPDATEs them.
+-- seed.sql replaces the placeholder values with the demo pharmacy.
+INSERT INTO pharmacy_info (id, name, phone, email, address, latitude, longitude, hours_note) VALUES
+  (1, 'Pharmacy name', '+21600000000', 'pharmacy@example.com', 'Address to fill in', 36.806500, 10.181500, NULL);
+
+INSERT INTO opening_hours (day_of_week, is_open, opens_at, closes_at, is_on_duty) VALUES
+  (1, 1, '08:00', '19:00', 0), (2, 1, '08:00', '19:00', 0), (3, 1, '08:00', '19:00', 0),
+  (4, 1, '08:00', '19:00', 0), (5, 1, '08:00', '19:00', 0), (6, 1, '08:00', '13:00', 0),
+  (7, 0, NULL, NULL, 0);

@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ShoppingCart, ClipboardList, UserRound, LogOut } from 'lucide-react';
+import { ShoppingCart, ClipboardList, UserRound, LogOut, Store } from 'lucide-react';
 import { logout } from '../store/authSlice';
 import { selectCartCount } from '../store/cartSlice';
 import { Badge, SearchInput } from '../components/ui';
@@ -55,6 +55,10 @@ export function CustomerLayout() {
               <ClipboardList size={20} aria-hidden="true" />
               <span className="nav-label">My orders</span>
             </NavLink>
+            <NavLink to="/pharmacy" className={linkClass} title="Our pharmacy">
+              <Store size={20} aria-hidden="true" />
+              <span className="nav-label">Our pharmacy</span>
+            </NavLink>
             <NavLink to="/profile" className={linkClass} title="Profile">
               <UserRound size={20} aria-hidden="true" />
               <span className="nav-label">{user.name}</span>
@@ -70,6 +74,13 @@ export function CustomerLayout() {
       <main className="customer-content">
         <Outlet />
       </main>
+
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <span>Pharmacie du Jasmin</span>
+          <Link to="/pharmacy">Address, map and opening hours</Link>
+        </div>
+      </footer>
     </>
   );
 }

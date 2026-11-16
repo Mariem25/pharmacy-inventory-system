@@ -13,6 +13,24 @@
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
+-- The pharmacy itself (fictional). The coordinates point at the centre of
+-- Tunis; the address is invented. Saturday is the on-duty (de garde) day.
+-- ---------------------------------------------------------------------
+UPDATE pharmacy_info
+   SET name = 'Pharmacie du Jasmin',
+       phone = '+21671000100',
+       email = 'contact@jasmin.example',
+       address = '5 Rue du Jasmin, 1000 Tunis (fictional address)',
+       latitude = 36.806500,
+       longitude = 10.181500,
+       hours_note = 'On duty (de garde) days: the pharmacy stays open late for urgent prescriptions. Closed on public holidays unless on duty.'
+ WHERE id = 1;
+
+UPDATE opening_hours SET is_open = 1, opens_at = '08:00', closes_at = '19:30', is_on_duty = 0 WHERE day_of_week BETWEEN 1 AND 5;
+UPDATE opening_hours SET is_open = 1, opens_at = '08:00', closes_at = '22:00', is_on_duty = 1 WHERE day_of_week = 6;
+UPDATE opening_hours SET is_open = 0, opens_at = NULL,    closes_at = NULL,    is_on_duty = 0 WHERE day_of_week = 7;
+
+-- ---------------------------------------------------------------------
 -- Users: one per role
 -- ---------------------------------------------------------------------
 INSERT INTO users (id, name, email, password_hash, role, phone, date_of_birth, address, created_at) VALUES

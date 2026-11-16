@@ -513,6 +513,53 @@ test('writing off a batch records a stock adjustment with a reason', async () =>
   assert.deepEqual(adjustment, { quantity_change: -6, reason: 'Expired', user_id: 2 });
 });
 
+test('pharmacy info: everyone can read it, only the admin can change it', async () => {
+  const read = await api('GET', '/api/pharmacy', { cookie: await login('customer') });
+  assert.equal(read.status, 200);
+  assert.equal(read.body.hours.length, 7);
+  assert.equal(typeof read.body.pharmacy.latitude, 'number');
+
+  const week = read.body.hours.map((day) => ({ ...day, is_open: true, opens_at: '08:00', closes_at: '19:00', is_on_duty: false }));
+  week[5] = { ...week[5], closes_at: '22:00', is_on_duty: true }; // Saturday on duty
+  week[6] = { ...week[6], is_open: false }; // Sunday closed
+  const body = {
+    name: 'Test Pharmacy',
+    phone: '+216 71 000 100',
+    email: 'pharmacy@test.example',
+    address: '1 Test Avenue',
+    latitude: 36.8,
+    longitude: 10.18,
+    hours_note: 'A note',
+    hours: week,
+  };
+
+  // Not the admin: refused. Not logged in: refused.
+  assert.equal((await api('PUT', '/api/pharmacy', { cookie: await login('pharmacist'), json: body })).status, 403);
+  assert.equal((await api('PUT', '/api/pharmacy', { json: body })).status, 401);
+
+  const adminCookie = await login('admin');
+  // Invalid values are refused.
+  const badPlace = await api('PUT', '/api/pharmacy', { cookie: adminCookie, json: { ...body, latitude: 120 } });
+  assert.equal(badPlace.status, 400);
+  assert.ok(badPlace.body.error.details.latitude);
+  const backwards = week.map((day) => (day.day_of_week === 1 ? { ...day, opens_at: '19:00', closes_at: '08:00' } : day));
+  const badHours = await api('PUT', '/api/pharmacy', { cookie: adminCookie, json: { ...body, hours: backwards } });
+  assert.equal(badHours.status, 400);
+  assert.ok(badHours.body.error.details.hours_1);
+  assert.equal((await api('PUT', '/api/pharmacy', { cookie: adminCookie, json: { ...body, hours: week.slice(0, 6) } })).status, 400);
+
+  // A valid save is visible to everyone afterwards.
+  assert.equal((await api('PUT', '/api/pharmacy', { cookie: adminCookie, json: body })).status, 200);
+  const after = await api('GET', '/api/pharmacy', { cookie: await login('cashier') });
+  assert.equal(after.body.pharmacy.name, 'Test Pharmacy');
+  assert.equal(after.body.pharmacy.latitude, 36.8);
+  const saturday = after.body.hours.find((day) => day.day_of_week === 6);
+  assert.deepEqual(saturday, { day_of_week: 6, is_open: true, is_on_duty: true, opens_at: '08:00', closes_at: '22:00' });
+  const sunday = after.body.hours.find((day) => day.day_of_week === 7);
+  assert.equal(sunday.is_open, false);
+  assert.equal(sunday.opens_at, null);
+});
+
 test('alerts, dashboard and reports answer with real numbers', async () => {
   const cookie = await login('admin');
   const alerts = await api('GET', '/api/alerts', { cookie });

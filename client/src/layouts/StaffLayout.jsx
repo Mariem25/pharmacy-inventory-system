@@ -15,6 +15,7 @@ import {
   Users,
   UserRound,
   LogOut,
+  Store,
 } from 'lucide-react';
 import { logout, STAFF_ROLES, MANAGER_ROLES } from '../store/authSlice';
 import { fetchCounts } from '../store/countsSlice';
@@ -35,6 +36,7 @@ const NAV_ITEMS = [
   { to: '/purchase-orders', label: 'Purchase orders', icon: FileText, roles: MANAGER_ROLES },
   { to: '/reports', label: 'Reports', icon: ChartColumn, roles: MANAGER_ROLES },
   { to: '/admin/users', label: 'Users', icon: Users, roles: ['admin'] },
+  { to: '/pharmacy', label: 'Pharmacy info', icon: Store, roles: STAFF_ROLES },
   { to: '/profile', label: 'Profile', icon: UserRound, roles: STAFF_ROLES },
 ];
 

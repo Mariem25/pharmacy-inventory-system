@@ -110,6 +110,13 @@ Orders also carry `deposit_amount`, `deposit_status` (`paid`, `deducted`, `refun
 | POST | `/api/users` | admin | Create a staff account. Body: `name, email, password, role` (cashier, pharmacist or admin), `phone?`. |
 | PUT | `/api/users/:id/role` | admin | Change a user's role. Not allowed on your own account. |
 
+## Pharmacy info
+
+| Method | Path | Roles | Purpose |
+|---|---|---|---|
+| GET | `/api/pharmacy` | All | `pharmacy` (name, phone, email, address, latitude, longitude, hours_note) and `hours` (7 days: is_open, opens_at, closes_at, is_on_duty; 1 = Monday). |
+| PUT | `/api/pharmacy` | admin | Save all of it at once. Coordinates must be valid, each open day needs `closes_at` after `opens_at`, and all 7 days must be sent. |
+
 ## Reports
 
 | Method | Path | Roles | Purpose |

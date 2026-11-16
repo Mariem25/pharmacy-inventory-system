@@ -23,6 +23,8 @@ import Suppliers from './pages/Suppliers';
 import PurchaseOrders from './pages/PurchaseOrders';
 import Reports from './pages/Reports';
 import Users from './pages/Users';
+import PharmacyInfo from './pages/PharmacyInfo';
+import PharmacySettings from './pages/PharmacySettings';
 
 const CUSTOMER = ['customer'];
 const ADMIN = ['admin'];
@@ -61,6 +63,7 @@ export default function App() {
           <Route path="/products" element={<Catalog />} />
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/pharmacy" element={<PharmacyInfo />} />
 
           {/* Customer */}
           <Route path="/cart" element={only(CUSTOMER, <Cart />)} />
@@ -83,6 +86,7 @@ export default function App() {
 
           {/* Admin */}
           <Route path="/admin/users" element={only(ADMIN, <Users />)} />
+          <Route path="/admin/pharmacy" element={only(ADMIN, <PharmacySettings />)} />
 
           <Route path="*" element={<HomeRedirect />} />
         </Route>

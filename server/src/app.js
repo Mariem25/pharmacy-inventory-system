@@ -10,6 +10,7 @@ import { suppliersRouter, purchaseOrdersRouter } from './routes/suppliers.js';
 import { salesRouter } from './routes/sales.js';
 import { ordersRouter } from './routes/orders.js';
 import { usersRouter, reportsRouter } from './routes/admin.js';
+import { pharmacyRouter } from './routes/pharmacy.js';
 
 export const app = express();
 
@@ -31,6 +32,7 @@ app.use('/api/sales', salesRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/reports', reportsRouter);
+app.use('/api/pharmacy', pharmacyRouter);
 
 // No route matched.
 app.use((req, res) => {

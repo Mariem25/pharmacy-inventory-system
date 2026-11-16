@@ -350,3 +350,20 @@ textarea {
 .auth-card h1 {
   margin-bottom: var(--space-xxs);
 }
+
+/* Customer footer */
+.site-footer {
+  margin-top: var(--space-xl);
+  border-top: 1px solid var(--hairline);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: var(--space-md);
+  font-size: 13px;
+  color: var(--steel);
+}

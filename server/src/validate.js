@@ -109,6 +109,27 @@ export const v = {
       return value;
     };
   },
+  // A decimal number between min and max (map coordinates, for example).
+  number({ min = -Infinity, max = Infinity } = {}) {
+    return (value) => {
+      if (isMissing(value)) throw new Error('This field is required.');
+      const number = Number(value);
+      if (!Number.isFinite(number)) throw new Error('Must be a number.');
+      if (number < min || number > max) throw new Error(`Must be between ${min} and ${max}.`);
+      return number;
+    };
+  },
+
+  // A time of day written as 08:30 (24-hour clock).
+  time() {
+    return (value) => {
+      if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+        throw new Error('Enter a time as HH:MM, for example 08:30.');
+      }
+      return value;
+    };
+  },
+
   // A date of birth: a real date, not in the future, and at least `minAge` years ago.
   birthDate({ minAge = 18, optional = false } = {}) {
     return (value) => {

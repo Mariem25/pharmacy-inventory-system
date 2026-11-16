@@ -148,6 +148,8 @@ CREATE TABLE orders (
   customer_id            INT UNSIGNED NOT NULL,
   status                 ENUM('pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled')
                            NOT NULL DEFAULT 'pending',
+  pickup_name            VARCHAR(100) NOT NULL,   -- the person who will collect (may differ from the customer)
+  pickup_phone           VARCHAR(30)  NOT NULL,
   prescription_checked_at DATETIME    NULL,
   prescription_checked_by INT UNSIGNED NULL,
   rejection_reason       VARCHAR(500) NULL,

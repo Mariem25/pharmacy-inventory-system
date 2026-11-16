@@ -53,7 +53,8 @@ async function releaseReservation(conn, items) {
 // Checkout: the customer places the order. It becomes "pending".
 // Availability is CHECKED here but nothing is reserved yet (rule 3).
 // ---------------------------------------------------------------------
-export async function placeOrder({ customerId, items }) {
+// pickup = { name, phone } of the person who will collect the order.
+export async function placeOrder({ customerId, items, pickup }) {
   const wanted = mergeAndSortItems(items);
   if (wanted.length === 0) throw badRequest('Your cart is empty.');
 
@@ -79,8 +80,8 @@ export async function placeOrder({ customerId, items }) {
   // (see completeOrder).
   return withTransaction(async (conn) => {
     const [result] = await conn.query(
-      'INSERT INTO orders (customer_id, status) VALUES (?, ?)',
-      [customerId, 'pending']
+      'INSERT INTO orders (customer_id, status, pickup_name, pickup_phone) VALUES (?, ?, ?, ?)',
+      [customerId, 'pending', pickup.name, pickup.phone]
     );
     for (const line of lines) {
       await conn.query(

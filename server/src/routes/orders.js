@@ -25,6 +25,7 @@ async function loadOrders(whereSql, params) {
   const [orders] = await pool.query(
     `SELECT o.id, o.status, o.created_at, o.completed_at, o.rejection_reason,
             o.customer_id, c.name AS customer_name, c.phone AS customer_phone,
+            o.pickup_name, o.pickup_phone,
             o.prescription_checked_at, a.name AS approved_by_name
        FROM orders o
        JOIN users c ON c.id = o.customer_id
@@ -56,13 +57,22 @@ async function loadOrders(whereSql, params) {
 }
 
 // POST /api/orders — checkout.
-// Body: { items: [{ product_id, quantity }] }
+// Body: { items: [{ product_id, quantity }], pickup_name, pickup_phone }
+// pickup_name / pickup_phone: who will collect the order (the customer or someone else).
 ordersRouter.post('/', allow(...CUSTOMER_ONLY), async (req, res) => {
   const items = validateList(req.body.items, {
     product_id: v.int({ min: 1 }),
     quantity: v.int({ min: 1, max: 1000 }),
   });
-  const order = await placeOrder({ customerId: req.user.id, items });
+  const data = validate(req.body, {
+    pickup_name: v.string({ max: 100 }),
+    pickup_phone: v.phone(),
+  });
+  const order = await placeOrder({
+    customerId: req.user.id,
+    items,
+    pickup: { name: data.pickup_name, phone: data.pickup_phone },
+  });
   res.status(201).json({ order });
 });
 

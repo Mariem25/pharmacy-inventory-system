@@ -43,6 +43,9 @@ export async function createProduct({ price = 2.15, requiresPrescription = false
   return result.insertId;
 }
 
+// The person collecting, for tests that are not about the pickup person.
+export const somePickup = { name: 'Test Pickup', phone: '+21620000004' };
+
 let batchCounter = 0;
 
 // Adds a batch that expires `expiresInDays` days from today (a negative

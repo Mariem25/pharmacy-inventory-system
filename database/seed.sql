@@ -175,15 +175,16 @@ INSERT INTO purchase_order_items (purchase_order_id, product_id, quantity, unit_
 -- Customer pickup orders, one or more in every state
 -- ---------------------------------------------------------------------
 INSERT INTO orders
-  (id, customer_id, status, rejection_reason, approved_by, created_at, completed_at) VALUES
-  (1, 4, 'completed', NULL, 2,    NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 1 DAY),
-  (2, 4, 'pending',   NULL, NULL, NOW() - INTERVAL 5 HOUR, NULL),
-  (3, 4, 'pending',   NULL, NULL, NOW() - INTERVAL 3 HOUR, NULL),
-  (4, 4, 'approved',  NULL, 2,    NOW() - INTERVAL 1 DAY,  NULL),
-  (5, 4, 'ready',     NULL, 2,    NOW() - INTERVAL 1 DAY,  NULL),
-  (6, 4, 'rejected',  'We cannot prepare this antibiotic without speaking to you first. Please call the pharmacy.', NULL, NOW() - INTERVAL 5 DAY, NULL),
-  (7, 4, 'cancelled', NULL, 2,    NOW() - INTERVAL 6 DAY,  NULL),
-  (8, 4, 'pending',   NULL, NULL, NOW() - INTERVAL 1 HOUR, NULL);
+  (id, customer_id, status, pickup_name, pickup_phone, rejection_reason, approved_by, created_at, completed_at) VALUES
+  (1, 4, 'completed', 'Leila Mansour',  '+21620000004', NULL, 2,    NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 1 DAY),
+  (2, 4, 'pending',   'Leila Mansour',  '+21620000004', NULL, NULL, NOW() - INTERVAL 5 HOUR, NULL),
+  (3, 4, 'pending',   'Leila Mansour',  '+21620000004', NULL, NULL, NOW() - INTERVAL 3 HOUR, NULL),
+  (4, 4, 'approved',  'Leila Mansour',  '+21620000004', NULL, 2,    NOW() - INTERVAL 1 DAY,  NULL),
+  -- Order 5 is collected by somebody else (her brother): the pickup-person demo.
+  (5, 4, 'ready',     'Youssef Mansour', '+21622000055', NULL, 2,   NOW() - INTERVAL 1 DAY,  NULL),
+  (6, 4, 'rejected',  'Leila Mansour',  '+21620000004', 'We cannot prepare this antibiotic without speaking to you first. Please call the pharmacy.', NULL, NOW() - INTERVAL 5 DAY, NULL),
+  (7, 4, 'cancelled', 'Leila Mansour',  '+21620000004', NULL, 2,    NOW() - INTERVAL 6 DAY,  NULL),
+  (8, 4, 'pending',   'Leila Mansour',  '+21620000004', NULL, NULL, NOW() - INTERVAL 1 HOUR, NULL);
 
 -- Orders 2 and 8 both ask for the single remaining box of Zithromax:
 -- approve one and the other is refused (the "last box" demo).

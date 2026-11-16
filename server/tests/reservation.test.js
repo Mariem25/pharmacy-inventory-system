@@ -15,6 +15,7 @@ import {
   batchQuantity,
   reservedQuantity,
   orderStatus,
+  somePickup,
 } from './helpers.js';
 import {
   placeOrder,
@@ -33,6 +34,7 @@ async function order(productId, quantity, { by = customer } = {}) {
   const placed = await placeOrder({
     customerId: by.id,
     items: [{ product_id: productId, quantity }],
+    pickup: somePickup,
   });
   return placed.id;
 }
@@ -131,6 +133,7 @@ test('if one line cannot be reserved, the lines reserved before it are rolled ba
       { product_id: plenty, quantity: 3 },
       { product_id: scarce, quantity: 2 },
     ],
+    pickup: somePickup,
   });
   // The scarce product sells out in store before the pharmacist approves.
   await pool.query('UPDATE batches SET quantity_remaining = 1 WHERE id = ?', [scarceBatch]);

@@ -85,6 +85,10 @@ export default function MyOrders() {
                 <Alert type="info">Bring your prescription when you collect this order.</Alert>
               )}
 
+              <p className="caption">
+                Collected by: {order.pickup_name} · {order.pickup_phone}
+              </p>
+
               <div className="summary-line summary-total">
                 <span>Total, paid at pickup</span>
                 <span>{formatMoney(order.total)}</span>

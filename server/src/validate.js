@@ -40,6 +40,20 @@ export const v = {
     };
   },
 
+  // A phone number: digits, with optional +, spaces, dots or dashes (8 to 15 digits).
+  // Stored without the separators, so "+216 20 000 004" and "+21620000004" are the same number.
+  phone({ optional = false } = {}) {
+    return (value) => {
+      if (isMissing(value) || (typeof value === 'string' && value.trim() === '')) {
+        if (optional) return null;
+        throw new Error('This field is required.');
+      }
+      const compact = String(value).replace(/[\s.-]/g, '');
+      if (!/^\+?\d{8,15}$/.test(compact)) throw new Error('Enter a valid phone number, for example +216 20 000 004.');
+      return compact;
+    };
+  },
+
   // Whole number between min and max.
   int({ min = 0, max = 1000000, optional = false } = {}) {
     return (value) => {

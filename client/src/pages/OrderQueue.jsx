@@ -92,6 +92,7 @@ export default function OrderQueue() {
         columns={[
           { label: 'Order' },
           { label: 'Customer' },
+          { label: 'Pickup person' },
           { label: 'Items' },
           { label: 'Total', num: true },
           { label: 'Placed' },
@@ -110,6 +111,10 @@ export default function OrderQueue() {
             <td>
               {order.customer_name}
               <span className="cell-sub">{order.customer_phone || 'No phone'}</span>
+            </td>
+            <td>
+              {order.pickup_name}
+              <span className="cell-sub">{order.pickup_phone}</span>
             </td>
             <td>
               {itemSummary(order)}
@@ -136,9 +141,16 @@ export default function OrderQueue() {
             <div className="row row-wrap">
               <Badge color={ORDER_STATUS[selected.status].color}>{ORDER_STATUS[selected.status].label}</Badge>
               <span className="text-secondary">
-                {selected.customer_name} · {selected.customer_phone || 'no phone'} · placed {formatDateTime(selected.created_at)}
+                Ordered by {selected.customer_name} · {selected.customer_phone || 'no phone'} · placed {formatDateTime(selected.created_at)}
               </span>
             </div>
+
+            <dl className="detail-list">
+              <dt>Pickup person</dt>
+              <dd>{selected.pickup_name}</dd>
+              <dt>Pickup phone</dt>
+              <dd>{selected.pickup_phone}</dd>
+            </dl>
 
             <div className="table-wrap">
               <table className="table">
@@ -301,7 +313,8 @@ export default function OrderQueue() {
         >
           <div className="stack">
             <p>
-              Take payment of <strong>{formatMoney(selected.total)}</strong> from {selected.customer_name} and hand over the order.
+              Hand the order to <strong>{selected.pickup_name}</strong> ({selected.pickup_phone}) and take payment of{' '}
+              <strong>{formatMoney(selected.total)}</strong>.
               Stock is deducted now, from the batches that expire first.
             </p>
             <label className="field">

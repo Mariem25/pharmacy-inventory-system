@@ -7,6 +7,7 @@ import { api } from '../api/client';
 import { clearCart, removeFromCart, selectCartItems, selectCartTotal, setQuantity } from '../store/cartSlice';
 import { showToast } from '../store/toastSlice';
 import { Alert, Button, PageHeader, RxBadge } from '../components/ui';
+import { TextField } from '../components/Field';
 import { EmptyState } from '../components/States';
 import { formatMoney } from '../format';
 
@@ -17,22 +18,31 @@ export default function Cart() {
   const total = useSelector(selectCartTotal);
   const needsPrescription = items.some((item) => item.requires_prescription);
 
+  // Who will collect the order: prefilled with the customer, but it can be someone else.
+  const user = useSelector((state) => state.auth.user);
+  const [pickupName, setPickupName] = useState(user.name);
+  const [pickupPhone, setPickupPhone] = useState(user.phone || '');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   async function placeOrder() {
     setSubmitting(true);
     setError('');
+    setFieldErrors({});
     try {
 const { order } = await api.post('/orders', {
         items: items.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
+        pickup_name: pickupName,
+        pickup_phone: pickupPhone,
       });
       dispatch(clearCart());
       dispatch(showToast(`Order #${order.id} placed. We will prepare it once a pharmacist approves it.`));
       navigate('/my-orders');
     } catch (err) {
       // For example "Only 2 of ... available": the customer can lower the quantity.
-      setError(err.message);
+      setFieldErrors(err.details);
+      if (Object.keys(err.details).length === 0) setError(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -123,6 +133,25 @@ const { order } = await api.post('/orders', {
             <span>{formatMoney(total)}</span>
           </div>
           <p className="caption">You pay in the pharmacy when you collect your order. Nothing is charged online.</p>
+
+          <h3>Who will collect?</h3>
+          <TextField
+            label="Name of the person collecting"
+            required
+            help="You, or someone you send. They may be asked for their name."
+            error={fieldErrors.pickup_name}
+            value={pickupName}
+            onChange={(event) => setPickupName(event.target.value)}
+          />
+          <TextField
+            label="Their phone number"
+            type="tel"
+            required
+            help="The pharmacy calls this number if there is a question about the order."
+            error={fieldErrors.pickup_phone}
+            value={pickupPhone}
+            onChange={(event) => setPickupPhone(event.target.value)}
+          />
 
 {needsPrescription && (
             <Alert type="info">

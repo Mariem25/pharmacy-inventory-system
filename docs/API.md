@@ -75,7 +75,7 @@ Every error has the same shape:
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| POST | `/api/orders` | customer | Checkout. Body: `items: [{ product_id, quantity }]`. Checks availability, reserves nothing. No prescription is uploaded. |
+| POST | `/api/orders` | customer | Checkout. Body: `items: [{ product_id, quantity }]`, `pickup_name`, `pickup_phone` (who will collect). Checks availability, reserves nothing. No prescription is uploaded. |
 | GET | `/api/orders/mine` | customer | The customer's own orders with status and rejection reason. |
 | GET | `/api/orders` | Staff | The order queue. Query: `status`. |
 | GET | `/api/orders/:id` | All | One order. A customer can only open their own. |

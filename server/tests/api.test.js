@@ -230,7 +230,7 @@ test('a prescription order over HTTP: order, approve, ready, prescription checke
   // Checkout is plain JSON: no file is uploaded any more.
   const placed = await api('POST', '/api/orders', {
     cookie: customerCookie,
-    json: { items: [{ product_id: product, quantity: 2 }] },
+    json: { items: [{ product_id: product, quantity: 2 }], pickup_name: 'Test Customer', pickup_phone: '+216 20 000 004' },
   });
   assert.equal(placed.status, 201);
   const orderId = placed.body.order.id;
@@ -286,6 +286,38 @@ test('a prescription order over HTTP: order, approve, ready, prescription checke
   // The customer sees the final state in "my orders".
   const mine = await api('GET', '/api/orders/mine', { cookie: customerCookie });
   assert.equal(mine.body.orders.find((o) => o.id === orderId).status, 'completed');
+});
+
+test('checkout needs the pickup person, and staff see who collects', async () => {
+  const product = await createProduct();
+  await addBatch(product, 10, 90);
+  const customerCookie = await login('customer');
+  const items = [{ product_id: product, quantity: 1 }];
+
+  // Missing or invalid pickup details are refused, field by field.
+  const missing = await api('POST', '/api/orders', { cookie: customerCookie, json: { items } });
+  assert.equal(missing.status, 400);
+  assert.ok(missing.body.error.details.pickup_name);
+  assert.ok(missing.body.error.details.pickup_phone);
+  const badPhone = await api('POST', '/api/orders', {
+    cookie: customerCookie,
+    json: { items, pickup_name: 'Amine Test', pickup_phone: 'call me' },
+  });
+  assert.equal(badPhone.status, 400);
+  assert.ok(badPhone.body.error.details.pickup_phone);
+
+  // Somebody else may collect: the name and phone are stored on the order.
+  const placed = await api('POST', '/api/orders', {
+    cookie: customerCookie,
+    json: { items, pickup_name: '  Amine Test ', pickup_phone: '+216 22 000 055' },
+  });
+  assert.equal(placed.status, 201);
+
+  const queue = await api('GET', '/api/orders?status=pending', { cookie: await login('cashier') });
+  const seen = queue.body.orders.find((o) => o.id === placed.body.order.id);
+  assert.equal(seen.pickup_name, 'Amine Test');
+  assert.equal(seen.pickup_phone, '+21622000055'); // stored without spaces
+  assert.equal(seen.customer_name, 'Test Customer'); // the account that ordered is still known
 });
 
 test('receiving a batch: expiry must be in the future, batch number unique per product', async () => {

@@ -203,7 +203,7 @@ export async function markOrderReady(orderId, user) {
 }
 
 // ---------------------------------------------------------------------
-// Approved or Ready -> Cancelled. Releases the reserved boxes.
+// Pending, Approved or Ready -> Cancelled. Releases any reserved boxes.
 // A customer can only cancel their own order.
 // ---------------------------------------------------------------------
 export async function cancelOrder(orderId, user) {
@@ -215,13 +215,15 @@ export async function cancelOrder(orderId, user) {
     }
     assertTransition(order.status, 'cancelled', user.role);
 
-    const items = await getItems(conn, orderId);
+    // A pending order holds no stock; an approved or ready one gives its boxes back.
+    let released = 0;
     if (holdsReservation(order.status)) {
+      const items = await getItems(conn, orderId);
       await releaseReservation(conn, items);
+      released = items.reduce((sum, item) => sum + item.quantity, 0);
     }
 
     await conn.query('UPDATE orders SET status = ? WHERE id = ?', ['cancelled', orderId]);
-    const released = items.reduce((sum, item) => sum + item.quantity, 0);
     return { id: orderId, status: 'cancelled', released };
   });
 }

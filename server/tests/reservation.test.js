@@ -184,6 +184,35 @@ test('rejecting needs a reason and changes no stock', async () => {
   assert.equal(await batchQuantity(batch), 10);
 });
 
+test('a customer can cancel their own pending order; no stock changes', async () => {
+  const product = await createProduct();
+  const batch = await addBatch(product, 10, 90);
+  const orderId = await order(product, 3, { by: customer });
+
+  // Somebody else's pending order looks like it does not exist.
+  await assert.rejects(cancelOrder(orderId, otherCustomer), { code: 'NOT_FOUND' });
+  assert.equal(await orderStatus(orderId), 'pending');
+
+  const result = await cancelOrder(orderId, customer);
+
+  assert.equal(result.released, 0); // nothing was reserved for a pending order
+  assert.equal(await orderStatus(orderId), 'cancelled');
+  assert.equal(await reservedQuantity(product), 0);
+  assert.equal(await batchQuantity(batch), 10);
+  // A cancelled order cannot be approved afterwards.
+  await assert.rejects(approveOrder(orderId, pharmacist), { code: 'INVALID_TRANSITION' });
+});
+
+test('staff can cancel any pending order', async () => {
+  const product = await createProduct();
+  await addBatch(product, 10, 90);
+  const orderId = await order(product, 1, { by: otherCustomer });
+
+  await cancelOrder(orderId, cashier);
+  assert.equal(await orderStatus(orderId), 'cancelled');
+  assert.equal(await reservedQuantity(product), 0);
+});
+
 test('cancelling an approved order releases its reservation', async () => {
   const product = await createProduct();
   const batch = await addBatch(product, 10, 90);

@@ -53,8 +53,8 @@ export default function MyOrders() {
       <div className="stack">
         {orders.map((order) => {
           const status = ORDER_STATUS[order.status];
-          // Only an approved or ready order can be cancelled (PLAN.md, order lifecycle).
-          const canCancel = order.status === 'approved' || order.status === 'ready';
+          // An order can be cancelled until it is collected (PLAN.md, order lifecycle).
+          const canCancel = ['pending', 'approved', 'ready'].includes(order.status);
           return (
             <article key={order.id} className="card stack">
               <div className="row row-wrap">
@@ -113,7 +113,9 @@ export default function MyOrders() {
           onConfirm={cancelOrder}
           onClose={() => setCancelling(null)}
         >
-          Cancelling releases the items reserved for you. This cannot be undone; you would need to place a new order.
+          {cancelling.status === 'pending'
+            ? 'Your order has not been approved yet, so nothing is reserved. Cancelling cannot be undone; you would need to place a new order.'
+            : 'Cancelling releases the items reserved for you. This cannot be undone; you would need to place a new order.'}
         </ConfirmDialog>
       )}
     </>

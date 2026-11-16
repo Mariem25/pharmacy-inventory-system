@@ -10,6 +10,7 @@ const ROLES = ['customer', 'cashier', 'pharmacist', 'admin'];
 const ALLOWED = [
   ['pending', 'approved', ['pharmacist', 'admin']],
   ['pending', 'rejected', ['pharmacist', 'admin']],
+  ['pending', 'cancelled', ['customer', 'cashier', 'pharmacist', 'admin']],
   ['approved', 'ready', ['cashier', 'pharmacist', 'admin']],
   ['ready', 'completed', ['cashier', 'pharmacist', 'admin']],
   ['approved', 'cancelled', ['customer', 'cashier', 'pharmacist', 'admin']],

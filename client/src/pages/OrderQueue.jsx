@@ -248,6 +248,9 @@ export default function OrderQueue() {
           <div className="modal-actions">
             <Button onClick={() => setDialog(null)}>Close</Button>
 
+            {/* Any staff member may cancel a pending order (for example when the customer phones). */}
+            {selected.status === 'pending' && <Button onClick={() => open('cancel', selected)}>Cancel order</Button>}
+
             {selected.status === 'pending' && canApprove && (
               <>
                 <Button onClick={() => open('reject', selected)}>Reject order</Button>
@@ -314,11 +317,20 @@ export default function OrderQueue() {
           danger
           loading={busy}
           error={actionError}
-          onConfirm={() => run('cancel', {}, `Order #${selected.id} cancelled: ${pluralize(boxesIn(selected), 'box', 'boxes')} released`)}
+          onConfirm={() =>
+            run(
+              'cancel',
+              {},
+              selected.status === 'pending'
+                ? `Order #${selected.id} cancelled`
+                : `Order #${selected.id} cancelled: ${pluralize(boxesIn(selected), 'box', 'boxes')} released`
+            )
+          }
           onClose={() => open('detail', selected)}
         >
-          Cancelling releases {pluralize(boxesIn(selected), 'reserved box', 'reserved boxes')} back to available stock. This cannot
-          be undone.
+          {selected.status === 'pending'
+            ? 'This order is still pending, so no stock is reserved for it. Cancelling cannot be undone; the customer would need to place a new order.'
+            : `Cancelling releases ${pluralize(boxesIn(selected), 'reserved box', 'reserved boxes')} back to available stock. This cannot be undone.`}
         </ConfirmDialog>
       )}
 

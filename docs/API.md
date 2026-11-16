@@ -86,7 +86,7 @@ Every error has the same shape:
 | POST | `/api/orders/:id/reject` | Ph/Ad | Pending → Rejected. Body: `reason` (required). |
 | POST | `/api/orders/:id/ready` | Staff | Approved → Ready. |
 | POST | `/api/orders/:id/complete` | Staff | Ready → Completed. Body: `payment_method`. Runs FEFO, creates the sale, releases the reservation. |
-| POST | `/api/orders/:id/cancel` | All | Approved or Ready → Cancelled. A customer can only cancel their own order. Releases the reservation. |
+| POST | `/api/orders/:id/cancel` | All | Pending, Approved or Ready → Cancelled. A customer can only cancel their own order. Releases the reservation if there was one. |
 
 ## Suppliers and purchase orders
 

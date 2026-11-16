@@ -13,6 +13,7 @@ export const TRANSITIONS = {
   pending: {
     approved: PHARMACIST_OR_ADMIN,
     rejected: PHARMACIST_OR_ADMIN,
+    cancelled: [...STAFF, 'customer'], // nothing is reserved yet, so no stock changes
   },
   approved: {
     ready: STAFF,

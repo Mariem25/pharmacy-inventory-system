@@ -1,16 +1,42 @@
-// /alerts — low stock, batches expiring within 30 days, expired batches.
+// /alerts — two tabs: stock alerts (low stock, expiring, expired) and
+// "Customers to call" (waiting-list customers whose product is back).
 import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { showToast } from '../store/toastSlice';
+import { fetchCounts } from '../store/countsSlice';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import { Badge, Button, PageHeader } from '../components/ui';
 import { DataTable } from '../components/States';
 import { BatchAdjustDialog } from '../components/BatchAdjustDialog';
-import { expiryBadge, formatDate, formatMoney } from '../format';
+import { expiryBadge, formatDate, formatDateTime, formatMoney } from '../format';
 
 export default function Alerts() {
   const { data, loading, error, reload } = useApi(() => api.get('/alerts'), []);
   const [writeOff, setWriteOff] = useState(null); // the batch being written off
+  const dispatch = useDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') === 'calls' ? 'calls' : 'stock';
+
+  // Second tab: customers who asked "notify me" and whose product is back.
+  const calls = useApi(() => api.get('/waiting-list/to-call'), []);
+  const toCall = calls.data?.entries || [];
+  const [callingId, setCallingId] = useState(null);
+
+  async function markCalled(entry) {
+    setCallingId(entry.id);
+    try {
+      await api.post(`/waiting-list/${entry.id}/called`);
+      dispatch(showToast(`${entry.customer_name} marked as called`));
+      dispatch(fetchCounts());
+      calls.reload();
+    } catch (err) {
+      dispatch(showToast(err.message, 'error'));
+    } finally {
+      setCallingId(null);
+    }
+  }
   const location = useLocation();
 
   // The dashboard links to /alerts#expired etc.: scroll to that section.
@@ -29,6 +55,62 @@ export default function Alerts() {
     <>
       <PageHeader title="Alerts" />
 
+      <div className="toolbar">
+        <div className="tabs" role="tablist" aria-label="Alert type">
+          <button role="tab" aria-selected={tab === 'stock'} className={`tab ${tab === 'stock' ? 'active' : ''}`} onClick={() => setSearchParams({})}>
+            Stock alerts
+            {data && <Badge color={lowStock.length + expiring.length + expired.length > 0 ? 'orange' : 'gray'}>{lowStock.length + expiring.length + expired.length}</Badge>}
+          </button>
+          <button role="tab" aria-selected={tab === 'calls'} className={`tab ${tab === 'calls' ? 'active' : ''}`} onClick={() => setSearchParams({ tab: 'calls' })}>
+            Customers to call
+            {calls.data && <Badge color={toCall.length > 0 ? 'orange' : 'gray'}>{toCall.length}</Badge>}
+          </button>
+        </div>
+      </div>
+
+      {tab === 'calls' && (
+        <section className="section">
+          <DataTable
+            columns={[
+              { label: 'Customer' },
+              { label: 'Phone' },
+              { label: 'Product' },
+              { label: 'Asked on' },
+              { label: 'Back in stock since' },
+              { label: 'Actions', header: <span className="visually-hidden">Actions</span> },
+            ]}
+            loading={calls.loading}
+            error={calls.error}
+            onRetry={calls.reload}
+            skeletonRows={3}
+            isEmpty={toCall.length === 0}
+            emptyMessage="Nobody to call. Customers who asked to be notified appear here when a batch of their product is received."
+          >
+            {toCall.map((entry) => (
+              <tr key={entry.id} className="data-row">
+                <td>{entry.customer_name}</td>
+                <td className="nowrap">{entry.customer_phone ? <a href={`tel:${entry.customer_phone}`}>{entry.customer_phone}</a> : 'No phone'}</td>
+                <td>
+                  {entry.product_name} {entry.dosage}
+                </td>
+                <td className="nowrap">{formatDate(entry.created_at)}</td>
+                <td className="nowrap">{formatDateTime(entry.notified_at)}</td>
+                <td className="actions">
+                  <Button small loading={callingId === entry.id} onClick={() => markCalled(entry)}>
+                    Called
+                  </Button>
+                </td>
+              </tr>
+            ))}
+          </DataTable>
+          <p className="caption" style={{ marginTop: 8 }}>
+            Oldest request first. Click "Called" once you have phoned the customer.
+          </p>
+        </section>
+      )}
+
+      {tab === 'stock' && (
+        <>
       <section className="section" id="low-stock">
         <div className="section-title">
           <h2>Low stock</h2>
@@ -150,6 +232,9 @@ export default function Alerts() {
           Expired batches are never sold and do not count as stock. Write them off once they are removed from the shelf.
         </p>
       </section>
+
+        </>
+      )}
 
       {writeOff && (
         <BatchAdjustDialog

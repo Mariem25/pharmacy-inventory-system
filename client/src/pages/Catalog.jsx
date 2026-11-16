@@ -12,6 +12,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { api } from '../api/client';
 import { useApi, useDebounced } from '../hooks/useApi';
+import { useWaitingList } from '../hooks/useWaitingList';
 import { isStaff } from '../store/authSlice';
 import { addToCart } from '../store/cartSlice';
 import { showToast } from '../store/toastSlice';
@@ -21,7 +22,8 @@ import { formatMoney, pluralize, stockBadge } from '../format';
 
 const PAGE_SIZE = 12;
 
-export function ProductCard({ product, staff }) {
+// waitingList (customers only): lets an out-of-stock card offer "Notify me".
+export function ProductCard({ product, staff, waitingList }) {
   const dispatch = useDispatch();
   const badge = staff ? stockBadge(product) : product.in_stock ? { label: 'In stock', color: 'green' } : { label: 'Out of stock', color: 'red' };
 
@@ -51,10 +53,19 @@ export function ProductCard({ product, staff }) {
       )}
       <div className="card-foot">
         <span className="price">{formatMoney(product.price)}</span>
-        {!staff && (
-          <Button small disabled={!product.in_stock} onClick={handleAdd}>
+        {!staff && product.in_stock && (
+          <Button small onClick={handleAdd}>
             Add to cart
           </Button>
+        )}
+        {!staff && !product.in_stock && waitingList && (
+          waitingList.isWaiting(product.id) ? (
+            <span className="caption">We will call you</span>
+          ) : (
+            <Button small loading={waitingList.joiningId === product.id} onClick={() => waitingList.join(product)}>
+              Notify me
+            </Button>
+          )
         )}
       </div>
     </article>
@@ -73,6 +84,7 @@ export default function Catalog() {
   const showTiles = !search && !categoryParam;
   const page = Number(searchParams.get('page')) || 1;
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const waitingList = useWaitingList();
 
   // Staff type in a search box on this page; it updates the address after a short pause.
   const [searchText, setSearchText] = useState(search);
@@ -154,7 +166,7 @@ export default function Catalog() {
     content = (
       <div className="catalog-grid">
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} staff={staff} />
+          <ProductCard key={product.id} product={product} staff={staff} waitingList={waitingList} />
         ))}
       </div>
     );

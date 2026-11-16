@@ -46,7 +46,7 @@ export default function Dashboard() {
       <>
         <PageHeader title="Dashboard" />
         <div className="stat-grid" aria-busy="true" aria-label="Loading">
-          {Array.from({ length: 6 }, (_, index) => (
+          {Array.from({ length: 8 }, (_, index) => (
             <div key={index} className="skeleton-block" style={{ height: 104 }} />
           ))}
         </div>
@@ -99,6 +99,12 @@ export default function Dashboard() {
         <section>
           <h2 style={{ marginBottom: 12 }}>Stock alerts</h2>
           <div className="stat-grid">
+            <StatCard
+              title="Customers to call"
+              value={data.to_call_count}
+              context="Waiting-list products back in stock"
+              to={canManageStock ? '/alerts?tab=calls' : undefined}
+            />
             <StatCard
               title="Low stock"
               value={data.low_stock_count}

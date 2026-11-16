@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { api } from '../api/client';
+import { Link } from 'react-router-dom';
 import { useApi } from '../hooks/useApi';
+import { useWaitingList } from '../hooks/useWaitingList';
 import { showToast } from '../store/toastSlice';
 import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
@@ -26,6 +28,7 @@ export default function MyOrders() {
   const [busy, setBusy] = useState(false);
   const [cancelError, setCancelError] = useState('');
   const orders = data?.orders || [];
+  const waitingList = useWaitingList();
 
   async function cancelOrder() {
     setBusy(true);
@@ -127,7 +130,27 @@ export default function MyOrders() {
   return (
     <>
       <PageHeader title="My orders" />
-      <div style={{ maxWidth: 720 }}>{content}</div>
+      <div className="stack" style={{ maxWidth: 720 }}>
+        {/* "Notify me when available": what the customer is waiting for. */}
+        {waitingList.entries.length > 0 && (
+          <section className="card stack">
+            <h2>Waiting list</h2>
+            {waitingList.entries.map((entry) => (
+              <div key={entry.id} className="row row-wrap">
+                <Link to={`/products/${entry.product_id}`}>
+                  {entry.product_name} {entry.dosage}
+                </Link>
+                {entry.back_in_stock ? <Badge color="green">Back in stock</Badge> : <Badge color="yellow">Waiting</Badge>}
+                <span className="spacer" />
+                <span className="caption">
+                  {entry.back_in_stock ? 'You can order it now.' : `Asked on ${formatDateTime(entry.created_at).slice(0, 10)}. We will call you.`}
+                </span>
+              </div>
+            ))}
+          </section>
+        )}
+        {content}
+      </div>
 
       {cancelling && (
         <ConfirmDialog

@@ -54,7 +54,7 @@ export function StaffLayout() {
 
   const badgeNumbers = counts && {
     orders: counts.pending_orders,
-    alerts: counts.low_stock_count + counts.expiring_count + counts.expired_count,
+    alerts: counts.low_stock_count + counts.expiring_count + counts.expired_count + counts.to_call_count,
   };
 
   async function handleLogout() {

@@ -513,6 +513,84 @@ test('writing off a batch records a stock adjustment with a reason', async () =>
   assert.deepEqual(adjustment, { quantity_change: -6, reason: 'Expired', user_id: 2 });
 });
 
+test('waiting list: notify me once, to call when a batch arrives, then called', async () => {
+  const product = await createProduct({ name: 'Out of stock product' });
+  const inStock = await createProduct({ name: 'In stock product' });
+  await addBatch(inStock, 5, 90);
+  const customerCookie = await login('customer');
+  const pharmacistCookie = await login('pharmacist');
+
+  // Only for a product that is out of stock.
+  const refused = await api('POST', '/api/waiting-list', { cookie: customerCookie, json: { product_id: inStock } });
+  assert.equal(refused.status, 409);
+  assert.equal(refused.body.error.code, 'PRODUCT_IN_STOCK');
+
+  // Once per product.
+  assert.equal((await api('POST', '/api/waiting-list', { cookie: customerCookie, json: { product_id: product } })).status, 201);
+  const again = await api('POST', '/api/waiting-list', { cookie: customerCookie, json: { product_id: product } });
+  assert.equal(again.status, 409);
+  assert.equal(again.body.error.code, 'ALREADY_WAITING');
+
+  // Staff cannot join; customers cannot see the call list.
+  assert.equal((await api('POST', '/api/waiting-list', { cookie: pharmacistCookie, json: { product_id: product } })).status, 403);
+  assert.equal((await api('GET', '/api/waiting-list/to-call', { cookie: customerCookie })).status, 403);
+
+  // Nobody to call yet, and the customer is still waiting.
+  const before = await api('GET', '/api/waiting-list/to-call', { cookie: pharmacistCookie });
+  assert.ok(!before.body.entries.some((e) => e.product_id === product));
+  let mine = await api('GET', '/api/waiting-list/mine', { cookie: customerCookie });
+  assert.equal(mine.body.entries.find((e) => e.product_id === product).back_in_stock, false);
+
+  // A batch is received: the entry becomes "to call".
+  const received = await api('POST', `/api/products/${product}/batches`, {
+    cookie: pharmacistCookie,
+    json: { supplier_id: 1, batch_number: 'WAIT-1', quantity: 10, expiry_date: '2099-01-31', purchase_cost: 1 },
+  });
+  assert.equal(received.status, 201);
+  assert.equal(received.body.customers_to_call, 1);
+
+  const toCall = await api('GET', '/api/waiting-list/to-call', { cookie: pharmacistCookie });
+  const entry = toCall.body.entries.find((e) => e.product_id === product);
+  assert.equal(entry.customer_name, 'Test Customer');
+  assert.ok('customer_phone' in entry);
+  mine = await api('GET', '/api/waiting-list/mine', { cookie: customerCookie });
+  assert.equal(mine.body.entries.find((e) => e.product_id === product).back_in_stock, true);
+  const dashboard = await api('GET', '/api/dashboard', { cookie: pharmacistCookie });
+  assert.ok(dashboard.body.to_call_count >= 1);
+
+  // "Called": it leaves the list, and cannot be marked twice.
+  assert.equal((await api('POST', `/api/waiting-list/${entry.id}/called`, { cookie: pharmacistCookie, json: {} })).status, 200);
+  assert.equal((await api('POST', `/api/waiting-list/${entry.id}/called`, { cookie: pharmacistCookie, json: {} })).status, 409);
+  const after = await api('GET', '/api/waiting-list/to-call', { cookie: pharmacistCookie });
+  assert.ok(!after.body.entries.some((e) => e.id === entry.id));
+});
+
+test('waiting list: oldest request first, and a purchase order delivery also triggers it', async () => {
+  const product = await createProduct({ name: 'Ordered from supplier' });
+  // Two customers wait; the second one asked earlier.
+  await pool.query(
+    `INSERT INTO waiting_list (customer_id, product_id, status, created_at) VALUES
+       (4, ?, 'waiting', NOW() - INTERVAL 1 DAY),
+       (5, ?, 'waiting', NOW() - INTERVAL 3 DAY)`,
+    [product, product]
+  );
+  const cookie = await login('pharmacist');
+  const created = await api('POST', '/api/purchase-orders', {
+    cookie,
+    json: { supplier_id: 1, items: [{ product_id: product, quantity: 20, unit_cost: 1 }] },
+  });
+  await api('POST', `/api/purchase-orders/${created.body.id}/send`, { cookie, json: {} });
+  const received = await api('POST', `/api/purchase-orders/${created.body.id}/receive`, {
+    cookie,
+    json: { items: [{ product_id: product, batch_number: 'WAIT-PO', expiry_date: '2099-06-30' }] },
+  });
+  assert.equal(received.status, 200);
+
+  const toCall = await api('GET', '/api/waiting-list/to-call', { cookie });
+  const names = toCall.body.entries.filter((e) => e.product_id === product).map((e) => e.customer_name);
+  assert.deepEqual(names, ['Other Customer', 'Test Customer']); // longest wait first
+});
+
 test('pharmacy info: everyone can read it, only the admin can change it', async () => {
   const read = await api('GET', '/api/pharmacy', { cookie: await login('customer') });
   assert.equal(read.status, 200);

@@ -5,6 +5,7 @@ import { AppError, notFound } from '../errors.js';
 import { v, validate, idParam } from '../validate.js';
 import { ALL_ROLES, PHARMACIST_OR_ADMIN, allow } from '../middleware/auth.js';
 import { ON_HAND_SQL } from '../services/stock.js';
+import { markBackInStock } from '../services/waitingList.js';
 
 export const categoriesRouter = Router();
 export const productsRouter = Router();
@@ -223,7 +224,9 @@ productsRouter.post('/:id/batches', allow(...PHARMACIST_OR_ADMIN), async (req, r
        VALUES (?, ?, ?, ?, ?, ?)`,
       [productId, data.supplier_id, data.batch_number, data.quantity, data.expiry_date, data.purchase_cost]
     );
-    res.status(201).json({ id: result.insertId });
+    // Customers who asked "notify me when available" now need a phone call.
+    const customersToCall = await markBackInStock(pool, productId);
+    res.status(201).json({ id: result.insertId, customers_to_call: customersToCall });
   } catch (err) {
     // The UNIQUE (product_id, batch_number) key refused the insert.
     if (err.code === 'ER_DUP_ENTRY') {

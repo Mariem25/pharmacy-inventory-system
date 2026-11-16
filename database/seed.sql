@@ -264,3 +264,12 @@ INSERT INTO sale_items (sale_id, product_id, batch_id, quantity, unit_price) VAL
 -- ---------------------------------------------------------------------
 INSERT INTO stock_adjustments (batch_id, quantity_change, reason, user_id, created_at) VALUES
   (30, -4, 'Damaged packaging after a water leak in the store room', 2, NOW() - INTERVAL 8 DAY);
+
+-- ---------------------------------------------------------------------
+-- Waiting list ("Notify me when available")
+--   * Advil came back yesterday: the customer is already in the "to call" list.
+--   * Imodium is out of stock and nobody is waiting yet: in the demo the
+--     customer clicks "Notify me", then the pharmacist receives a batch.
+-- ---------------------------------------------------------------------
+INSERT INTO waiting_list (customer_id, product_id, status, created_at, notified_at) VALUES
+  (4, 4, 'to_call', NOW() - INTERVAL 4 DAY, NOW() - INTERVAL 1 DAY);

@@ -112,7 +112,10 @@ dashboardRouter.get('/', allow(...STAFF), async (req, res) => {
       WHERE created_at >= CURDATE() AND created_at < CURDATE() + INTERVAL 1 DAY`
   );
 
+  const [[calls]] = await pool.query("SELECT COUNT(*) AS n FROM waiting_list WHERE status = 'to_call'");
+
   res.json({
+    to_call_count: calls.n,
     low_stock_count: alerts.low_stock.length,
     expiring_count: alerts.expiring.length,
     expired_count: alerts.expired.length,

@@ -10,7 +10,7 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS
-  stock_adjustments, sale_items, sales, order_items, orders,
+  waiting_list, stock_adjustments, sale_items, sales, order_items, orders,
   purchase_order_items, purchase_orders, batches, products,
   suppliers, categories, users, opening_hours, pharmacy_info;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -251,6 +251,30 @@ CREATE TABLE stock_adjustments (
   CONSTRAINT fk_adjustments_batch FOREIGN KEY (batch_id) REFERENCES batches (id),
   CONSTRAINT fk_adjustments_user  FOREIGN KEY (user_id)  REFERENCES users (id),
   CONSTRAINT chk_adjustments_change CHECK (quantity_change <> 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- waiting_list: "Notify me when available" on an out-of-stock product.
+-- One row per customer and product (the UNIQUE key).
+--   waiting -> to_call (a batch of the product was received)
+--   to_call -> called  (a staff member phoned the customer)
+-- ---------------------------------------------------------------------
+CREATE TABLE waiting_list (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  customer_id INT UNSIGNED NOT NULL,
+  product_id  INT UNSIGNED NOT NULL,
+  status      ENUM('waiting', 'to_call', 'called') NOT NULL DEFAULT 'waiting',
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,   -- when the customer asked
+  notified_at DATETIME NULL,                                 -- when the product came back
+  called_at   DATETIME NULL,
+  called_by   INT UNSIGNED NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_waiting_customer_product (customer_id, product_id),
+  KEY idx_waiting_product_status (product_id, status),
+  KEY idx_waiting_status_created (status, created_at),
+  CONSTRAINT fk_waiting_customer FOREIGN KEY (customer_id) REFERENCES users (id),
+  CONSTRAINT fk_waiting_product  FOREIGN KEY (product_id)  REFERENCES products (id),
+  CONSTRAINT fk_waiting_caller   FOREIGN KEY (called_by)   REFERENCES users (id)
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------

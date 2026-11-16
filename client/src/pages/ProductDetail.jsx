@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
+import { useWaitingList } from '../hooks/useWaitingList';
 import { isStaff, MANAGER_ROLES } from '../store/authSlice';
 import { addToCart } from '../store/cartSlice';
 import { showToast } from '../store/toastSlice';
@@ -16,6 +17,7 @@ export default function ProductDetail() {
   const user = useSelector((state) => state.auth.user);
   const staff = isStaff(user);
   const { data, loading, error, reload } = useApi(() => api.get(`/products/${id}`), [id]);
+  const waitingList = useWaitingList();
   const breadcrumb = [{ label: 'Catalog', to: '/products' }, { label: data ? data.product.name : 'Product' }];
 
   if (loading) {
@@ -58,9 +60,18 @@ export default function ProductDetail() {
                 </Button>
               </div>
             )
-          ) : (
-            <Button variant="primary" disabled={!product.in_stock} onClick={handleAdd}>
+          ) : product.in_stock ? (
+            <Button variant="primary" onClick={handleAdd}>
               Add to cart
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              disabled={waitingList.isWaiting(product.id)}
+              loading={waitingList.joiningId === product.id}
+              onClick={() => waitingList.join(product)}
+            >
+              Notify me when available
             </Button>
           )
         }
@@ -103,6 +114,13 @@ export default function ProductDetail() {
           <Alert type="info">
             Prescription required. You can order it online; a pharmacist approves the order, and you bring your prescription when
             you collect.
+          </Alert>
+        )}
+        {!staff && !product.in_stock && (
+          <Alert type="info">
+            {waitingList.isWaiting(product.id)
+              ? 'You are on the waiting list. The pharmacy will call you when this medicine is back in stock.'
+              : 'Out of stock. Click "Notify me when available" and the pharmacy will call you when it is back.'}
           </Alert>
         )}
         {!staff && <p className="caption">Reserve online, then pay and collect in the pharmacy.</p>}

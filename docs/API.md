@@ -110,6 +110,17 @@ Orders also carry `deposit_amount`, `deposit_status` (`paid`, `deducted`, `refun
 | POST | `/api/users` | admin | Create a staff account. Body: `name, email, password, role` (cashier, pharmacist or admin), `phone?`. |
 | PUT | `/api/users/:id/role` | admin | Change a user's role. Not allowed on your own account. |
 
+## Waiting list
+
+| Method | Path | Roles | Purpose |
+|---|---|---|---|
+| POST | `/api/waiting-list` | customer | "Notify me when available". Body: `product_id`. Refused if the product is in stock (`PRODUCT_IN_STOCK`) or already requested (`ALREADY_WAITING`). |
+| GET | `/api/waiting-list/mine` | customer | Own entries with `back_in_stock`. |
+| GET | `/api/waiting-list/to-call` | Ph/Ad | Customers to phone, oldest request first, with name and phone. |
+| POST | `/api/waiting-list/:id/called` | Ph/Ad | Mark the customer as called. |
+
+Receiving a batch (`POST /api/products/:id/batches` or a purchase order) turns that product's waiting entries into "to call". `GET /api/dashboard` includes `to_call_count`.
+
 ## Pharmacy info
 
 | Method | Path | Roles | Purpose |

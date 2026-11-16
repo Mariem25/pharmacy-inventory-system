@@ -1,6 +1,7 @@
 // Receiving a supplier purchase order: every line becomes a batch.
 import { withTransaction } from '../db.js';
 import { AppError, badRequest, notFound } from '../errors.js';
+import { markBackInStock } from './waitingList.js';
 
 // batchInfo: [{ product_id, batch_number, expiry_date }] — one entry per
 // line of the order, typed in by the pharmacist from the delivery note.
@@ -34,6 +35,8 @@ export async function receivePurchaseOrder(purchaseOrderId, batchInfo) {
            VALUES (?, ?, ?, ?, ?, ?)`,
           [item.product_id, order.supplier_id, info.batch_number, item.quantity, info.expiry_date, item.unit_cost]
         );
+        // Same as a direct delivery: waiting customers become "to call".
+        await markBackInStock(conn, item.product_id);
       } catch (err) {
         if (err.code === 'ER_DUP_ENTRY') {
           throw new AppError(

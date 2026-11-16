@@ -169,7 +169,8 @@ Run `npm run db:reset --prefix server` first so the data matches.
 5. **Customer side** — log in as the customer, add a medicine marked *Rx* to the cart: the cart says "Bring your prescription when you collect". *My orders* shows each status, the reason of the rejected order, and a Cancel button on orders that are not collected yet.
 6. **Deposit and no-shows** — as the customer, add a medicine to the cart. The summary shows the deposit rule, the 4.000 TND deposit and what is left to pay at pickup. Click *Pay deposit (demo) and place order*, then *Pay deposit (demo)*: no card details are asked. *My orders* shows "Deposit paid". Cancel the order: the deposit becomes "refunded". Order #9 was seeded as ready for 50 hours: when the API starts, its log prints "Not collected within 48 hours, closed: order #9", the order moves to the *Not collected* tab with "Deposit forfeited", and its reserved box of Vitamine C is available again. At the pickup of order #5 the dialog shows total, deposit already paid, and the amount to take now.
 7. **Roles** — as the customer, type `/inventory` in the address bar: you are sent back to the catalog. In `docs/API.md` and the tests you can show that the server refuses too (403), which is the part that matters.
-8. **Admin** — log in as the admin, open *Users*, create a staff account, change a role. Open *Reports*.
+8. **Registration** — log out and open *Create an account*. Phone, date of birth and address are required. Try a birth date less than 18 years ago (refused), then the phone number of the demo customer, +216 20 000 004 (refused: one account per number).
+9. **Admin** — log in as the admin, open *Users*, create a staff account, change a role. Open *Reports*.
 
 ## Troubleshooting
 

@@ -18,16 +18,33 @@ const publicUser = (row) => ({
   email: row.email,
   role: row.role,
   phone: row.phone,
+  date_of_birth: row.date_of_birth,
+  address: row.address,
 });
+
+// One account per phone number. Throws a field error if another user has it.
+async function assertPhoneIsFree(phone, exceptUserId = 0) {
+  if (!phone) return;
+  const [rows] = await pool.query('SELECT id FROM users WHERE phone = ? AND id <> ?', [phone, exceptUserId]);
+  if (rows.length > 0) {
+    throw new AppError(409, 'PHONE_TAKEN', 'An account with this phone number already exists.', {
+      phone: 'An account with this phone number already exists.',
+    });
+  }
+}
 
 // POST /api/auth/register — customers create their own account.
 // The role is always "customer": staff accounts are made by the admin.
+// Phone (one account per number), date of birth (18 or older) and address
+// are required. No national ID number is asked for or stored.
 authRouter.post('/register', async (req, res) => {
   const data = validate(req.body, {
     name: v.string({ max: 100 }),
     email: v.email(),
     password: v.string({ min: 8, max: 72 }), // bcrypt ignores anything after 72 bytes
-    phone: v.string({ max: 30, optional: true }),
+    phone: v.phone(),
+    date_of_birth: v.birthDate({ minAge: 18 }),
+    address: v.string({ max: 255 }),
   });
 
   const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [data.email]);
@@ -37,11 +54,22 @@ authRouter.post('/register', async (req, res) => {
     });
   }
 
+  await assertPhoneIsFree(data.phone);
+
   const [result] = await pool.query(
-    'INSERT INTO users (name, email, password_hash, role, phone) VALUES (?, ?, ?, ?, ?)',
-    [data.name, data.email, await hashPassword(data.password), 'customer', data.phone]
+    `INSERT INTO users (name, email, password_hash, role, phone, date_of_birth, address)
+     VALUES (?, ?, ?, 'customer', ?, ?, ?)`,
+    [data.name, data.email, await hashPassword(data.password), data.phone, data.date_of_birth, data.address]
   );
-  const user = { id: result.insertId, name: data.name, email: data.email, role: 'customer', phone: data.phone };
+  const user = {
+    id: result.insertId,
+    name: data.name,
+    email: data.email,
+    role: 'customer',
+    phone: data.phone,
+    date_of_birth: data.date_of_birth,
+    address: data.address,
+  };
   setLoginCookie(res, user);
   res.status(201).json({ user });
 });
@@ -87,13 +115,24 @@ authRouter.get('/me', allow(...ALL_ROLES), async (req, res) => {
   res.json({ user: publicUser(rows[0]) });
 });
 
-// PUT /api/auth/profile — edit own name and phone.
+// PUT /api/auth/profile — edit own name, phone, date of birth and address.
+// The three contact fields are required for customers and optional for staff.
 authRouter.put('/profile', allow(...ALL_ROLES), async (req, res) => {
+  const optional = req.user.role !== 'customer';
   const data = validate(req.body, {
     name: v.string({ max: 100 }),
-    phone: v.string({ max: 30, optional: true }),
+    phone: v.phone({ optional }),
+    date_of_birth: v.birthDate({ minAge: 18, optional }),
+    address: v.string({ max: 255, optional }),
   });
-  await pool.query('UPDATE users SET name = ?, phone = ? WHERE id = ?', [data.name, data.phone, req.user.id]);
+  await assertPhoneIsFree(data.phone, req.user.id);
+  await pool.query('UPDATE users SET name = ?, phone = ?, date_of_birth = ?, address = ? WHERE id = ?', [
+    data.name,
+    data.phone,
+    data.date_of_birth,
+    data.address,
+    req.user.id,
+  ]);
   const [rows] = await pool.query('SELECT * FROM users WHERE id = ?', [req.user.id]);
   setLoginCookie(res, rows[0]); // the name is inside the token
   res.json({ user: publicUser(rows[0]) });

@@ -31,7 +31,7 @@ usersRouter.post('/', async (req, res) => {
     email: v.email(),
     password: v.string({ min: 8, max: 72 }),
     role: v.oneOf(STAFF),
-    phone: v.string({ max: 30, optional: true }),
+    phone: v.phone({ optional: true }),
   });
   try {
     const [result] = await pool.query(
@@ -41,6 +41,12 @@ usersRouter.post('/', async (req, res) => {
     res.status(201).json({ id: result.insertId });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') {
+      // The message of the database error names the unique key that refused the row.
+      if (err.message.includes('uq_users_phone')) {
+        throw new AppError(409, 'PHONE_TAKEN', 'Some fields need fixing.', {
+          phone: 'An account with this phone number already exists.',
+        });
+      }
       throw new AppError(409, 'EMAIL_TAKEN', 'Some fields need fixing.', {
         email: 'An account with this email already exists.',
       });

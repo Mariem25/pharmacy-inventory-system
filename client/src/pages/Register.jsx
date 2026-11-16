@@ -9,7 +9,7 @@ import { TextField, useForm } from '../components/Field';
 export default function Register() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const form = useForm({ name: '', email: '', phone: '', password: '' });
+  const form = useForm({ name: '', email: '', phone: '', date_of_birth: '', address: '', password: '' });
 
   const handleSubmit = form.submit(async (values) => {
     const { user } = await api.post('/auth/register', values);
@@ -32,9 +32,27 @@ export default function Register() {
             label="Phone"
             type="tel"
             autoComplete="tel"
-            help="Optional. Used to tell you when your order is ready."
+            required
+            help="One account per phone number. The pharmacy calls it about your orders."
             error={form.errors.phone}
             {...form.field('phone')}
+          />
+          <TextField
+            label="Date of birth"
+            type="date"
+            autoComplete="bday"
+            required
+            help="You must be 18 or older to order."
+            error={form.errors.date_of_birth}
+            {...form.field('date_of_birth')}
+          />
+          <TextField
+            label="Address"
+            autoComplete="street-address"
+            required
+            help="Street, number and city."
+            error={form.errors.address}
+            {...form.field('address')}
           />
           <TextField
             label="Password"

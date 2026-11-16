@@ -109,6 +109,20 @@ export const v = {
       return value;
     };
   },
+  // A date of birth: a real date, not in the future, and at least `minAge` years ago.
+  birthDate({ minAge = 18, optional = false } = {}) {
+    return (value) => {
+      if (isMissing(value) && optional) return null;
+      const date = v.date()(value);
+      const today = todayString();
+      if (date > today) throw new Error('The date of birth cannot be in the future.');
+      // Comparing 'YYYY-MM-DD' strings works because the parts are in order of size.
+      const latestAllowed = `${Number(today.slice(0, 4)) - minAge}${today.slice(4)}`;
+      if (date > latestAllowed) throw new Error(`You must be at least ${minAge} years old to create an account.`);
+      if (date < '1900-01-01') throw new Error('Enter a valid date of birth.');
+      return date;
+    };
+  },
 };
 
 // Today as 'YYYY-MM-DD' in the server's local time zone.

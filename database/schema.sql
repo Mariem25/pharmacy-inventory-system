@@ -24,10 +24,13 @@ CREATE TABLE users (
   email         VARCHAR(255) NOT NULL,
   password_hash VARCHAR(255) NOT NULL,          -- bcrypt hash, never the password
   role          ENUM('customer', 'cashier', 'pharmacist', 'admin') NOT NULL DEFAULT 'customer',
-  phone         VARCHAR(30)  NULL,
+  phone         VARCHAR(30)  NULL,              -- digits only with optional +; one account per number
+  date_of_birth DATE         NULL,              -- required for customers (must be 18 or older)
+  address       VARCHAR(255) NULL,              -- required for customers
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
-  UNIQUE KEY uq_users_email (email)
+  UNIQUE KEY uq_users_email (email),
+  UNIQUE KEY uq_users_phone (phone)             -- NULL is allowed several times (staff without a phone)
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------

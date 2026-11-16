@@ -29,6 +29,7 @@ Every error has the same shape:
 | 409 | `PRESCRIPTION_NOT_CHECKED` | Pickup of an order with a prescription-only item without `prescription_checked: true`. |
 | 409 | `DUPLICATE_BATCH` | That batch number already exists for the product. |
 | 409 | `EMAIL_TAKEN` | An account with this email exists. |
+| 409 | `PHONE_TAKEN` | An account with this phone number exists. |
 | 409 | `PRODUCT_INACTIVE` | The product was deactivated. |
 | 409 | `CANNOT_CHANGE_OWN_ROLE` | An admin tried to change their own role. |
 | 500 | `SERVER_ERROR` | A bug or database problem. Details are logged on the server only. |
@@ -37,11 +38,11 @@ Every error has the same shape:
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/register` | public | Create a customer account and log in. Body: `name, email, password, phone?`. The role is always `customer`. |
+| POST | `/api/auth/register` | public | Create a customer account and log in. Body: `name, email, password, phone, date_of_birth, address` (phone unique, 18 or older). The role is always `customer`. |
 | POST | `/api/auth/login` | public | Log in. Body: `email, password`. Sets the cookie. |
 | POST | `/api/auth/logout` | public | Clear the cookie. |
 | GET | `/api/auth/me` | All | The logged-in user. Called when the React app starts. |
-| PUT | `/api/auth/profile` | All | Edit own `name` and `phone`. |
+| PUT | `/api/auth/profile` | All | Edit own `name`, `phone`, `date_of_birth`, `address` (the last three required for customers, optional for staff). |
 | PUT | `/api/auth/password` | All | Change own password. Body: `current_password, new_password`. |
 
 ## Catalog and products

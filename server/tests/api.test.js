@@ -27,6 +27,25 @@ after(async () => {
   await pool.end();
 });
 
+// Valid registration details; each test changes what it needs.
+const newCustomer = {
+  name: 'New Customer',
+  email: 'new.customer@test.example',
+  password: 'long-enough-1',
+  phone: '+216 55 000 000',
+  date_of_birth: '1990-06-15',
+  address: '1 Test Street, Tunis',
+};
+
+// 'YYYY-MM-DD' for today minus a number of years, plus a number of days.
+function birthDate(yearsAgo, plusDays = 0) {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - yearsAgo);
+  date.setDate(date.getDate() + plusDays);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
 // Sends a request and returns { status, body }. `cookie` is the login cookie.
 async function api(method, path, { cookie, json, form } = {}) {
   const headers = {};
@@ -162,12 +181,99 @@ test('only the admin can manage users; a pharmacist cannot', async () => {
 
 test('registration always creates a customer, whatever role is sent', async () => {
   const result = await api('POST', '/api/auth/register', {
-    json: { name: 'Sneaky', email: 'sneaky@test.example', password: 'long-enough-1', role: 'admin' },
+    json: { ...newCustomer, name: 'Sneaky', email: 'sneaky@test.example', phone: '+216 55 000 001', role: 'admin' },
   });
   assert.equal(result.status, 201);
   assert.equal(result.body.user.role, 'customer');
   const [[saved]] = await pool.query("SELECT role FROM users WHERE email = 'sneaky@test.example'");
   assert.equal(saved.role, 'customer');
+});
+
+test('registration requires phone, date of birth and address', async () => {
+  const result = await api('POST', '/api/auth/register', {
+    json: { name: 'No Details', email: 'nodetails@test.example', password: 'long-enough-1' },
+  });
+  assert.equal(result.status, 400);
+  assert.ok(result.body.error.details.phone);
+  assert.ok(result.body.error.details.date_of_birth);
+  assert.ok(result.body.error.details.address);
+});
+
+test('registration is refused under 18 and accepted on the 18th birthday', async () => {
+  const tooYoung = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'young@test.example', phone: '+216 55 000 010', date_of_birth: birthDate(18, 1) },
+  });
+  assert.equal(tooYoung.status, 400);
+  assert.match(tooYoung.body.error.details.date_of_birth, /18 years/);
+
+  const future = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'future@test.example', phone: '+216 55 000 011', date_of_birth: '2999-01-01' },
+  });
+  assert.equal(future.status, 400);
+
+  const justEighteen = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'eighteen@test.example', phone: '+216 55 000 012', date_of_birth: birthDate(18) },
+  });
+  assert.equal(justEighteen.status, 201);
+  assert.equal(justEighteen.body.user.address, '1 Test Street, Tunis');
+});
+
+test('one account per phone number, however the number is typed', async () => {
+  const first = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'phone1@test.example', phone: '+216 55 000 020' },
+  });
+  assert.equal(first.status, 201);
+  assert.equal(first.body.user.phone, '+21655000020'); // stored without spaces
+
+  // Same number written differently: still refused.
+  const second = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'phone2@test.example', phone: '+216-55-000-020' },
+  });
+  assert.equal(second.status, 409);
+  assert.equal(second.body.error.code, 'PHONE_TAKEN');
+  assert.ok(second.body.error.details.phone);
+});
+
+test('the profile can edit the details, with the same rules', async () => {
+  const registered = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'profile@test.example', phone: '+216 55 000 030' },
+  });
+  const cookie = registered.setCookie.split(';')[0];
+
+  const saved = await api('PUT', '/api/auth/profile', {
+    cookie,
+    json: { name: 'Edited Name', phone: '+216 55 000 031', date_of_birth: '1988-02-29', address: '9 New Street, Sfax' },
+  });
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.user.address, '9 New Street, Sfax');
+  assert.equal(saved.body.user.date_of_birth, '1988-02-29');
+  assert.equal(saved.body.user.phone, '+21655000031');
+
+  // Keeping your own number is fine; taking somebody else's is not.
+  const sameNumber = await api('PUT', '/api/auth/profile', {
+    cookie,
+    json: { name: 'Edited Name', phone: '+21655000031', date_of_birth: '1988-02-29', address: '9 New Street, Sfax' },
+  });
+  assert.equal(sameNumber.status, 200);
+  const taken = await api('PUT', '/api/auth/profile', {
+    cookie,
+    json: { name: 'Edited Name', phone: '+216 55 000 020', date_of_birth: '1988-02-29', address: '9 New Street, Sfax' },
+  });
+  assert.equal(taken.status, 409);
+  assert.equal(taken.body.error.code, 'PHONE_TAKEN');
+
+  // A customer cannot blank the required fields or become a minor.
+  const blank = await api('PUT', '/api/auth/profile', { cookie, json: { name: 'Edited Name' } });
+  assert.equal(blank.status, 400);
+  const minor = await api('PUT', '/api/auth/profile', {
+    cookie,
+    json: { name: 'Edited Name', phone: '+21655000031', date_of_birth: birthDate(10), address: 'x' },
+  });
+  assert.equal(minor.status, 400);
+
+  // Staff may leave them empty.
+  const staff = await api('PUT', '/api/auth/profile', { cookie: await login('cashier'), json: { name: 'Test Cashier' } });
+  assert.equal(staff.status, 200);
 });
 
 test('validation errors use one JSON shape and name each field', async () => {
@@ -240,7 +346,7 @@ test('a prescription order over HTTP: order, approve, ready, prescription checke
 
   // Another customer cannot see the order.
   const stranger = await api('POST', '/api/auth/register', {
-    json: { name: 'Stranger', email: 'stranger@test.example', password: 'long-enough-1' },
+    json: { ...newCustomer, name: 'Stranger', email: 'stranger@test.example', phone: '+216 55 000 002' },
   });
   const strangerCookie = stranger.setCookie.split(';')[0];
   assert.equal((await api('GET', `/api/orders/${orderId}`, { cookie: strangerCookie })).status, 404);

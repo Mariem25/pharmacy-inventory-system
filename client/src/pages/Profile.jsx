@@ -10,7 +10,13 @@ import { ROLE_LABELS } from '../format';
 export default function Profile() {
   const dispatch = useDispatch();
   const user = useSelector((state) => state.auth.user);
-  const details = useForm({ name: user.name, phone: user.phone || '' });
+  const isCustomer = user.role === 'customer'; // the contact details are required for customers only
+  const details = useForm({
+    name: user.name,
+    phone: user.phone || '',
+    date_of_birth: user.date_of_birth || '',
+    address: user.address || '',
+  });
   const password = useForm({ current_password: '', new_password: '' });
 
   const saveDetails = details.submit(async (values) => {
@@ -36,7 +42,30 @@ export default function Profile() {
             {details.error && <Alert type="error">{details.error}</Alert>}
             <TextField label="Email" value={user.email} disabled readOnly help={`Role: ${ROLE_LABELS[user.role]}. The email cannot be changed.`} />
             <TextField label="Full name" required autoComplete="name" error={details.errors.name} {...details.field('name')} />
-            <TextField label="Phone" type="tel" autoComplete="tel" error={details.errors.phone} {...details.field('phone')} />
+            <TextField
+              label="Phone"
+              type="tel"
+              autoComplete="tel"
+              required={isCustomer}
+              help="One account per phone number."
+              error={details.errors.phone}
+              {...details.field('phone')}
+            />
+            <TextField
+              label="Date of birth"
+              type="date"
+              autoComplete="bday"
+              required={isCustomer}
+              error={details.errors.date_of_birth}
+              {...details.field('date_of_birth')}
+            />
+            <TextField
+              label="Address"
+              autoComplete="street-address"
+              required={isCustomer}
+              error={details.errors.address}
+              {...details.field('address')}
+            />
             <div className="form-actions">
               <Button type="submit" variant="primary" loading={details.submitting}>
                 Save details

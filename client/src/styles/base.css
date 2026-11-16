@@ -226,7 +226,7 @@ textarea {
     padding: var(--space-md) var(--space-xs);
   }
   .sidebar-brand,
-  .nav-label,
+  .sidebar .nav-label,
   .sidebar-user-name,
   .nav-item .badge {
     display: none;

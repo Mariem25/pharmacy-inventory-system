@@ -7,8 +7,8 @@ import { Search, CircleAlert, Info, CircleCheck, TriangleAlert } from 'lucide-re
 // While `loading` is true the button shows a spinner and cannot be
 // clicked, so the same sale or order cannot be submitted twice.
 // With `to`, it renders a link that looks like a button.
-export function Button({ variant = 'secondary', small, block, loading, disabled, icon: Icon, to, children, ...rest }) {
-  const className = ['btn', `btn-${variant}`, small && 'btn-small', block && 'btn-block']
+export function Button({ variant = 'secondary', small, block, loading, disabled, icon: Icon, to, className: extraClass, children, ...rest }) {
+  const className = ['btn', `btn-${variant}`, small && 'btn-small', block && 'btn-block', extraClass]
     .filter(Boolean)
     .join(' ');
   const content = (

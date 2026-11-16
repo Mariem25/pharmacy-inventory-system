@@ -925,3 +925,20 @@ a.stat-card:hover {
   border-radius: var(--radius-xs);
   background: var(--primary);
 }
+
+/* At 1024px (the smallest staff screen) tables use tighter cells so the
+   action buttons stay visible without scrolling sideways. */
+@media (max-width: 1100px) {
+  .table th,
+  .table td {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .table tr.nested-row > td {
+    padding-left: var(--space-md);
+  }
+  .table td.actions .btn-ghost {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}

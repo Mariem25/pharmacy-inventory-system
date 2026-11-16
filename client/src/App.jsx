@@ -7,7 +7,22 @@ import { RequireAuth, RequireRole, GuestOnly } from './components/guards';
 import { Toasts } from './components/Toasts';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import ComingSoon from './pages/ComingSoon';
+import Catalog from './pages/Catalog';
+import ProductDetail from './pages/ProductDetail';
+import Profile from './pages/Profile';
+import Cart from './pages/Cart';
+import MyOrders from './pages/MyOrders';
+import Dashboard from './pages/Dashboard';
+import Pos from './pages/Pos';
+import OrderQueue from './pages/OrderQueue';
+import Inventory from './pages/Inventory';
+import ProductForm from './pages/ProductForm';
+import ReceiveBatch from './pages/ReceiveBatch';
+import Alerts from './pages/Alerts';
+import Suppliers from './pages/Suppliers';
+import PurchaseOrders from './pages/PurchaseOrders';
+import Reports from './pages/Reports';
+import Users from './pages/Users';
 
 const CUSTOMER = ['customer'];
 const ADMIN = ['admin'];
@@ -43,31 +58,31 @@ export default function App() {
         {/* Everything below needs a login. RequireAuth also picks the layout. */}
         <Route element={<RequireAuth />}>
           {/* All roles */}
-          <Route path="/products" element={<ComingSoon title="Catalog" />} />
-          <Route path="/products/:id" element={<ComingSoon title="Product" />} />
-          <Route path="/profile" element={<ComingSoon title="Profile" />} />
+          <Route path="/products" element={<Catalog />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/profile" element={<Profile />} />
 
           {/* Customer */}
-          <Route path="/cart" element={only(CUSTOMER, <ComingSoon title="Cart" />)} />
-          <Route path="/my-orders" element={only(CUSTOMER, <ComingSoon title="My orders" />)} />
+          <Route path="/cart" element={only(CUSTOMER, <Cart />)} />
+          <Route path="/my-orders" element={only(CUSTOMER, <MyOrders />)} />
 
           {/* All staff */}
-          <Route path="/dashboard" element={only(STAFF_ROLES, <ComingSoon title="Dashboard" />)} />
-          <Route path="/pos" element={only(STAFF_ROLES, <ComingSoon title="Point of sale" />)} />
-          <Route path="/orders" element={only(STAFF_ROLES, <ComingSoon title="Order queue" />)} />
+          <Route path="/dashboard" element={only(STAFF_ROLES, <Dashboard />)} />
+          <Route path="/pos" element={only(STAFF_ROLES, <Pos />)} />
+          <Route path="/orders" element={only(STAFF_ROLES, <OrderQueue />)} />
 
           {/* Pharmacist and admin */}
-          <Route path="/inventory" element={only(MANAGER_ROLES, <ComingSoon title="Inventory" />)} />
-          <Route path="/inventory/new" element={only(MANAGER_ROLES, <ComingSoon title="Add product" />)} />
-          <Route path="/inventory/:id/edit" element={only(MANAGER_ROLES, <ComingSoon title="Edit product" />)} />
-          <Route path="/inventory/:id/receive" element={only(MANAGER_ROLES, <ComingSoon title="Receive batch" />)} />
-          <Route path="/alerts" element={only(MANAGER_ROLES, <ComingSoon title="Alerts" />)} />
-          <Route path="/suppliers" element={only(MANAGER_ROLES, <ComingSoon title="Suppliers" />)} />
-          <Route path="/purchase-orders" element={only(MANAGER_ROLES, <ComingSoon title="Purchase orders" />)} />
-          <Route path="/reports" element={only(MANAGER_ROLES, <ComingSoon title="Reports" />)} />
+          <Route path="/inventory" element={only(MANAGER_ROLES, <Inventory />)} />
+          <Route path="/inventory/new" element={only(MANAGER_ROLES, <ProductForm key="new" />)} />
+          <Route path="/inventory/:id/edit" element={only(MANAGER_ROLES, <ProductForm key="edit" />)} />
+          <Route path="/inventory/:id/receive" element={only(MANAGER_ROLES, <ReceiveBatch />)} />
+          <Route path="/alerts" element={only(MANAGER_ROLES, <Alerts />)} />
+          <Route path="/suppliers" element={only(MANAGER_ROLES, <Suppliers />)} />
+          <Route path="/purchase-orders" element={only(MANAGER_ROLES, <PurchaseOrders />)} />
+          <Route path="/reports" element={only(MANAGER_ROLES, <Reports />)} />
 
           {/* Admin */}
-          <Route path="/admin/users" element={only(ADMIN, <ComingSoon title="Users" />)} />
+          <Route path="/admin/users" element={only(ADMIN, <Users />)} />
 
           <Route path="*" element={<HomeRedirect />} />
         </Route>

@@ -13,9 +13,9 @@ import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { DataTable } from '../components/States';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { TextAreaField } from '../components/Field';
-import { formatDateTime, formatMoney, ORDER_STATUS, pluralize } from '../format';
+import { DEPOSIT_STATUS, formatDateTime, formatMoney, ORDER_STATUS, pluralize } from '../format';
 
-const TABS = ['pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled'];
+const TABS = ['pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled', 'not_collected'];
 
 const boxesIn = (order) => order.items.reduce((sum, item) => sum + item.quantity, 0);
 const itemSummary = (order) => order.items.map((item) => `${item.quantity} × ${item.name} ${item.dosage}`).join(', ');
@@ -150,6 +150,23 @@ export default function OrderQueue() {
               <dd>{selected.pickup_name}</dd>
               <dt>Pickup phone</dt>
               <dd>{selected.pickup_phone}</dd>
+              <dt>Deposit</dt>
+              <dd>
+                {formatMoney(selected.deposit_amount)}{' '}
+                <Badge color={DEPOSIT_STATUS[selected.deposit_status].color}>{DEPOSIT_STATUS[selected.deposit_status].label}</Badge>
+              </dd>
+              {selected.amount_due !== null && (
+                <>
+                  <dt>To pay at pickup</dt>
+                  <dd>{formatMoney(selected.amount_due)}</dd>
+                </>
+              )}
+              {selected.status === 'ready' && selected.pickup_deadline && (
+                <>
+                  <dt>Collect before</dt>
+                  <dd>{formatDateTime(selected.pickup_deadline)} (then closed automatically, deposit kept)</dd>
+                </>
+              )}
             </dl>
 
             <div className="table-wrap">
@@ -257,7 +274,10 @@ export default function OrderQueue() {
           onClose={() => open('detail', selected)}
         >
           <div className="stack">
-            <p>The customer will see this reason in "My orders". A rejected order cannot be reopened.</p>
+            <p>
+              The customer will see this reason in "My orders" and their deposit of {formatMoney(selected.deposit_amount)} is refunded. A
+              rejected order cannot be reopened.
+            </p>
             <TextAreaField
               label="Reason for the customer"
               required
@@ -290,7 +310,8 @@ export default function OrderQueue() {
         >
           {selected.status === 'pending'
             ? 'This order is still pending, so no stock is reserved for it. Cancelling cannot be undone; the customer would need to place a new order.'
-            : `Cancelling releases ${pluralize(boxesIn(selected), 'reserved box', 'reserved boxes')} back to available stock. This cannot be undone.`}
+            : `Cancelling releases ${pluralize(boxesIn(selected), 'reserved box', 'reserved boxes')} back to available stock. This cannot be undone.`}{' '}
+          The deposit of {formatMoney(selected.deposit_amount)} is refunded to the customer.
         </ConfirmDialog>
       )}
 
@@ -306,17 +327,31 @@ export default function OrderQueue() {
             run(
               'complete',
               { payment_method: paymentMethod, prescription_checked: prescriptionChecked },
-              `Order #${selected.id} completed: ${formatMoney(selected.total)} paid`
+              `Order #${selected.id} completed: ${formatMoney(selected.amount_due ?? selected.total)} taken, deposit deducted`
             )
           }
           onClose={() => open('detail', selected)}
         >
           <div className="stack">
             <p>
-              Hand the order to <strong>{selected.pickup_name}</strong> ({selected.pickup_phone}) and take payment of{' '}
-              <strong>{formatMoney(selected.total)}</strong>.
+              Hand the order to <strong>{selected.pickup_name}</strong> ({selected.pickup_phone}).
               Stock is deducted now, from the batches that expire first.
             </p>
+            {/* Receipt lines: the deposit paid online is taken off the amount to pay now. */}
+            <div>
+              <div className="summary-line">
+                <span>Order total</span>
+                <span>{formatMoney(selected.total)}</span>
+              </div>
+              <div className="summary-line">
+                <span>Deposit already paid online</span>
+                <span>− {formatMoney(selected.deposit_amount)}</span>
+              </div>
+              <div className="summary-line summary-total">
+                <span>To take now</span>
+                <span>{formatMoney(selected.amount_due ?? selected.total)}</span>
+              </div>
+            </div>
             <label className="field">
               <span className="field-label">Payment method</span>
               <select className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>

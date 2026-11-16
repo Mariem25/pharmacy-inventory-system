@@ -2,6 +2,7 @@
 import { app } from './app.js';
 import { config } from './config.js';
 import { pool } from './db.js';
+import { startScheduledJobs } from './jobs.js';
 
 // Check the database connection before accepting requests, so a wrong
 // password in .env gives one clear message instead of an error on every page.
@@ -15,4 +16,6 @@ try {
 
 app.listen(config.port, () => {
   console.log(`Pharmacy API listening on http://localhost:${config.port}`);
+  // Hourly checks, for example closing ready orders not collected within 48 hours.
+  startScheduledJobs();
 });

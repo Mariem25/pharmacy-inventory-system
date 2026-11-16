@@ -175,16 +175,22 @@ INSERT INTO purchase_order_items (purchase_order_id, product_id, quantity, unit_
 -- Customer pickup orders, one or more in every state
 -- ---------------------------------------------------------------------
 INSERT INTO orders
-  (id, customer_id, status, pickup_name, pickup_phone, rejection_reason, approved_by, created_at, completed_at) VALUES
-  (1, 4, 'completed', 'Leila Mansour',  '+21620000004', NULL, 2,    NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 1 DAY),
-  (2, 4, 'pending',   'Leila Mansour',  '+21620000004', NULL, NULL, NOW() - INTERVAL 5 HOUR, NULL),
-  (3, 4, 'pending',   'Leila Mansour',  '+21620000004', NULL, NULL, NOW() - INTERVAL 3 HOUR, NULL),
-  (4, 4, 'approved',  'Leila Mansour',  '+21620000004', NULL, 2,    NOW() - INTERVAL 1 DAY,  NULL),
+  (id, customer_id, status, pickup_name, pickup_phone, deposit_amount, deposit_status, deposit_reference, ready_at, rejection_reason, approved_by, created_at, completed_at) VALUES
+  (1,  4, 'completed', 'Leila Mansour',   '+21620000004', 4.000, 'deducted', 'DEMO-seed0001', NOW() - INTERVAL 30 HOUR, NULL, 2,    NOW() - INTERVAL 2 DAY,  NOW() - INTERVAL 1 DAY),
+  (2,  4, 'pending',   'Leila Mansour',   '+21620000004', 4.000, 'paid',     'DEMO-seed0002', NULL, NULL, NULL, NOW() - INTERVAL 5 HOUR, NULL),
+  (3,  4, 'pending',   'Leila Mansour',   '+21620000004', 4.000, 'paid',     'DEMO-seed0003', NULL, NULL, NULL, NOW() - INTERVAL 3 HOUR, NULL),
+  (4,  4, 'approved',  'Leila Mansour',   '+21620000004', 4.000, 'paid',     'DEMO-seed0004', NULL, NULL, 2,    NOW() - INTERVAL 1 DAY,  NULL),
   -- Order 5 is collected by somebody else (her brother): the pickup-person demo.
-  (5, 4, 'ready',     'Youssef Mansour', '+21622000055', NULL, 2,   NOW() - INTERVAL 1 DAY,  NULL),
-  (6, 4, 'rejected',  'Leila Mansour',  '+21620000004', 'We cannot prepare this antibiotic without speaking to you first. Please call the pharmacy.', NULL, NOW() - INTERVAL 5 DAY, NULL),
-  (7, 4, 'cancelled', 'Leila Mansour',  '+21620000004', NULL, 2,    NOW() - INTERVAL 6 DAY,  NULL),
-  (8, 4, 'pending',   'Leila Mansour',  '+21620000004', NULL, NULL, NOW() - INTERVAL 1 HOUR, NULL);
+  (5,  4, 'ready',     'Youssef Mansour', '+21622000055', 4.000, 'paid',     'DEMO-seed0005', NOW() - INTERVAL 20 HOUR, NULL, 2, NOW() - INTERVAL 1 DAY, NULL),
+  (6,  4, 'rejected',  'Leila Mansour',   '+21620000004', 4.000, 'refunded', 'DEMO-seed0006', NULL, 'We cannot prepare this antibiotic without speaking to you first. Please call the pharmacy.', NULL, NOW() - INTERVAL 5 DAY, NULL),
+  (7,  4, 'cancelled', 'Leila Mansour',   '+21620000004', 4.000, 'refunded', 'DEMO-seed0007', NULL, NULL, 2,    NOW() - INTERVAL 6 DAY,  NULL),
+  (8,  4, 'pending',   'Leila Mansour',   '+21620000004', 4.000, 'paid',     'DEMO-seed0008', NULL, NULL, NULL, NOW() - INTERVAL 1 HOUR, NULL),
+  -- Order 9 has been ready for 50 hours. The next time the server starts
+  -- (or within the hour) it becomes "not collected": its box of Vitamine C
+  -- is released and the deposit is forfeited. This is the no-show demo.
+  (9,  4, 'ready',     'Leila Mansour',   '+21620000004', 4.000, 'paid',     'DEMO-seed0009', NOW() - INTERVAL 50 HOUR, NULL, 2, NOW() - INTERVAL 3 DAY, NULL),
+  -- Order 10 was already closed that way last week.
+  (10, 4, 'not_collected', 'Leila Mansour', '+21620000004', 4.000, 'forfeited', 'DEMO-seed0010', NOW() - INTERVAL 9 DAY, NULL, 2, NOW() - INTERVAL 10 DAY, NULL);
 
 -- Orders 2 and 8 both ask for the single remaining box of Zithromax:
 -- approve one and the other is refused (the "last box" demo).
@@ -201,23 +207,27 @@ INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
   (5, 13, 2,  5.300),
   (6, 21, 1, 14.300),
   (7, 18, 1,  9.200),
-  (8, 23, 1, 15.900);
+  (8, 23, 1, 15.900),
+  (9, 15, 1,  5.600),
+  (10, 10, 1,  6.500);
 
--- Stock reserved for the approved order (4) and the ready order (5).
+-- Stock reserved for the approved order (4) and the ready orders (5 and 9).
 UPDATE products SET quantity_reserved = 2 WHERE id = 24;  -- Amlor, order 4
 UPDATE products SET quantity_reserved = 1 WHERE id = 27;  -- Glucophage, order 4
 UPDATE products SET quantity_reserved = 1 WHERE id = 12;  -- Gaviscon, order 5
 UPDATE products SET quantity_reserved = 2 WHERE id = 13;  -- Spasfon, order 5
+UPDATE products SET quantity_reserved = 1 WHERE id = 15;  -- Vitamine C, order 9 (released when it becomes "not collected")
 
 -- ---------------------------------------------------------------------
 -- Past sales. Sale 4 is the pickup of order 1; the others are in-store.
 -- ---------------------------------------------------------------------
-INSERT INTO sales (id, order_id, cashier_id, total, payment_method, created_at) VALUES
-  (1, NULL, 3, 12.200, 'cash', NOW() - INTERVAL 3 DAY),
-  (2, NULL, 3, 19.950, 'card', NOW() - INTERVAL 2 DAY),
-  (3, NULL, 2, 21.100, 'cash', NOW() - INTERVAL 1 DAY),
-  (4, 1,    3, 32.600, 'cash', NOW() - INTERVAL 1 DAY),
-  (5, NULL, 3, 12.150, 'cash', NOW());
+-- Sale 4: 32.600 of goods, 4.000 already paid as deposit, 28.600 taken at the counter.
+INSERT INTO sales (id, order_id, cashier_id, total, deposit_deducted, payment_method, created_at) VALUES
+  (1, NULL, 3, 12.200, 0,     'cash', NOW() - INTERVAL 3 DAY),
+  (2, NULL, 3, 19.950, 0,     'card', NOW() - INTERVAL 2 DAY),
+  (3, NULL, 2, 21.100, 0,     'cash', NOW() - INTERVAL 1 DAY),
+  (4, 1,    3, 32.600, 4.000, 'cash', NOW() - INTERVAL 1 DAY),
+  (5, NULL, 3, 12.150, 0,     'cash', NOW());
 
 INSERT INTO sale_items (sale_id, product_id, batch_id, quantity, unit_price) VALUES
   (1,  2,  3, 2,  2.850),

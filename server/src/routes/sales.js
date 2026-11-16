@@ -32,7 +32,7 @@ salesRouter.post('/', allow(...STAFF), async (req, res) => {
 salesRouter.get('/:id', allow(...STAFF), async (req, res) => {
   const id = idParam(req.params.id);
   const [sales] = await pool.query(
-    `SELECT s.id, s.order_id, s.total, s.payment_method, s.created_at, u.name AS cashier_name
+    `SELECT s.id, s.order_id, s.total, s.deposit_deducted, s.payment_method, s.created_at, u.name AS cashier_name
        FROM sales s
        JOIN users u ON u.id = s.cashier_id
       WHERE s.id = ?`,

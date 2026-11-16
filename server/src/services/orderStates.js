@@ -22,11 +22,14 @@ export const TRANSITIONS = {
   ready: {
     completed: STAFF,
     cancelled: [...STAFF, 'customer'],
+    // Done by the server itself after 48 hours (jobs.js). No person can do it.
+    not_collected: ['system'],
   },
   // Final states: nothing leaves them.
   completed: {},
   rejected: {},
   cancelled: {},
+  not_collected: {},
 };
 
 export const ORDER_STATES = Object.keys(TRANSITIONS);

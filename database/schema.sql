@@ -146,10 +146,19 @@ CREATE TABLE purchase_order_items (
 CREATE TABLE orders (
   id                     INT UNSIGNED NOT NULL AUTO_INCREMENT,
   customer_id            INT UNSIGNED NOT NULL,
-  status                 ENUM('pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled')
+  status                 ENUM('pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled', 'not_collected')
                            NOT NULL DEFAULT 'pending',
   pickup_name            VARCHAR(100) NOT NULL,   -- the person who will collect (may differ from the customer)
   pickup_phone           VARCHAR(30)  NOT NULL,
+  -- Refundable deposit taken at checkout (services/payments.js, demo mode).
+  --   paid      -> the order is still open
+  --   deducted  -> order collected: the deposit was taken off the amount paid
+  --   refunded  -> order cancelled or rejected
+  --   forfeited -> ready but not collected within 48 hours
+  deposit_amount         DECIMAL(10, 3) NOT NULL,
+  deposit_status         ENUM('paid', 'deducted', 'forfeited', 'refunded') NOT NULL DEFAULT 'paid',
+  deposit_reference      VARCHAR(64)  NULL,       -- reference returned by the payment module
+  ready_at               DATETIME     NULL,       -- when it became ready: starts the 48-hour pickup window
   prescription_checked_at DATETIME    NULL,
   prescription_checked_by INT UNSIGNED NULL,
   rejection_reason       VARCHAR(500) NULL,
@@ -161,7 +170,8 @@ CREATE TABLE orders (
   KEY idx_orders_customer (customer_id, created_at),
   CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users (id),
   CONSTRAINT fk_orders_approver FOREIGN KEY (approved_by) REFERENCES users (id),
-  CONSTRAINT fk_orders_rx_checker FOREIGN KEY (prescription_checked_by) REFERENCES users (id)
+  CONSTRAINT fk_orders_rx_checker FOREIGN KEY (prescription_checked_by) REFERENCES users (id),
+  CONSTRAINT chk_orders_deposit CHECK (deposit_amount >= 0)
 ) ENGINE = InnoDB;
 
 -- Order lines point at products, not batches: the batch is only chosen
@@ -189,7 +199,8 @@ CREATE TABLE sales (
   id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
   order_id       INT UNSIGNED NULL,
   cashier_id     INT UNSIGNED NOT NULL,
-  total          DECIMAL(10, 3) NOT NULL,
+  total          DECIMAL(10, 3) NOT NULL,           -- value of the goods
+  deposit_deducted DECIMAL(10, 3) NOT NULL DEFAULT 0, -- deposit already paid online; cash taken = total - this
   payment_method ENUM('cash', 'card') NOT NULL,
   created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -197,7 +208,8 @@ CREATE TABLE sales (
   KEY idx_sales_created (created_at),
   CONSTRAINT fk_sales_order   FOREIGN KEY (order_id)   REFERENCES orders (id),
   CONSTRAINT fk_sales_cashier FOREIGN KEY (cashier_id) REFERENCES users (id),
-  CONSTRAINT chk_sales_total CHECK (total >= 0)
+  CONSTRAINT chk_sales_total CHECK (total >= 0),
+  CONSTRAINT chk_sales_deposit CHECK (deposit_deducted >= 0 AND deposit_deducted <= total)
 ) ENGINE = InnoDB;
 
 -- One row per BATCH drawn from. Selling 50 boxes that come from two

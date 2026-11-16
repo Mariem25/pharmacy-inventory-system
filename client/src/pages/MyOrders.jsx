@@ -7,7 +7,7 @@ import { showToast } from '../store/toastSlice';
 import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
 import { ConfirmDialog } from '../components/Modal';
-import { formatDateTime, formatMoney, ORDER_STATUS } from '../format';
+import { DEPOSIT_STATUS, formatDateTime, formatMoney, ORDER_STATUS } from '../format';
 
 // One plain sentence per status, so the customer knows what happens next.
 const NEXT_STEP = {
@@ -15,7 +15,8 @@ const NEXT_STEP = {
   approved: 'Approved. Your items are reserved and being prepared.',
   ready: 'Ready. Come to the pharmacy to pay and collect it.',
   completed: 'Collected and paid. Thank you.',
-  cancelled: 'This order was cancelled.',
+  cancelled: 'This order was cancelled. Your deposit was refunded.',
+  not_collected: 'This order was ready but not collected in time. It was closed and the deposit was kept.',
 };
 
 export default function MyOrders() {
@@ -31,7 +32,7 @@ export default function MyOrders() {
     setCancelError('');
     try {
       await api.post(`/orders/${cancelling.id}/cancel`);
-      dispatch(showToast(`Order #${cancelling.id} cancelled`));
+      dispatch(showToast(`Order #${cancelling.id} cancelled, deposit refunded`));
       setCancelling(null);
       reload();
     } catch (err) {
@@ -67,7 +68,10 @@ export default function MyOrders() {
               {order.status === 'rejected' ? (
                 <Alert type="error">Rejected by the pharmacist: {order.rejection_reason}</Alert>
               ) : (
-                <p className="text-secondary">{NEXT_STEP[order.status]}</p>
+                <p className="text-secondary">
+                  {NEXT_STEP[order.status]}
+                  {order.status === 'ready' && order.pickup_deadline && ` Collect it before ${formatDateTime(order.pickup_deadline)}.`}
+                </p>
               )}
 
               <div>
@@ -89,10 +93,24 @@ export default function MyOrders() {
                 Collected by: {order.pickup_name} · {order.pickup_phone}
               </p>
 
-              <div className="summary-line summary-total">
-                <span>Total, paid at pickup</span>
-                <span>{formatMoney(order.total)}</span>
+              <div>
+                <div className="summary-line">
+                  <span>Order total</span>
+                  <span>{formatMoney(order.total)}</span>
+                </div>
+                <div className="summary-line">
+                  <span className="row">
+                    Deposit <Badge color={DEPOSIT_STATUS[order.deposit_status].color}>{DEPOSIT_STATUS[order.deposit_status].label}</Badge>
+                  </span>
+                  <span>{formatMoney(order.deposit_amount)}</span>
+                </div>
               </div>
+              {order.amount_due !== null && (
+                <div className="summary-line summary-total">
+                  <span>To pay at pickup</span>
+                  <span>{formatMoney(order.amount_due)}</span>
+                </div>
+              )}
 
               {canCancel && (
                 <div>
@@ -122,8 +140,10 @@ export default function MyOrders() {
           onClose={() => setCancelling(null)}
         >
           {cancelling.status === 'pending'
-            ? 'Your order has not been approved yet, so nothing is reserved. Cancelling cannot be undone; you would need to place a new order.'
-            : 'Cancelling releases the items reserved for you. This cannot be undone; you would need to place a new order.'}
+            ? 'Your order has not been approved yet, so nothing is reserved. '
+            : 'Cancelling releases the items reserved for you. '}
+          Your deposit of {formatMoney(cancelling.deposit_amount)} is refunded. This cannot be undone; you would need to place a new
+          order.
         </ConfirmDialog>
       )}
     </>

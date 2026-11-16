@@ -19,6 +19,15 @@ export const ORDER_STATUS = {
   completed: { label: 'Completed', color: 'green' },
   rejected: { label: 'Rejected', color: 'red' },
   cancelled: { label: 'Cancelled', color: 'gray' },
+  not_collected: { label: 'Not collected', color: 'red' },
+};
+
+// Deposit status -> badge text and color.
+export const DEPOSIT_STATUS = {
+  paid: { label: 'Deposit paid', color: 'blue' },
+  deducted: { label: 'Deposit deducted at pickup', color: 'green' },
+  refunded: { label: 'Deposit refunded', color: 'gray' },
+  forfeited: { label: 'Deposit forfeited', color: 'red' },
 };
 
 export const PURCHASE_ORDER_STATUS = {

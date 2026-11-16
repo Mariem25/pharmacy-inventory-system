@@ -230,7 +230,7 @@ test('a prescription order over HTTP: order, approve, ready, prescription checke
   // Checkout is plain JSON: no file is uploaded any more.
   const placed = await api('POST', '/api/orders', {
     cookie: customerCookie,
-    json: { items: [{ product_id: product, quantity: 2 }], pickup_name: 'Test Customer', pickup_phone: '+216 20 000 004' },
+    json: { items: [{ product_id: product, quantity: 2 }], pickup_name: 'Test Customer', pickup_phone: '+216 20 000 004', deposit_confirmed: true },
   });
   assert.equal(placed.status, 201);
   const orderId = placed.body.order.id;
@@ -280,6 +280,8 @@ test('a prescription order over HTTP: order, approve, ready, prescription checke
   });
   assert.equal(done.status, 200);
   assert.equal(done.body.order.sale.total, 31.8);
+  assert.equal(done.body.order.sale.deposit_deducted, 4); // paid online at checkout
+  assert.equal(done.body.order.sale.amount_due, 27.8); // taken at the counter
   assert.equal(await batchQuantity(batch), 3);
   assert.equal(await reservedQuantity(product), 0);
 
@@ -309,7 +311,7 @@ test('checkout needs the pickup person, and staff see who collects', async () =>
   // Somebody else may collect: the name and phone are stored on the order.
   const placed = await api('POST', '/api/orders', {
     cookie: customerCookie,
-    json: { items, pickup_name: '  Amine Test ', pickup_phone: '+216 22 000 055' },
+    json: { items, pickup_name: '  Amine Test ', pickup_phone: '+216 22 000 055', deposit_confirmed: true },
   });
   assert.equal(placed.status, 201);
 

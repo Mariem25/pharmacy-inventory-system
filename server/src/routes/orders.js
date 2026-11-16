@@ -6,7 +6,8 @@ import { pool } from '../db.js';
 import { notFound } from '../errors.js';
 import { v, validate, validateList, idParam } from '../validate.js';
 import { ALL_ROLES, STAFF, PHARMACIST_OR_ADMIN, CUSTOMER_ONLY, allow } from '../middleware/auth.js';
-import { totalOf } from '../money.js';
+import { totalOf, toMillimes, toDinars } from '../money.js';
+import { DEPOSIT_AMOUNT, PAYMENT_MODE } from '../services/payments.js';
 import { ORDER_STATES } from '../services/orderStates.js';
 import { PAYMENT_METHODS } from './sales.js';
 import {
@@ -16,6 +17,7 @@ import {
   markOrderReady,
   cancelOrder,
   completeOrder,
+  PICKUP_WINDOW_HOURS,
 } from '../services/orders.js';
 
 export const ordersRouter = Router();
@@ -26,6 +28,8 @@ async function loadOrders(whereSql, params) {
     `SELECT o.id, o.status, o.created_at, o.completed_at, o.rejection_reason,
             o.customer_id, c.name AS customer_name, c.phone AS customer_phone,
             o.pickup_name, o.pickup_phone,
+            o.deposit_amount, o.deposit_status, o.ready_at,
+            o.ready_at + INTERVAL ? HOUR AS pickup_deadline,
             o.prescription_checked_at, a.name AS approved_by_name
        FROM orders o
        JOIN users c ON c.id = o.customer_id
@@ -33,7 +37,7 @@ async function loadOrders(whereSql, params) {
        ${whereSql}
       ORDER BY o.created_at DESC, o.id DESC
       LIMIT 200`,
-    params
+    [PICKUP_WINDOW_HOURS, ...params]
   );
   if (orders.length === 0) return [];
 
@@ -52,12 +56,25 @@ async function loadOrders(whereSql, params) {
     // True when the customer must show a paper prescription at pickup.
     order.needs_prescription = order.items.some((item) => item.requires_prescription);
     order.total = totalOf(order.items);
+    // What is still to pay at the counter while the deposit is held.
+    order.amount_due =
+      order.deposit_status === 'paid' ? toDinars(toMillimes(order.total) - toMillimes(order.deposit_amount)) : null;
   }
   return orders;
 }
 
+// GET /api/orders/checkout-info — the rules the cart shows before checkout.
+ordersRouter.get('/checkout-info', allow(...CUSTOMER_ONLY), (req, res) => {
+  res.json({
+    deposit_amount: DEPOSIT_AMOUNT,
+    pickup_window_hours: PICKUP_WINDOW_HOURS,
+    payment_mode: PAYMENT_MODE,
+  });
+});
+
 // POST /api/orders — checkout.
-// Body: { items: [{ product_id, quantity }], pickup_name, pickup_phone }
+// Body: { items: [{ product_id, quantity }], pickup_name, pickup_phone, deposit_confirmed }
+// deposit_confirmed: true when the customer clicked "Pay deposit (demo)". No card data is ever sent.
 // pickup_name / pickup_phone: who will collect the order (the customer or someone else).
 ordersRouter.post('/', allow(...CUSTOMER_ONLY), async (req, res) => {
   const items = validateList(req.body.items, {
@@ -67,11 +84,13 @@ ordersRouter.post('/', allow(...CUSTOMER_ONLY), async (req, res) => {
   const data = validate(req.body, {
     pickup_name: v.string({ max: 100 }),
     pickup_phone: v.phone(),
+    deposit_confirmed: v.bool(),
   });
   const order = await placeOrder({
     customerId: req.user.id,
     items,
     pickup: { name: data.pickup_name, phone: data.pickup_phone },
+    depositConfirmed: data.deposit_confirmed,
   });
   res.status(201).json({ order });
 });

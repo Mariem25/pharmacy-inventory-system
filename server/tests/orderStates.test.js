@@ -15,6 +15,8 @@ const ALLOWED = [
   ['ready', 'completed', ['cashier', 'pharmacist', 'admin']],
   ['approved', 'cancelled', ['customer', 'cashier', 'pharmacist', 'admin']],
   ['ready', 'cancelled', ['customer', 'cashier', 'pharmacist', 'admin']],
+  // Only the server itself (role "system") closes an uncollected order: no person may.
+  ['ready', 'not_collected', []],
 ];
 
 test('every transition in the plan is allowed for exactly the listed roles', () => {
@@ -60,8 +62,17 @@ test('a cashier cannot approve or reject', () => {
   assert.throws(() => assertTransition('pending', 'rejected', 'cashier'), { code: 'FORBIDDEN' });
 });
 
-test('completed, rejected and cancelled are final', () => {
-  for (const from of ['completed', 'rejected', 'cancelled']) {
+test('only the system can mark a ready order as not collected', () => {
+  assert.doesNotThrow(() => assertTransition('ready', 'not_collected', 'system'));
+  // The system has no other power: it cannot approve or complete.
+  assert.throws(() => assertTransition('pending', 'approved', 'system'), { code: 'FORBIDDEN' });
+  assert.throws(() => assertTransition('ready', 'completed', 'system'), { code: 'FORBIDDEN' });
+  // And an order that is not ready cannot become "not collected".
+  assert.throws(() => assertTransition('approved', 'not_collected', 'system'), { code: 'INVALID_TRANSITION' });
+});
+
+test('completed, rejected, cancelled and not_collected are final', () => {
+  for (const from of ['completed', 'rejected', 'cancelled', 'not_collected']) {
     for (const to of ORDER_STATES) {
       assert.throws(() => assertTransition(from, to, 'admin'), { code: 'INVALID_TRANSITION' });
     }

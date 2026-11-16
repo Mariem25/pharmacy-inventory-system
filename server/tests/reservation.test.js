@@ -35,6 +35,7 @@ async function order(productId, quantity, { by = customer } = {}) {
     customerId: by.id,
     items: [{ product_id: productId, quantity }],
     pickup: somePickup,
+    depositConfirmed: true,
   });
   return placed.id;
 }
@@ -134,6 +135,7 @@ test('if one line cannot be reserved, the lines reserved before it are rolled ba
       { product_id: scarce, quantity: 2 },
     ],
     pickup: somePickup,
+    depositConfirmed: true,
   });
   // The scarce product sells out in store before the pharmacist approves.
   await pool.query('UPDATE batches SET quantity_remaining = 1 WHERE id = ?', [scarceBatch]);

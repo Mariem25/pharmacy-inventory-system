@@ -1,11 +1,13 @@
-// Customer pickup orders: checkout, approval (reserve), ready, cancel
-// (release), reject and completion (FEFO + release).
+// Customer pickup orders: checkout (with deposit), approval (reserve),
+// ready, cancel and reject (release + refund), completion (FEFO + release
+// + deposit deducted) and the 48-hour "not collected" rule.
 //
 // `user` is always { id, role } of the logged-in person doing the action.
 import { pool, withTransaction } from '../db.js';
 import { AppError, badRequest, notFound } from '../errors.js';
-import { totalOf } from '../money.js';
+import { totalOf, toMillimes, toDinars } from '../money.js';
 import { assertTransition, holdsReservation } from './orderStates.js';
+import { chargeDeposit, refundDeposit, depositFor } from './payments.js';
 import {
   ON_HAND_SQL,
   getProductWithStock,
@@ -13,6 +15,9 @@ import {
   deductFefo,
   mergeAndSortItems,
 } from './stock.js';
+
+// A ready order must be collected within this many hours (PLAN.md, rule 6).
+export const PICKUP_WINDOW_HOURS = 48;
 
 // ---------------------------------------------------------------------
 // Small helpers used by every action below
@@ -49,12 +54,23 @@ async function releaseReservation(conn, items) {
   }
 }
 
+// Marks the deposit as refunded (order cancelled or rejected).
+// Only a deposit that is still "paid" can be refunded.
+async function refundOrderDeposit(conn, order) {
+  if (order.deposit_status !== 'paid') return;
+  await refundDeposit({ reference: order.deposit_reference });
+  await conn.query("UPDATE orders SET deposit_status = 'refunded' WHERE id = ?", [order.id]);
+}
+
 // ---------------------------------------------------------------------
 // Checkout: the customer places the order. It becomes "pending".
 // Availability is CHECKED here but nothing is reserved yet (rule 3).
-// ---------------------------------------------------------------------
+// The refundable deposit is taken here (rule 6).
+//
 // pickup = { name, phone } of the person who will collect the order.
-export async function placeOrder({ customerId, items, pickup }) {
+// depositConfirmed = the customer clicked "Pay deposit (demo)".
+// ---------------------------------------------------------------------
+export async function placeOrder({ customerId, items, pickup, depositConfirmed = false }) {
   const wanted = mergeAndSortItems(items);
   if (wanted.length === 0) throw badRequest('Your cart is empty.');
 
@@ -75,13 +91,21 @@ export async function placeOrder({ customerId, items, pickup }) {
     lines.push({ product_id: product.id, quantity: item.quantity, unit_price: product.price });
   }
 
+  // The deposit is taken only after the cart was accepted, so a refused
+  // cart never costs the customer anything. (payments.js: demo mode.)
+  const total = totalOf(lines);
+  const depositAmount = depositFor(total);
+  const payment = await chargeDeposit({ amount: depositAmount, confirmed: depositConfirmed });
+
   // Rule 5: nothing about prescriptions is asked here. The customer brings
   // the paper prescription to the pharmacy; it is checked at pickup
   // (see completeOrder).
   return withTransaction(async (conn) => {
     const [result] = await conn.query(
-      'INSERT INTO orders (customer_id, status, pickup_name, pickup_phone) VALUES (?, ?, ?, ?)',
-      [customerId, 'pending', pickup.name, pickup.phone]
+      `INSERT INTO orders
+         (customer_id, status, pickup_name, pickup_phone, deposit_amount, deposit_status, deposit_reference)
+       VALUES (?, 'pending', ?, ?, ?, ?, ?)`,
+      [customerId, pickup.name, pickup.phone, depositAmount, payment.status, payment.reference]
     );
     for (const line of lines) {
       await conn.query(
@@ -89,7 +113,13 @@ export async function placeOrder({ customerId, items, pickup }) {
         [result.insertId, line.product_id, line.quantity, line.unit_price]
       );
     }
-    return { id: result.insertId, status: 'pending', total: totalOf(lines) };
+    return {
+      id: result.insertId,
+      status: 'pending',
+      total,
+      deposit_amount: depositAmount,
+      deposit_status: payment.status,
+    };
   });
 }
 
@@ -138,6 +168,7 @@ export async function approveOrder(orderId, user) {
 // ---------------------------------------------------------------------
 // Pending -> Rejected. A reason is required and shown to the customer.
 // Nothing was reserved for a pending order, so no stock changes.
+// The pharmacy refused the order, so the deposit is refunded.
 // ---------------------------------------------------------------------
 export async function rejectOrder(orderId, user, reason) {
   const cleanReason = typeof reason === 'string' ? reason.trim() : '';
@@ -152,31 +183,33 @@ export async function rejectOrder(orderId, user, reason) {
     if (holdsReservation(order.status)) {
       await releaseReservation(conn, await getItems(conn, orderId));
     }
+    await refundOrderDeposit(conn, order);
 
     await conn.query('UPDATE orders SET status = ?, rejection_reason = ? WHERE id = ?', [
       'rejected',
       cleanReason,
       orderId,
     ]);
-    return { id: orderId, status: 'rejected' };
+    return { id: orderId, status: 'rejected', deposit_status: 'refunded' };
   });
 }
 
 // ---------------------------------------------------------------------
 // Approved -> Ready. The order is packed; stock stays reserved.
+// ready_at starts the 48-hour pickup window.
 // ---------------------------------------------------------------------
 export async function markOrderReady(orderId, user) {
   return withTransaction(async (conn) => {
     const order = await lockOrder(conn, orderId);
     assertTransition(order.status, 'ready', user.role);
-    await conn.query('UPDATE orders SET status = ? WHERE id = ?', ['ready', orderId]);
+    await conn.query('UPDATE orders SET status = ?, ready_at = NOW() WHERE id = ?', ['ready', orderId]);
     return { id: orderId, status: 'ready' };
   });
 }
 
 // ---------------------------------------------------------------------
-// Pending, Approved or Ready -> Cancelled. Releases any reserved boxes.
-// A customer can only cancel their own order.
+// Pending, Approved or Ready -> Cancelled. Releases any reserved boxes
+// and refunds the deposit. A customer can only cancel their own order.
 // ---------------------------------------------------------------------
 export async function cancelOrder(orderId, user) {
   return withTransaction(async (conn) => {
@@ -194,9 +227,10 @@ export async function cancelOrder(orderId, user) {
       await releaseReservation(conn, items);
       released = items.reduce((sum, item) => sum + item.quantity, 0);
     }
+    await refundOrderDeposit(conn, order);
 
     await conn.query('UPDATE orders SET status = ? WHERE id = ?', ['cancelled', orderId]);
-    return { id: orderId, status: 'cancelled', released };
+    return { id: orderId, status: 'cancelled', released, deposit_status: 'refunded' };
   });
 }
 
@@ -208,6 +242,10 @@ export async function cancelOrder(orderId, user) {
 // Rule 5: if the order contains a prescription-only medicine, the staff
 // member must confirm they checked the customer's paper prescription
 // (prescriptionChecked). Who confirmed and when is stored on the order.
+//
+// Rule 6: the deposit already paid is deducted from the amount to pay.
+// The sale keeps the full value of the goods in `total` and the deposit
+// in `deposit_deducted`; amount due at the counter = total - deposit.
 // ---------------------------------------------------------------------
 export async function completeOrder(orderId, user, paymentMethod, { prescriptionChecked = false } = {}) {
   return withTransaction(async (conn) => {
@@ -229,10 +267,13 @@ export async function completeOrder(orderId, user, paymentMethod, { prescription
         [user.id, orderId]
       );
     }
+
     const total = totalOf(items);
+    const depositDeducted = order.deposit_status === 'paid' ? order.deposit_amount : 0;
+    const amountDue = toDinars(toMillimes(total) - toMillimes(depositDeducted));
     const [saleResult] = await conn.query(
-      'INSERT INTO sales (order_id, cashier_id, total, payment_method) VALUES (?, ?, ?, ?)',
-      [orderId, user.id, total, paymentMethod]
+      'INSERT INTO sales (order_id, cashier_id, total, deposit_deducted, payment_method) VALUES (?, ?, ?, ?, ?)',
+      [orderId, user.id, total, depositDeducted, paymentMethod]
     );
     const saleId = saleResult.insertId;
 
@@ -254,15 +295,65 @@ export async function completeOrder(orderId, user, paymentMethod, { prescription
     }
 
     await releaseReservation(conn, items);
-    await conn.query('UPDATE orders SET status = ?, completed_at = NOW() WHERE id = ?', [
-      'completed',
-      orderId,
-    ]);
+    await conn.query(
+      `UPDATE orders
+          SET status = 'completed', completed_at = NOW(),
+              deposit_status = IF(deposit_status = 'paid', 'deducted', deposit_status)
+        WHERE id = ?`,
+      [orderId]
+    );
 
     return {
       id: orderId,
       status: 'completed',
-      sale: { id: saleId, order_id: orderId, total, payment_method: paymentMethod, items: lines },
+      sale: {
+        id: saleId,
+        order_id: orderId,
+        total,
+        deposit_deducted: depositDeducted,
+        amount_due: amountDue,
+        payment_method: paymentMethod,
+        items: lines,
+      },
     };
   });
+}
+
+// ---------------------------------------------------------------------
+// Ready -> Not collected, done by the server itself (no user).
+// A ready order that was not collected within 48 hours is closed: its
+// reserved boxes go back to available stock and the deposit is forfeited
+// (kept by the pharmacy). Runs when the server starts and every hour
+// (see jobs.js). Returns the ids of the orders it closed.
+// ---------------------------------------------------------------------
+export async function expireUncollectedOrders() {
+  const [overdue] = await pool.query(
+    `SELECT id FROM orders
+      WHERE status = 'ready' AND ready_at <= NOW() - INTERVAL ? HOUR`,
+    [PICKUP_WINDOW_HOURS]
+  );
+
+  const closed = [];
+  for (const { id } of overdue) {
+    // One transaction per order: a problem with one order does not block the others.
+    const wasClosed = await withTransaction(async (conn) => {
+      const order = await lockOrder(conn, id);
+      // Check again now that the row is locked: staff may have completed or
+      // cancelled it a moment ago.
+      if (order.status !== 'ready') return false;
+      assertTransition(order.status, 'not_collected', 'system');
+
+      await releaseReservation(conn, await getItems(conn, id));
+      await conn.query(
+        `UPDATE orders
+            SET status = 'not_collected',
+                deposit_status = IF(deposit_status = 'paid', 'forfeited', deposit_status)
+          WHERE id = ?`,
+        [id]
+      );
+      return true;
+    });
+    if (wasClosed) closed.push(id);
+  }
+  return closed;
 }

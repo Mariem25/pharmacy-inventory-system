@@ -273,3 +273,18 @@ INSERT INTO stock_adjustments (batch_id, quantity_change, reason, user_id, creat
 -- ---------------------------------------------------------------------
 INSERT INTO waiting_list (customer_id, product_id, status, created_at, notified_at) VALUES
   (4, 4, 'to_call', NOW() - INTERVAL 4 DAY, NOW() - INTERVAL 1 DAY);
+
+-- ---------------------------------------------------------------------
+-- Repeat orders
+--   * #1 is due today: when the server starts it creates a pending order
+--     (Amlor + Glucophage, both Rx) and plans the next one in 4 weeks.
+--   * #2 is paused, so nothing is created from it.
+-- ---------------------------------------------------------------------
+INSERT INTO recurring_orders (id, customer_id, frequency, next_run_date, status, pickup_name, pickup_phone, created_at) VALUES
+  (1, 4, 'every_4_weeks', CURDATE(),                  'active', 'Leila Mansour', '+21620000004', NOW() - INTERVAL 28 DAY),
+  (2, 4, 'weekly',        CURDATE() + INTERVAL 3 DAY, 'paused', 'Leila Mansour', '+21620000004', NOW() - INTERVAL 10 DAY);
+
+INSERT INTO recurring_order_items (recurring_order_id, product_id, quantity) VALUES
+  (1, 24, 1),
+  (1, 27, 1),
+  (2, 15, 1);

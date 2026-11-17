@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { ShoppingCart, ClipboardList, UserRound, LogOut, Store } from 'lucide-react';
+import { ShoppingCart, ClipboardList, UserRound, LogOut, Store, Repeat } from 'lucide-react';
 import { logout } from '../store/authSlice';
 import { selectCartCount } from '../store/cartSlice';
 import { Badge, SearchInput } from '../components/ui';
@@ -54,6 +54,10 @@ export function CustomerLayout() {
             <NavLink to="/my-orders" className={linkClass} title="My orders">
               <ClipboardList size={20} aria-hidden="true" />
               <span className="nav-label">My orders</span>
+            </NavLink>
+            <NavLink to="/repeat-orders" className={linkClass} title="Repeat orders">
+              <Repeat size={20} aria-hidden="true" />
+              <span className="nav-label">Repeat orders</span>
             </NavLink>
             <NavLink to="/pharmacy" className={linkClass} title="Our pharmacy">
               <Store size={20} aria-hidden="true" />

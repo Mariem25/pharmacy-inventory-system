@@ -315,6 +315,12 @@ textarea {
   padding: var(--space-lg) var(--space-md);
 }
 
+@media (max-width: 1180px) {
+  .topbar-link .nav-label {
+    display: none; /* icons only once the six links no longer fit */
+  }
+}
+
 @media (max-width: 720px) {
   .topbar-inner {
     flex-wrap: wrap;

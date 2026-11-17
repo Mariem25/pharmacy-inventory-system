@@ -28,7 +28,7 @@ async function loadOrders(whereSql, params) {
     `SELECT o.id, o.status, o.created_at, o.completed_at, o.rejection_reason,
             o.customer_id, c.name AS customer_name, c.phone AS customer_phone,
             o.pickup_name, o.pickup_phone,
-            o.deposit_amount, o.deposit_status, o.ready_at,
+            o.deposit_amount, o.deposit_status, o.ready_at, o.recurring_order_id,
             o.ready_at + INTERVAL ? HOUR AS pickup_deadline,
             o.prescription_checked_at, a.name AS approved_by_name
        FROM orders o

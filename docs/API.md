@@ -110,6 +110,19 @@ Orders also carry `deposit_amount`, `deposit_status` (`paid`, `deducted`, `refun
 | POST | `/api/users` | admin | Create a staff account. Body: `name, email, password, role` (cashier, pharmacist or admin), `phone?`. |
 | PUT | `/api/users/:id/role` | admin | Change a user's role. Not allowed on your own account. |
 
+## Repeat orders
+
+| Method | Path | Roles | Purpose |
+|---|---|---|---|
+| GET | `/api/recurring-orders` | customer | Own repeat orders with their items. |
+| POST | `/api/recurring-orders` | customer | Create. Body: `items: [{ product_id, quantity }]`, `frequency` (`weekly` or `every_4_weeks`), `start_date` (today or later), `pickup_name`, `pickup_phone`. |
+| PUT | `/api/recurring-orders/:id` | customer | Edit (same body; `start_date` becomes the next order date). |
+| POST | `/api/recurring-orders/:id/pause` | customer | Active → Paused. |
+| POST | `/api/recurring-orders/:id/resume` | customer | Paused → Active. |
+| POST | `/api/recurring-orders/:id/cancel` | customer | Active or Paused → Cancelled (final). |
+
+No route creates the orders: the server does it on each due date (at start-up and every hour). Those orders carry `recurring_order_id`.
+
 ## Waiting list
 
 | Method | Path | Roles | Purpose |

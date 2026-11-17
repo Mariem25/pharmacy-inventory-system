@@ -64,6 +64,7 @@ export default function MyOrders() {
               <div className="row row-wrap">
                 <h3>Order #{order.id}</h3>
                 <Badge color={status.color}>{status.label}</Badge>
+                {order.recurring_order_id && <Badge color="gray">Repeat order</Badge>}
                 <span className="spacer" />
                 <span className="caption">Placed {formatDateTime(order.created_at)}</span>
               </div>

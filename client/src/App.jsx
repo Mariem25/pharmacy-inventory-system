@@ -25,6 +25,7 @@ import Reports from './pages/Reports';
 import Users from './pages/Users';
 import PharmacyInfo from './pages/PharmacyInfo';
 import PharmacySettings from './pages/PharmacySettings';
+import RepeatOrders from './pages/RepeatOrders';
 
 const CUSTOMER = ['customer'];
 const ADMIN = ['admin'];
@@ -68,6 +69,7 @@ export default function App() {
           {/* Customer */}
           <Route path="/cart" element={only(CUSTOMER, <Cart />)} />
           <Route path="/my-orders" element={only(CUSTOMER, <MyOrders />)} />
+          <Route path="/repeat-orders" element={only(CUSTOMER, <RepeatOrders />)} />
 
           {/* All staff */}
           <Route path="/dashboard" element={only(STAFF_ROLES, <Dashboard />)} />

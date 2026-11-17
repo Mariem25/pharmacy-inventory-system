@@ -10,9 +10,9 @@
 
 SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS
-  waiting_list, stock_adjustments, sale_items, sales, order_items, orders,
+  recurring_order_items, waiting_list, stock_adjustments, sale_items, sales, order_items, orders,
   purchase_order_items, purchase_orders, batches, products,
-  suppliers, categories, users, opening_hours, pharmacy_info;
+  recurring_orders, suppliers, categories, users, opening_hours, pharmacy_info;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -141,6 +141,37 @@ CREATE TABLE purchase_order_items (
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------
+-- recurring_orders: a "repeat order" set up by a customer. On each
+-- next_run_date the server creates a normal pending order from its items
+-- and moves the date forward by 7 or 28 days.
+-- ---------------------------------------------------------------------
+CREATE TABLE recurring_orders (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  customer_id   INT UNSIGNED NOT NULL,
+  frequency     ENUM('weekly', 'every_4_weeks') NOT NULL,
+  next_run_date DATE         NOT NULL,
+  status        ENUM('active', 'paused', 'cancelled') NOT NULL DEFAULT 'active',
+  pickup_name   VARCHAR(100) NOT NULL,
+  pickup_phone  VARCHAR(30)  NOT NULL,
+  last_order_id INT UNSIGNED NULL,               -- the most recent order made from it
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_recurring_due (status, next_run_date),
+  KEY idx_recurring_customer (customer_id),
+  CONSTRAINT fk_recurring_customer FOREIGN KEY (customer_id) REFERENCES users (id)
+) ENGINE = InnoDB;
+
+CREATE TABLE recurring_order_items (
+  recurring_order_id INT UNSIGNED NOT NULL,
+  product_id         INT UNSIGNED NOT NULL,
+  quantity           INT          NOT NULL,
+  PRIMARY KEY (recurring_order_id, product_id),
+  CONSTRAINT fk_recurring_items_order   FOREIGN KEY (recurring_order_id) REFERENCES recurring_orders (id) ON DELETE CASCADE,
+  CONSTRAINT fk_recurring_items_product FOREIGN KEY (product_id)         REFERENCES products (id),
+  CONSTRAINT chk_recurring_items_quantity CHECK (quantity > 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
 -- orders: a customer's pickup order.
 -- No prescription image is stored. The customer shows the paper
 -- prescription at pickup; prescription_checked_at / _by record which staff
@@ -162,6 +193,7 @@ CREATE TABLE orders (
   deposit_status         ENUM('paid', 'deducted', 'forfeited', 'refunded') NOT NULL DEFAULT 'paid',
   deposit_reference      VARCHAR(64)  NULL,       -- reference returned by the payment module
   ready_at               DATETIME     NULL,       -- when it became ready: starts the 48-hour pickup window
+  recurring_order_id     INT UNSIGNED NULL,       -- set when the server made this order from a repeat order
   prescription_checked_at DATETIME    NULL,
   prescription_checked_by INT UNSIGNED NULL,
   rejection_reason       VARCHAR(500) NULL,
@@ -174,6 +206,7 @@ CREATE TABLE orders (
   CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users (id),
   CONSTRAINT fk_orders_approver FOREIGN KEY (approved_by) REFERENCES users (id),
   CONSTRAINT fk_orders_rx_checker FOREIGN KEY (prescription_checked_by) REFERENCES users (id),
+  CONSTRAINT fk_orders_recurring FOREIGN KEY (recurring_order_id) REFERENCES recurring_orders (id),
   CONSTRAINT chk_orders_deposit CHECK (deposit_amount >= 0)
 ) ENGINE = InnoDB;
 

@@ -69,8 +69,23 @@ async function refundOrderDeposit(conn, order) {
 //
 // pickup = { name, phone } of the person who will collect the order.
 // depositConfirmed = the customer clicked "Pay deposit (demo)".
+//
+// Three more options exist only for repeat orders (recurringOrders.js):
+//   allowShortStock  = create the order even if stock is short today; the
+//                      pharmacist decides at approval, where stock is re-checked.
+//   recurringOrderId = the repeat order this order was made from.
+//   conn             = an open transaction to write in, so the order and the
+//                      repeat order's next date are saved together.
 // ---------------------------------------------------------------------
-export async function placeOrder({ customerId, items, pickup, depositConfirmed = false }) {
+export async function placeOrder({
+  customerId,
+  items,
+  pickup,
+  depositConfirmed = false,
+  allowShortStock = false,
+  recurringOrderId = null,
+  conn: existingTransaction = null,
+}) {
   const wanted = mergeAndSortItems(items);
   if (wanted.length === 0) throw badRequest('Your cart is empty.');
 
@@ -80,7 +95,7 @@ export async function placeOrder({ customerId, items, pickup, depositConfirmed =
     if (!product.is_active) {
       throw new AppError(409, 'PRODUCT_INACTIVE', `${product.name} is no longer sold.`);
     }
-    if (item.quantity > product.available) {
+    if (item.quantity > product.available && !allowShortStock) {
       throw new AppError(
         409,
         'INSUFFICIENT_STOCK',
@@ -100,12 +115,12 @@ export async function placeOrder({ customerId, items, pickup, depositConfirmed =
   // Rule 5: nothing about prescriptions is asked here. The customer brings
   // the paper prescription to the pharmacy; it is checked at pickup
   // (see completeOrder).
-  return withTransaction(async (conn) => {
+  const saveOrder = async (conn) => {
     const [result] = await conn.query(
       `INSERT INTO orders
-         (customer_id, status, pickup_name, pickup_phone, deposit_amount, deposit_status, deposit_reference)
-       VALUES (?, 'pending', ?, ?, ?, ?, ?)`,
-      [customerId, pickup.name, pickup.phone, depositAmount, payment.status, payment.reference]
+         (customer_id, status, pickup_name, pickup_phone, deposit_amount, deposit_status, deposit_reference, recurring_order_id)
+       VALUES (?, 'pending', ?, ?, ?, ?, ?, ?)`,
+      [customerId, pickup.name, pickup.phone, depositAmount, payment.status, payment.reference, recurringOrderId]
     );
     for (const line of lines) {
       await conn.query(
@@ -120,7 +135,9 @@ export async function placeOrder({ customerId, items, pickup, depositConfirmed =
       deposit_amount: depositAmount,
       deposit_status: payment.status,
     };
-  });
+  };
+  // Use the caller's transaction if there is one, otherwise open our own.
+  return existingTransaction ? saveOrder(existingTransaction) : withTransaction(saveOrder);
 }
 
 // ---------------------------------------------------------------------

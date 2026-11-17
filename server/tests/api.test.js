@@ -591,6 +591,43 @@ test('waiting list: oldest request first, and a purchase order delivery also tri
   assert.deepEqual(names, ['Other Customer', 'Test Customer']); // longest wait first
 });
 
+test('repeat orders over HTTP: customers only, validated, own data only', async () => {
+  const product = await createProduct();
+  const customerCookie = await login('customer');
+  const body = {
+    items: [{ product_id: product, quantity: 2 }],
+    frequency: 'weekly',
+    start_date: '2099-01-01',
+    pickup_name: 'Test Customer',
+    pickup_phone: '+216 20 000 004',
+  };
+
+  assert.equal((await api('GET', '/api/recurring-orders')).status, 401);
+  assert.equal((await api('POST', '/api/recurring-orders', { cookie: await login('pharmacist'), json: body })).status, 403);
+
+  const bad = await api('POST', '/api/recurring-orders', {
+    cookie: customerCookie,
+    json: { ...body, frequency: 'daily', start_date: '2020-01-01', pickup_phone: 'x' },
+  });
+  assert.equal(bad.status, 400);
+  assert.ok(bad.body.error.details.frequency);
+  assert.ok(bad.body.error.details.pickup_phone);
+
+  const created = await api('POST', '/api/recurring-orders', { cookie: customerCookie, json: body });
+  assert.equal(created.status, 201);
+  const id = created.body.recurring_order.id;
+
+  const mine = await api('GET', '/api/recurring-orders', { cookie: customerCookie });
+  const saved = mine.body.recurring_orders.find((order) => order.id === id);
+  assert.equal(saved.next_run_date, '2099-01-01');
+  assert.equal(saved.items[0].quantity, 2);
+
+  assert.equal((await api('POST', `/api/recurring-orders/${id}/pause`, { cookie: customerCookie, json: {} })).status, 200);
+  assert.equal((await api('POST', `/api/recurring-orders/${id}/resume`, { cookie: customerCookie, json: {} })).status, 200);
+  assert.equal((await api('POST', `/api/recurring-orders/${id}/cancel`, { cookie: customerCookie, json: {} })).status, 200);
+  assert.equal((await api('POST', `/api/recurring-orders/${id}/resume`, { cookie: customerCookie, json: {} })).status, 409);
+});
+
 test('pharmacy info: everyone can read it, only the admin can change it', async () => {
   const read = await api('GET', '/api/pharmacy', { cookie: await login('customer') });
   assert.equal(read.status, 200);

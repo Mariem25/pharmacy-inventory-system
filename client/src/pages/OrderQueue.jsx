@@ -140,6 +140,7 @@ export default function OrderQueue() {
           <div className="stack">
             <div className="row row-wrap">
               <Badge color={ORDER_STATUS[selected.status].color}>{ORDER_STATUS[selected.status].label}</Badge>
+              {selected.recurring_order_id && <Badge color="gray">Repeat order (created automatically)</Badge>}
               <span className="text-secondary">
                 Ordered by {selected.customer_name} · {selected.customer_phone || 'no phone'} · placed {formatDateTime(selected.created_at)}
               </span>

@@ -16,6 +16,8 @@ const NEXT_STEP = {
   pending: 'Waiting for a pharmacist to check your order.',
   approved: 'Approved. Your items are reserved and being prepared.',
   ready: 'Ready. Come to the pharmacy to pay and collect it.',
+  out_for_delivery: 'On its way to you. Pay the courier in cash.',
+  delivered: 'Delivered and paid. Thank you.',
   completed: 'Collected and paid. Thank you.',
   cancelled: 'This order was cancelled. Your deposit was refunded.',
   not_collected: 'This order was ready but not collected in time. It was closed and the deposit was kept.',
@@ -73,8 +75,10 @@ export default function MyOrders() {
                 <Alert type="error">Rejected by the pharmacist: {order.rejection_reason}</Alert>
               ) : (
                 <p className="text-secondary">
-                  {NEXT_STEP[order.status]}
-                  {order.status === 'ready' && order.pickup_deadline && ` Collect it before ${formatDateTime(order.pickup_deadline)}.`}
+                  {order.fulfillment === 'delivery' && order.status === 'ready'
+                    ? 'Ready. It will leave with the courier soon.'
+                    : NEXT_STEP[order.status]}
+                  {order.status === 'ready' && order.fulfillment === 'pickup' && order.pickup_deadline && ` Collect it before ${formatDateTime(order.pickup_deadline)}.`}
                 </p>
               )}
 
@@ -94,14 +98,22 @@ export default function MyOrders() {
               )}
 
               <p className="caption">
-                Collected by: {order.pickup_name} · {order.pickup_phone}
+                {order.fulfillment === 'delivery'
+                  ? `Delivery to ${order.delivery_address} · for ${order.pickup_name} · ${order.pickup_phone}`
+                  : `Collected by: ${order.pickup_name} · ${order.pickup_phone}`}
               </p>
 
               <div>
                 <div className="summary-line">
-                  <span>Order total</span>
+                  <span>Medicines</span>
                   <span>{formatMoney(order.total)}</span>
                 </div>
+                {order.fulfillment === 'delivery' && (
+                  <div className="summary-line">
+                    <span>Delivery fee</span>
+                    <span>{formatMoney(order.delivery_fee)}</span>
+                  </div>
+                )}
                 <div className="summary-line">
                   <span className="row">
                     Deposit <Badge color={DEPOSIT_STATUS[order.deposit_status].color}>{DEPOSIT_STATUS[order.deposit_status].label}</Badge>
@@ -111,7 +123,7 @@ export default function MyOrders() {
               </div>
               {order.amount_due !== null && (
                 <div className="summary-line summary-total">
-                  <span>To pay at pickup</span>
+                  <span>To pay {order.fulfillment === 'delivery' ? 'on delivery' : 'at pickup'}</span>
                   <span>{formatMoney(order.amount_due)}</span>
                 </div>
               )}

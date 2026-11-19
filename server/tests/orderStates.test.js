@@ -17,6 +17,10 @@ const ALLOWED = [
   ['ready', 'cancelled', ['customer', 'cashier', 'pharmacist', 'admin']],
   // Only the server itself (role "system") closes an uncollected order: no person may.
   ['ready', 'not_collected', []],
+  // Delivery orders (PLAN.md rule 8).
+  ['ready', 'out_for_delivery', ['cashier', 'pharmacist', 'admin']],
+  ['out_for_delivery', 'delivered', ['cashier', 'pharmacist', 'admin']],
+  ['out_for_delivery', 'cancelled', ['cashier', 'pharmacist', 'admin']],
 ];
 
 test('every transition in the plan is allowed for exactly the listed roles', () => {
@@ -71,8 +75,8 @@ test('only the system can mark a ready order as not collected', () => {
   assert.throws(() => assertTransition('approved', 'not_collected', 'system'), { code: 'INVALID_TRANSITION' });
 });
 
-test('completed, rejected, cancelled and not_collected are final', () => {
-  for (const from of ['completed', 'rejected', 'cancelled', 'not_collected']) {
+test('completed, rejected, cancelled, not_collected and delivered are final', () => {
+  for (const from of ['completed', 'rejected', 'cancelled', 'not_collected', 'delivered']) {
     for (const to of ORDER_STATES) {
       assert.throws(() => assertTransition(from, to, 'admin'), { code: 'INVALID_TRANSITION' });
     }

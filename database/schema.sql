@@ -180,7 +180,8 @@ CREATE TABLE recurring_order_items (
 CREATE TABLE orders (
   id                     INT UNSIGNED NOT NULL AUTO_INCREMENT,
   customer_id            INT UNSIGNED NOT NULL,
-  status                 ENUM('pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled', 'not_collected')
+  status                 ENUM('pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled', 'not_collected',
+                                'out_for_delivery', 'delivered')
                            NOT NULL DEFAULT 'pending',
   pickup_name            VARCHAR(100) NOT NULL,   -- the person who will collect (may differ from the customer)
   pickup_phone           VARCHAR(30)  NOT NULL,
@@ -194,6 +195,12 @@ CREATE TABLE orders (
   deposit_reference      VARCHAR(64)  NULL,       -- reference returned by the payment module
   ready_at               DATETIME     NULL,       -- when it became ready: starts the 48-hour pickup window
   recurring_order_id     INT UNSIGNED NULL,       -- set when the server made this order from a repeat order
+  -- Pickup in store, or delivery (non-prescription items only, with a fee).
+  -- For a delivery, pickup_name / pickup_phone are the person who receives it.
+  fulfillment            ENUM('pickup', 'delivery') NOT NULL DEFAULT 'pickup',
+  delivery_address       VARCHAR(255) NULL,
+  delivery_fee           DECIMAL(10, 3) NOT NULL DEFAULT 0,
+  out_for_delivery_at    DATETIME     NULL,
   prescription_checked_at DATETIME    NULL,
   prescription_checked_by INT UNSIGNED NULL,
   rejection_reason       VARCHAR(500) NULL,
@@ -207,7 +214,8 @@ CREATE TABLE orders (
   CONSTRAINT fk_orders_approver FOREIGN KEY (approved_by) REFERENCES users (id),
   CONSTRAINT fk_orders_rx_checker FOREIGN KEY (prescription_checked_by) REFERENCES users (id),
   CONSTRAINT fk_orders_recurring FOREIGN KEY (recurring_order_id) REFERENCES recurring_orders (id),
-  CONSTRAINT chk_orders_deposit CHECK (deposit_amount >= 0)
+  CONSTRAINT chk_orders_deposit CHECK (deposit_amount >= 0),
+  CONSTRAINT chk_orders_delivery_fee CHECK (delivery_fee >= 0)
 ) ENGINE = InnoDB;
 
 -- Order lines point at products, not batches: the batch is only chosen
@@ -236,7 +244,9 @@ CREATE TABLE sales (
   order_id       INT UNSIGNED NULL,
   cashier_id     INT UNSIGNED NOT NULL,
   total          DECIMAL(10, 3) NOT NULL,           -- value of the goods
-  deposit_deducted DECIMAL(10, 3) NOT NULL DEFAULT 0, -- deposit already paid online; cash taken = total - this
+  delivery_fee   DECIMAL(10, 3) NOT NULL DEFAULT 0,   -- delivery orders only
+  deposit_deducted DECIMAL(10, 3) NOT NULL DEFAULT 0, -- deposit already paid online
+  -- money taken at the counter or on delivery = total + delivery_fee - deposit_deducted
   payment_method ENUM('cash', 'card') NOT NULL,
   created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
@@ -245,7 +255,8 @@ CREATE TABLE sales (
   CONSTRAINT fk_sales_order   FOREIGN KEY (order_id)   REFERENCES orders (id),
   CONSTRAINT fk_sales_cashier FOREIGN KEY (cashier_id) REFERENCES users (id),
   CONSTRAINT chk_sales_total CHECK (total >= 0),
-  CONSTRAINT chk_sales_deposit CHECK (deposit_deducted >= 0 AND deposit_deducted <= total)
+  CONSTRAINT chk_sales_deposit CHECK (deposit_deducted >= 0 AND deposit_deducted <= total + delivery_fee),
+  CONSTRAINT chk_sales_delivery_fee CHECK (delivery_fee >= 0)
 ) ENGINE = InnoDB;
 
 -- One row per BATCH drawn from. Selling 50 boxes that come from two

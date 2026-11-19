@@ -20,22 +20,29 @@ export const TRANSITIONS = {
     cancelled: [...STAFF, 'customer'], // a customer may only cancel their OWN order (checked in orders.js)
   },
   ready: {
-    completed: STAFF,
+    completed: STAFF, // pickup orders only (checked in orders.js)
+    out_for_delivery: STAFF, // delivery orders only (checked in orders.js)
     cancelled: [...STAFF, 'customer'],
     // Done by the server itself after 48 hours (jobs.js). No person can do it.
     not_collected: ['system'],
+  },
+  out_for_delivery: {
+    delivered: STAFF,
+    // On the road the customer can no longer cancel; staff can (failed delivery).
+    cancelled: STAFF,
   },
   // Final states: nothing leaves them.
   completed: {},
   rejected: {},
   cancelled: {},
   not_collected: {},
+  delivered: {},
 };
 
 export const ORDER_STATES = Object.keys(TRANSITIONS);
 
 // States in which the order's boxes are counted in quantity_reserved.
-export const holdsReservation = (status) => status === 'approved' || status === 'ready';
+export const holdsReservation = (status) => ['approved', 'ready', 'out_for_delivery'].includes(status);
 
 // Throws unless `role` may move an order from `from` to `to`.
 export function assertTransition(from, to, role) {

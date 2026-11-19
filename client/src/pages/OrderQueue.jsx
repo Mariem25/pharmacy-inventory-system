@@ -15,7 +15,7 @@ import { ConfirmDialog, Modal } from '../components/Modal';
 import { TextAreaField } from '../components/Field';
 import { DEPOSIT_STATUS, formatDateTime, formatMoney, ORDER_STATUS, pluralize } from '../format';
 
-const TABS = ['pending', 'approved', 'ready', 'completed', 'rejected', 'cancelled', 'not_collected'];
+const TABS = ['pending', 'approved', 'ready', 'out_for_delivery', 'completed', 'delivered', 'rejected', 'cancelled', 'not_collected'];
 
 const boxesIn = (order) => order.items.reduce((sum, item) => sum + item.quantity, 0);
 const itemSummary = (order) => order.items.map((item) => `${item.quantity} × ${item.name} ${item.dosage}`).join(', ');
@@ -119,6 +119,7 @@ export default function OrderQueue() {
             <td>
               {itemSummary(order)}
 {order.needs_prescription && <span className="cell-sub">Prescription to check at pickup</span>}
+              {order.fulfillment === 'delivery' && <span className="cell-sub">Delivery to {order.delivery_address}</span>}
             </td>
             <td className="num">{formatMoney(order.total)}</td>
             <td className="nowrap">{formatDateTime(order.created_at)}</td>
@@ -147,9 +148,21 @@ export default function OrderQueue() {
             </div>
 
             <dl className="detail-list">
-              <dt>Pickup person</dt>
+              <dt>Fulfillment</dt>
+              <dd>
+                {selected.fulfillment === 'delivery' ? <Badge color="blue">Delivery, cash on delivery</Badge> : <Badge color="gray">Pickup</Badge>}
+              </dd>
+              {selected.fulfillment === 'delivery' && (
+                <>
+                  <dt>Delivery address</dt>
+                  <dd>{selected.delivery_address}</dd>
+                  <dt>Delivery fee</dt>
+                  <dd>{formatMoney(selected.delivery_fee)}</dd>
+                </>
+              )}
+              <dt>{selected.fulfillment === 'delivery' ? 'Recipient' : 'Pickup person'}</dt>
               <dd>{selected.pickup_name}</dd>
-              <dt>Pickup phone</dt>
+              <dt>{selected.fulfillment === 'delivery' ? 'Recipient phone' : 'Pickup phone'}</dt>
               <dd>{selected.pickup_phone}</dd>
               <dt>Deposit</dt>
               <dd>
@@ -158,11 +171,11 @@ export default function OrderQueue() {
               </dd>
               {selected.amount_due !== null && (
                 <>
-                  <dt>To pay at pickup</dt>
+                  <dt>To pay {selected.fulfillment === 'delivery' ? 'on delivery' : 'at pickup'}</dt>
                   <dd>{formatMoney(selected.amount_due)}</dd>
                 </>
               )}
-              {selected.status === 'ready' && selected.pickup_deadline && (
+              {selected.status === 'ready' && selected.fulfillment === 'pickup' && selected.pickup_deadline && (
                 <>
                   <dt>Collect before</dt>
                   <dd>{formatDateTime(selected.pickup_deadline)} (then closed automatically, deposit kept)</dd>
@@ -252,11 +265,29 @@ export default function OrderQueue() {
               </>
             )}
 
-            {selected.status === 'ready' && (
+            {selected.status === 'ready' && selected.fulfillment === 'pickup' && (
               <>
                 <Button onClick={() => open('cancel', selected)}>Cancel order</Button>
                 <Button variant="primary" onClick={() => open('complete', selected)}>
                   Mark as picked up
+                </Button>
+              </>
+            )}
+
+            {selected.status === 'ready' && selected.fulfillment === 'delivery' && (
+              <>
+                <Button onClick={() => open('cancel', selected)}>Cancel order</Button>
+                <Button variant="primary" loading={busy} onClick={() => run('out-for-delivery', {}, `Order #${selected.id} is out for delivery`)}>
+                  Send out for delivery
+                </Button>
+              </>
+            )}
+
+            {selected.status === 'out_for_delivery' && (
+              <>
+                <Button onClick={() => open('cancel', selected)}>Cancel order (failed delivery)</Button>
+                <Button variant="primary" onClick={() => open('delivered', selected)}>
+                  Mark as delivered
                 </Button>
               </>
             )}
@@ -313,6 +344,43 @@ export default function OrderQueue() {
             ? 'This order is still pending, so no stock is reserved for it. Cancelling cannot be undone; the customer would need to place a new order.'
             : `Cancelling releases ${pluralize(boxesIn(selected), 'reserved box', 'reserved boxes')} back to available stock. This cannot be undone.`}{' '}
           The deposit of {formatMoney(selected.deposit_amount)} is refunded to the customer.
+        </ConfirmDialog>
+      )}
+
+      {/* ---------------------------- Delivered ---------------------------- */}
+      {selected && dialog.type === 'delivered' && (
+        <ConfirmDialog
+          title={`Delivered: order #${selected.id}`}
+          confirmLabel="Mark as delivered"
+          loading={busy}
+          error={actionError}
+          onConfirm={() => run('delivered', {}, `Order #${selected.id} delivered: ${formatMoney(selected.amount_due ?? selected.grand_total)} taken in cash`)}
+          onClose={() => open('detail', selected)}
+        >
+          <div className="stack">
+            <p>
+              Confirm that <strong>{selected.pickup_name}</strong> received the order at {selected.delivery_address} and paid in cash.
+              Stock is deducted now, from the batches that expire first.
+            </p>
+            <div>
+              <div className="summary-line">
+                <span>Medicines</span>
+                <span>{formatMoney(selected.total)}</span>
+              </div>
+              <div className="summary-line">
+                <span>Delivery fee</span>
+                <span>{formatMoney(selected.delivery_fee)}</span>
+              </div>
+              <div className="summary-line">
+                <span>Deposit already paid online</span>
+                <span>− {formatMoney(selected.deposit_amount)}</span>
+              </div>
+              <div className="summary-line summary-total">
+                <span>Cash taken</span>
+                <span>{formatMoney(selected.amount_due ?? selected.grand_total)}</span>
+              </div>
+            </div>
+          </div>
         </ConfirmDialog>
       )}
 

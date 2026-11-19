@@ -288,6 +288,7 @@ textarea.input {
 }
 
 .table-wrap {
+  position: relative; /* keeps visually hidden labels inside the scroll box, so phones get no page-wide scroll */
   background: var(--canvas);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-lg);
@@ -979,4 +980,18 @@ a.stat-card:hover {
   height: 320px;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
+}
+
+/* Pickup / delivery choice in the cart */
+.choice-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choice-group legend {
+  margin-bottom: var(--space-xs);
 }

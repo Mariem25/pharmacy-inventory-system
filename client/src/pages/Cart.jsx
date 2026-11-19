@@ -1,5 +1,7 @@
-// /cart — the customer's cart and checkout (a pickup order, paid in store,
-// with a small refundable deposit paid online in DEMO mode).
+// /cart — the customer's cart and checkout. Two ways to receive the order:
+//   pickup   -> pay and collect in the pharmacy
+//   delivery -> non-prescription items only, 4.000 TND fee, cash on delivery
+// Both take a small refundable deposit online, in DEMO mode (no card data).
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -14,6 +16,9 @@ import { ConfirmDialog } from '../components/Modal';
 import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
 import { formatMoney } from '../format';
 
+// Adds or subtracts amounts in millimes, so 0.1 + 0.2 never gives 0.30000000000000004.
+const addMoney = (...amounts) => amounts.reduce((sum, amount) => sum + Math.round(amount * 1000), 0) / 1000;
+
 export default function Cart() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -21,21 +26,29 @@ export default function Cart() {
   const total = useSelector(selectCartTotal);
   const needsPrescription = items.some((item) => item.requires_prescription);
 
-  // The deposit amount and pickup window come from the server, not from this file.
+  // The deposit, delivery fee and pickup window come from the server, not from this file.
   const info = useApi(() => api.get('/orders/checkout-info'), []);
 
-  // Who will collect the order: prefilled with the customer, but it can be someone else.
   const user = useSelector((state) => state.auth.user);
+  const [fulfillment, setFulfillment] = useState('pickup');
+  // The person collecting (pickup) or receiving (delivery): prefilled with the customer.
   const [pickupName, setPickupName] = useState(user.name);
   const [pickupPhone, setPickupPhone] = useState(user.phone || '');
+  const [deliveryAddress, setDeliveryAddress] = useState(user.address || '');
   const [fieldErrors, setFieldErrors] = useState({});
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // Delivery is not possible with a prescription-only item (the server refuses it too).
+  const isDelivery = fulfillment === 'delivery' && !needsPrescription;
+
   // Display only: the server computes the real amounts again.
-  const deposit = info.data ? Math.min(info.data.deposit_amount, total) : 0;
-  const dueAtPickup = (Math.round(total * 1000) - Math.round(deposit * 1000)) / 1000;
+  const deliveryFee = info.data && isDelivery ? info.data.delivery_fee : 0;
+  const grandTotal = addMoney(total, deliveryFee);
+  const deposit = info.data ? Math.min(info.data.deposit_amount, grandTotal) : 0;
+  const amountDue = addMoney(grandTotal, -deposit);
+  const payWhen = isDelivery ? 'on delivery' : 'at pickup';
 
   // Runs when the customer clicks "Pay deposit (demo)" in the dialog.
   async function placeOrder() {
@@ -47,6 +60,8 @@ export default function Cart() {
         items: items.map((item) => ({ product_id: item.product_id, quantity: item.quantity })),
         pickup_name: pickupName,
         pickup_phone: pickupPhone,
+        fulfillment: isDelivery ? 'delivery' : 'pickup',
+        delivery_address: isDelivery ? deliveryAddress : undefined,
         deposit_confirmed: true, // the click on "Pay deposit (demo)"
       });
       dispatch(clearCart());
@@ -66,7 +81,7 @@ export default function Cart() {
     return (
       <>
         <PageHeader title="Cart" />
-        <EmptyState message="Your cart is empty. Add medicines from the catalog to place a pickup order." action={<Button to="/products">Browse the catalog</Button>} />
+        <EmptyState message="Your cart is empty. Add medicines from the catalog to place an order." action={<Button to="/products">Browse the catalog</Button>} />
       </>
     );
   }
@@ -139,7 +154,7 @@ export default function Cart() {
         </div>
 
         <section className="card stack" aria-label="Order summary">
-          <h2>Pickup order</h2>
+          <h2>Your order</h2>
           {error && <Alert type="error">{error}</Alert>}
 
           {info.loading && <SkeletonBlocks count={3} />}
@@ -147,27 +162,57 @@ export default function Cart() {
 
           {info.data && (
             <>
+              {/* Pickup or delivery */}
+              <fieldset className="choice-group">
+                <legend className="field-label">How do you want to receive it?</legend>
+                <label className="checkbox">
+                  <input type="radio" name="fulfillment" value="pickup" checked={!isDelivery} onChange={() => setFulfillment('pickup')} />
+                  Pickup in the pharmacy
+                </label>
+                <label className="checkbox">
+                  <input
+                    type="radio"
+                    name="fulfillment"
+                    value="delivery"
+                    checked={isDelivery}
+                    disabled={needsPrescription}
+                    onChange={() => setFulfillment('delivery')}
+                  />
+                  Delivery, {formatMoney(info.data.delivery_fee)} fee, cash on delivery
+                </label>
+                {needsPrescription && (
+                  <span className="field-help">Delivery is not available because your cart has a prescription-only medicine (Rx).</span>
+                )}
+              </fieldset>
+
               <div>
                 <div className="summary-line">
-                  <span>Order total</span>
+                  <span>Medicines</span>
                   <span>{formatMoney(total)}</span>
                 </div>
+                {isDelivery && (
+                  <div className="summary-line">
+                    <span>Delivery fee</span>
+                    <span>{formatMoney(deliveryFee)}</span>
+                  </div>
+                )}
                 <div className="summary-line">
                   <span>Refundable deposit, paid now (demo)</span>
-                  <span>{formatMoney(deposit)}</span>
+                  <span>− {formatMoney(deposit)}</span>
                 </div>
               </div>
               <div className="summary-line summary-total">
-                <span>To pay at pickup</span>
-                <span>{formatMoney(dueAtPickup)}</span>
+                <span>To pay {payWhen}</span>
+                <span>{formatMoney(amountDue)}</span>
               </div>
 
               {/* The deposit rule, shown before the customer confirms. */}
               <Alert type="info">
                 <strong>Deposit rule.</strong> A refundable deposit of {formatMoney(info.data.deposit_amount)} is required for every
-                online order. It is deducted from what you pay at pickup. It is refunded if you or the pharmacy cancel the order, or
-                if the pharmacist rejects it. If the order is ready and not collected within {info.data.pickup_window_hours} hours, it
-                is closed and the deposit is kept.
+                online order. It is deducted from what you pay {payWhen}. It is refunded if you or the pharmacy cancel the order, or if
+                the pharmacist rejects it.
+                {!isDelivery &&
+                  ` If the order is ready and not collected within ${info.data.pickup_window_hours} hours, it is closed and the deposit is kept.`}
               </Alert>
 
               {needsPrescription && (
@@ -177,11 +222,11 @@ export default function Cart() {
                 </Alert>
               )}
 
-              <h3>Who will collect?</h3>
+              <h3>{isDelivery ? 'Who will receive it?' : 'Who will collect?'}</h3>
               <TextField
-                label="Name of the person collecting"
+                label={isDelivery ? 'Name of the person receiving' : 'Name of the person collecting'}
                 required
-                help="You, or someone you send. They may be asked for their name."
+                help={isDelivery ? 'The courier asks for this person.' : 'You, or someone you send. They may be asked for their name.'}
                 error={fieldErrors.pickup_name}
                 value={pickupName}
                 onChange={(event) => setPickupName(event.target.value)}
@@ -195,6 +240,17 @@ export default function Cart() {
                 value={pickupPhone}
                 onChange={(event) => setPickupPhone(event.target.value)}
               />
+              {isDelivery && (
+                <TextField
+                  label="Delivery address"
+                  required
+                  autoComplete="street-address"
+                  help="Prefilled from your profile. Street, number and city."
+                  error={fieldErrors.delivery_address}
+                  value={deliveryAddress}
+                  onChange={(event) => setDeliveryAddress(event.target.value)}
+                />
+              )}
 
               <Button variant="primary" block onClick={() => setConfirming(true)}>
                 Pay deposit (demo) and place order
@@ -218,12 +274,15 @@ export default function Cart() {
         >
           <div className="stack">
             <p>
-              This places your pickup order and marks a deposit of <strong>{formatMoney(deposit)}</strong> as paid.{' '}
-              <strong>This is a demo: no money is taken and no card details are needed.</strong>
+              This places your {isDelivery ? 'delivery' : 'pickup'} order and marks a deposit of <strong>{formatMoney(deposit)}</strong> as
+              paid. <strong>This is a demo: no money is taken and no card details are needed.</strong>
             </p>
             <p>
-              You then pay <strong>{formatMoney(dueAtPickup)}</strong> in the pharmacy when you collect. The deposit is refunded if the
-              order is cancelled or rejected, and kept if a ready order is not collected within {info.data.pickup_window_hours} hours.
+              {isDelivery
+                ? `You then pay ${formatMoney(amountDue)} in cash to the courier at ${deliveryAddress}.`
+                : `You then pay ${formatMoney(amountDue)} in the pharmacy when you collect.`}{' '}
+              The deposit is refunded if the order is cancelled or rejected
+              {!isDelivery && `, and kept if a ready order is not collected within ${info.data.pickup_window_hours} hours`}.
             </p>
           </div>
         </ConfirmDialog>

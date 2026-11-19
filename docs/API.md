@@ -26,6 +26,8 @@ Every error has the same shape:
 | 409 | `INSUFFICIENT_STOCK` | Not enough available stock to sell, order or reserve. |
 | 409 | `INVALID_TRANSITION` | The order (or purchase order) cannot go to that state from where it is. |
 | 402 | `DEPOSIT_REQUIRED` | Checkout without `deposit_confirmed: true`. |
+| 409 | `DELIVERY_NOT_ALLOWED` | Delivery chosen for a cart with a prescription-only item. |
+| 409 | `WRONG_FULFILLMENT` | A pickup step on a delivery order, or the reverse. |
 | 409 | `PRESCRIPTION_NOT_CHECKED` | Pickup of an order with a prescription-only item without `prescription_checked: true`. |
 | 409 | `DUPLICATE_BATCH` | That batch number already exists for the product. |
 | 409 | `EMAIL_TAKEN` | An account with this email exists. |
@@ -77,18 +79,20 @@ Every error has the same shape:
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| GET | `/api/orders/checkout-info` | customer | The rules the cart displays: `deposit_amount`, `pickup_window_hours`, `payment_mode` (`demo`). |
-| POST | `/api/orders` | customer | Checkout. Body: `items: [{ product_id, quantity }]`, `pickup_name`, `pickup_phone` (who will collect), `deposit_confirmed` (the click on "Pay deposit (demo)"; no card data). Takes the deposit. Checks availability, reserves nothing. No prescription is uploaded. |
+| GET | `/api/orders/checkout-info` | customer | The rules the cart displays: `deposit_amount`, `delivery_fee`, `pickup_window_hours`, `payment_mode` (`demo`). |
+| POST | `/api/orders` | customer | Checkout. Body: `items: [{ product_id, quantity }]`, `pickup_name`, `pickup_phone` (who will collect or receive), `fulfillment` (`pickup` or `delivery`, default pickup), `delivery_address` (required for delivery), `deposit_confirmed` (the click on "Pay deposit (demo)"; no card data). Takes the deposit. Checks availability, reserves nothing. No prescription is uploaded. |
 | GET | `/api/orders/mine` | customer | The customer's own orders with status and rejection reason. |
 | GET | `/api/orders` | Staff | The order queue. Query: `status`. |
 | GET | `/api/orders/:id` | All | One order. A customer can only open their own. |
 | POST | `/api/orders/:id/approve` | Ph/Ad | Pending → Approved. Re-checks stock and reserves it atomically. |
 | POST | `/api/orders/:id/reject` | Ph/Ad | Pending → Rejected. Body: `reason` (required). Refunds the deposit. |
 | POST | `/api/orders/:id/ready` | Staff | Approved → Ready. |
-| POST | `/api/orders/:id/complete` | Staff | Ready → Completed. Body: `payment_method`, `prescription_checked` (must be `true` if the order has a prescription-only item). Runs FEFO, creates the sale (`total`, `deposit_deducted`, `amount_due`), releases the reservation, marks the deposit deducted. |
-| POST | `/api/orders/:id/cancel` | All | Pending, Approved or Ready → Cancelled. A customer can only cancel their own order. Releases the reservation if there was one and refunds the deposit. |
+| POST | `/api/orders/:id/out-for-delivery` | Staff | Ready → Out for delivery (delivery orders only). |
+| POST | `/api/orders/:id/delivered` | Staff | Out for delivery → Delivered. Cash on delivery: runs FEFO, creates the sale with `delivery_fee`, releases the reservation, deducts the deposit. |
+| POST | `/api/orders/:id/complete` | Staff | Ready → Completed (pickup orders only). Body: `payment_method`, `prescription_checked` (must be `true` if the order has a prescription-only item). Runs FEFO, creates the sale (`total`, `deposit_deducted`, `amount_due`), releases the reservation, marks the deposit deducted. |
+| POST | `/api/orders/:id/cancel` | All | Pending, Approved or Ready → Cancelled; Out for delivery → Cancelled by staff only. A customer can only cancel their own order. Releases the reservation if there was one and refunds the deposit. |
 
-Orders also carry `deposit_amount`, `deposit_status` (`paid`, `deducted`, `refunded`, `forfeited`), `amount_due` and, once ready, `pickup_deadline`. There is no route for Ready → Not collected: the server does it itself 48 hours after an order became ready (at start-up and every hour).
+Orders also carry `fulfillment`, `delivery_address`, `delivery_fee`, `grand_total` (goods + fee), `deposit_amount`, `deposit_status` (`paid`, `deducted`, `refunded`, `forfeited`), `amount_due` and, once ready, `pickup_deadline`. There is no route for Ready → Not collected: the server does it itself 48 hours after an order became ready (at start-up and every hour).
 
 ## Suppliers and purchase orders
 

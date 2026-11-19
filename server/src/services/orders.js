@@ -19,6 +19,9 @@ import {
 // A ready order must be collected within this many hours (PLAN.md, rule 6).
 export const PICKUP_WINDOW_HOURS = 48;
 
+// Delivery fee added to a delivery order (PLAN.md, rule 8).
+export const DELIVERY_FEE = 4.0;
+
 // ---------------------------------------------------------------------
 // Small helpers used by every action below
 // ---------------------------------------------------------------------
@@ -54,6 +57,21 @@ async function releaseReservation(conn, items) {
   }
 }
 
+// "Mark as picked up" is for pickup orders, "out for delivery" and
+// "delivered" for delivery orders. The state table cannot say that, so it
+// is checked here.
+function assertFulfillment(order, expected) {
+  if (order.fulfillment !== expected) {
+    throw new AppError(
+      409,
+      'WRONG_FULFILLMENT',
+      expected === 'pickup'
+        ? 'This is a delivery order. Send it out for delivery instead of marking it as picked up.'
+        : 'This is a pickup order. It is collected at the counter, not delivered.'
+    );
+  }
+}
+
 // Marks the deposit as refunded (order cancelled or rejected).
 // Only a deposit that is still "paid" can be refunded.
 async function refundOrderDeposit(conn, order) {
@@ -67,8 +85,10 @@ async function refundOrderDeposit(conn, order) {
 // Availability is CHECKED here but nothing is reserved yet (rule 3).
 // The refundable deposit is taken here (rule 6).
 //
-// pickup = { name, phone } of the person who will collect the order.
+// pickup = { name, phone } of the person who will collect the order
+//          (for a delivery: the person who receives it).
 // depositConfirmed = the customer clicked "Pay deposit (demo)".
+// fulfillment = 'pickup' or 'delivery'; deliveryAddress for a delivery.
 //
 // Three more options exist only for repeat orders (recurringOrders.js):
 //   allowShortStock  = create the order even if stock is short today; the
@@ -82,6 +102,8 @@ export async function placeOrder({
   items,
   pickup,
   depositConfirmed = false,
+  fulfillment = 'pickup',
+  deliveryAddress = null,
   allowShortStock = false,
   recurringOrderId = null,
   conn: existingTransaction = null,
@@ -90,6 +112,7 @@ export async function placeOrder({
   if (wanted.length === 0) throw badRequest('Your cart is empty.');
 
   const lines = [];
+  let hasPrescriptionItem = false;
   for (const item of wanted) {
     const product = await getProductWithStock(pool, item.product_id);
     if (!product.is_active) {
@@ -103,13 +126,25 @@ export async function placeOrder({
         { product_id: product.id, available: product.available, requested: item.quantity }
       );
     }
+    if (product.requires_prescription) hasPrescriptionItem = true;
     lines.push({ product_id: product.id, quantity: item.quantity, unit_price: product.price });
   }
 
   // The deposit is taken only after the cart was accepted, so a refused
   // cart never costs the customer anything. (payments.js: demo mode.)
+  // Rule 8: delivery is for non-prescription items only, and adds a fee.
+  if (fulfillment === 'delivery' && hasPrescriptionItem) {
+    throw new AppError(
+      409,
+      'DELIVERY_NOT_ALLOWED',
+      'Prescription-only medicines cannot be delivered. Choose pickup, or remove the items marked Rx.'
+    );
+  }
+  const deliveryFee = fulfillment === 'delivery' ? DELIVERY_FEE : 0;
+
   const total = totalOf(lines);
-  const depositAmount = depositFor(total);
+  // The deposit is never more than what the customer will pay in total.
+  const depositAmount = depositFor(toDinars(toMillimes(total) + toMillimes(deliveryFee)));
   const payment = await chargeDeposit({ amount: depositAmount, confirmed: depositConfirmed });
 
   // Rule 5: nothing about prescriptions is asked here. The customer brings
@@ -118,9 +153,13 @@ export async function placeOrder({
   const saveOrder = async (conn) => {
     const [result] = await conn.query(
       `INSERT INTO orders
-         (customer_id, status, pickup_name, pickup_phone, deposit_amount, deposit_status, deposit_reference, recurring_order_id)
-       VALUES (?, 'pending', ?, ?, ?, ?, ?, ?)`,
-      [customerId, pickup.name, pickup.phone, depositAmount, payment.status, payment.reference, recurringOrderId]
+         (customer_id, status, pickup_name, pickup_phone, deposit_amount, deposit_status, deposit_reference,
+          recurring_order_id, fulfillment, delivery_address, delivery_fee)
+       VALUES (?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        customerId, pickup.name, pickup.phone, depositAmount, payment.status, payment.reference,
+        recurringOrderId, fulfillment, fulfillment === 'delivery' ? deliveryAddress : null, deliveryFee,
+      ]
     );
     for (const line of lines) {
       await conn.query(
@@ -134,6 +173,8 @@ export async function placeOrder({
       total,
       deposit_amount: depositAmount,
       deposit_status: payment.status,
+      fulfillment,
+      delivery_fee: deliveryFee,
     };
   };
   // Use the caller's transaction if there is one, otherwise open our own.
@@ -265,9 +306,38 @@ export async function cancelOrder(orderId, user) {
 // in `deposit_deducted`; amount due at the counter = total - deposit.
 // ---------------------------------------------------------------------
 export async function completeOrder(orderId, user, paymentMethod, { prescriptionChecked = false } = {}) {
+  return finishOrder(orderId, user, { finalStatus: 'completed', fulfillment: 'pickup', paymentMethod, prescriptionChecked });
+}
+
+// ---------------------------------------------------------------------
+// Ready -> Out for delivery (delivery orders). The order leaves the
+// pharmacy; its boxes stay reserved until it is delivered.
+// ---------------------------------------------------------------------
+export async function markOutForDelivery(orderId, user) {
   return withTransaction(async (conn) => {
     const order = await lockOrder(conn, orderId);
-    assertTransition(order.status, 'completed', user.role);
+    assertTransition(order.status, 'out_for_delivery', user.role);
+    assertFulfillment(order, 'delivery');
+    await conn.query("UPDATE orders SET status = 'out_for_delivery', out_for_delivery_at = NOW() WHERE id = ?", [orderId]);
+    return { id: orderId, status: 'out_for_delivery' };
+  });
+}
+
+// ---------------------------------------------------------------------
+// Out for delivery -> Delivered. Cash on delivery. Exactly like a pickup:
+// FEFO deducts the batches, the reservation is released, the deposit is
+// deducted, and the sale also records the delivery fee.
+// ---------------------------------------------------------------------
+export async function markDelivered(orderId, user) {
+  return finishOrder(orderId, user, { finalStatus: 'delivered', fulfillment: 'delivery', paymentMethod: 'cash' });
+}
+
+// The shared end of an order (completed or delivered), in one transaction.
+async function finishOrder(orderId, user, { finalStatus, fulfillment, paymentMethod, prescriptionChecked = false }) {
+  return withTransaction(async (conn) => {
+    const order = await lockOrder(conn, orderId);
+    assertTransition(order.status, finalStatus, user.role);
+    assertFulfillment(order, fulfillment);
 
     const items = await getItems(conn, orderId);
     const needsPrescription = items.some((item) => item.requires_prescription);
@@ -285,12 +355,15 @@ export async function completeOrder(orderId, user, paymentMethod, { prescription
       );
     }
 
+    // Amount taken now = goods + delivery fee - deposit already paid online.
     const total = totalOf(items);
+    const deliveryFee = order.delivery_fee;
     const depositDeducted = order.deposit_status === 'paid' ? order.deposit_amount : 0;
-    const amountDue = toDinars(toMillimes(total) - toMillimes(depositDeducted));
+    const amountDue = toDinars(toMillimes(total) + toMillimes(deliveryFee) - toMillimes(depositDeducted));
     const [saleResult] = await conn.query(
-      'INSERT INTO sales (order_id, cashier_id, total, deposit_deducted, payment_method) VALUES (?, ?, ?, ?, ?)',
-      [orderId, user.id, total, depositDeducted, paymentMethod]
+      `INSERT INTO sales (order_id, cashier_id, total, delivery_fee, deposit_deducted, payment_method)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [orderId, user.id, total, deliveryFee, depositDeducted, paymentMethod]
     );
     const saleId = saleResult.insertId;
 
@@ -314,19 +387,20 @@ export async function completeOrder(orderId, user, paymentMethod, { prescription
     await releaseReservation(conn, items);
     await conn.query(
       `UPDATE orders
-          SET status = 'completed', completed_at = NOW(),
+          SET status = ?, completed_at = NOW(),
               deposit_status = IF(deposit_status = 'paid', 'deducted', deposit_status)
         WHERE id = ?`,
-      [orderId]
+      [finalStatus, orderId]
     );
 
     return {
       id: orderId,
-      status: 'completed',
+      status: finalStatus,
       sale: {
         id: saleId,
         order_id: orderId,
         total,
+        delivery_fee: deliveryFee,
         deposit_deducted: depositDeducted,
         amount_due: amountDue,
         payment_method: paymentMethod,
@@ -346,7 +420,7 @@ export async function completeOrder(orderId, user, paymentMethod, { prescription
 export async function expireUncollectedOrders() {
   const [overdue] = await pool.query(
     `SELECT id FROM orders
-      WHERE status = 'ready' AND ready_at <= NOW() - INTERVAL ? HOUR`,
+      WHERE status = 'ready' AND fulfillment = 'pickup' AND ready_at <= NOW() - INTERVAL ? HOUR`,
     [PICKUP_WINDOW_HOURS]
   );
 

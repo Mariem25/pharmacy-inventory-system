@@ -20,6 +20,8 @@ export const ORDER_STATUS = {
   rejected: { label: 'Rejected', color: 'red' },
   cancelled: { label: 'Cancelled', color: 'gray' },
   not_collected: { label: 'Not collected', color: 'red' },
+  out_for_delivery: { label: 'Out for delivery', color: 'blue' },
+  delivered: { label: 'Delivered', color: 'green' },
 };
 
 // Deposit status -> badge text and color.

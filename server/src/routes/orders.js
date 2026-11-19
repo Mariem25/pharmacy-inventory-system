@@ -17,7 +17,10 @@ import {
   markOrderReady,
   cancelOrder,
   completeOrder,
+  markOutForDelivery,
+  markDelivered,
   PICKUP_WINDOW_HOURS,
+  DELIVERY_FEE,
 } from '../services/orders.js';
 
 export const ordersRouter = Router();
@@ -29,6 +32,7 @@ async function loadOrders(whereSql, params) {
             o.customer_id, c.name AS customer_name, c.phone AS customer_phone,
             o.pickup_name, o.pickup_phone,
             o.deposit_amount, o.deposit_status, o.ready_at, o.recurring_order_id,
+            o.fulfillment, o.delivery_address, o.delivery_fee, o.out_for_delivery_at,
             o.ready_at + INTERVAL ? HOUR AS pickup_deadline,
             o.prescription_checked_at, a.name AS approved_by_name
        FROM orders o
@@ -56,9 +60,11 @@ async function loadOrders(whereSql, params) {
     // True when the customer must show a paper prescription at pickup.
     order.needs_prescription = order.items.some((item) => item.requires_prescription);
     order.total = totalOf(order.items);
-    // What is still to pay at the counter while the deposit is held.
+    // Everything the customer pays: goods plus the delivery fee (0 for pickup).
+    order.grand_total = toDinars(toMillimes(order.total) + toMillimes(order.delivery_fee));
+    // What is still to pay at the counter or on delivery while the deposit is held.
     order.amount_due =
-      order.deposit_status === 'paid' ? toDinars(toMillimes(order.total) - toMillimes(order.deposit_amount)) : null;
+      order.deposit_status === 'paid' ? toDinars(toMillimes(order.grand_total) - toMillimes(order.deposit_amount)) : null;
   }
   return orders;
 }
@@ -67,6 +73,7 @@ async function loadOrders(whereSql, params) {
 ordersRouter.get('/checkout-info', allow(...CUSTOMER_ONLY), (req, res) => {
   res.json({
     deposit_amount: DEPOSIT_AMOUNT,
+    delivery_fee: DELIVERY_FEE,
     pickup_window_hours: PICKUP_WINDOW_HOURS,
     payment_mode: PAYMENT_MODE,
   });
@@ -85,12 +92,17 @@ ordersRouter.post('/', allow(...CUSTOMER_ONLY), async (req, res) => {
     pickup_name: v.string({ max: 100 }),
     pickup_phone: v.phone(),
     deposit_confirmed: v.bool(),
+    fulfillment: v.oneOf(['pickup', 'delivery'], { optional: true }),
+    // The address is required only for a delivery.
+    delivery_address: req.body.fulfillment === 'delivery' ? v.string({ max: 255 }) : () => null,
   });
   const order = await placeOrder({
     customerId: req.user.id,
     items,
     pickup: { name: data.pickup_name, phone: data.pickup_phone },
     depositConfirmed: data.deposit_confirmed,
+    fulfillment: data.fulfillment || 'pickup',
+    deliveryAddress: data.delivery_address,
   });
   res.status(201).json({ order });
 });
@@ -134,6 +146,16 @@ ordersRouter.post('/:id/reject', allow(...PHARMACIST_OR_ADMIN), async (req, res)
 // POST /api/orders/:id/ready
 ordersRouter.post('/:id/ready', allow(...STAFF), async (req, res) => {
   res.json({ order: await markOrderReady(idParam(req.params.id), req.user) });
+});
+
+// POST /api/orders/:id/out-for-delivery — a delivery order leaves the pharmacy.
+ordersRouter.post('/:id/out-for-delivery', allow(...STAFF), async (req, res) => {
+  res.json({ order: await markOutForDelivery(idParam(req.params.id), req.user) });
+});
+
+// POST /api/orders/:id/delivered — handed over and paid in cash; runs FEFO.
+ordersRouter.post('/:id/delivered', allow(...STAFF), async (req, res) => {
+  res.json({ order: await markDelivered(idParam(req.params.id), req.user) });
 });
 
 // POST /api/orders/:id/complete   Body: { payment_method, prescription_checked }

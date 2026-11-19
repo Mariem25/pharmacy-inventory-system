@@ -415,6 +415,51 @@ test('a prescription order over HTTP: order, approve, ready, prescription checke
   assert.equal(mine.body.orders.find((o) => o.id === orderId).status, 'completed');
 });
 
+test('delivery over HTTP: address required, fee shown, delivered by staff', async () => {
+  const product = await createProduct({ price: 5.9 });
+  await addBatch(product, 10, 90);
+  const customerCookie = await login('customer');
+  const cashierCookie = await login('cashier');
+  const body = {
+    items: [{ product_id: product, quantity: 1 }],
+    pickup_name: 'Test Customer',
+    pickup_phone: '+216 20 000 004',
+    deposit_confirmed: true,
+    fulfillment: 'delivery',
+  };
+
+  const info = await api('GET', '/api/orders/checkout-info', { cookie: customerCookie });
+  assert.equal(info.body.delivery_fee, 4);
+
+  const noAddress = await api('POST', '/api/orders', { cookie: customerCookie, json: body });
+  assert.equal(noAddress.status, 400);
+  assert.ok(noAddress.body.error.details.delivery_address);
+
+  const placed = await api('POST', '/api/orders', { cookie: customerCookie, json: { ...body, delivery_address: '3 Test Road' } });
+  assert.equal(placed.status, 201);
+  const orderId = placed.body.order.id;
+
+  // Staff see the fee and the address; amount due includes the fee.
+  const queue = await api('GET', '/api/orders?status=pending', { cookie: cashierCookie });
+  const seen = queue.body.orders.find((o) => o.id === orderId);
+  assert.equal(seen.fulfillment, 'delivery');
+  assert.equal(seen.delivery_address, '3 Test Road');
+  assert.equal(seen.delivery_fee, 4);
+  assert.equal(seen.grand_total, 9.9);
+  assert.equal(seen.amount_due, 5.9);
+
+  const pharmacistCookie = await login('pharmacist');
+  await api('POST', `/api/orders/${orderId}/approve`, { cookie: pharmacistCookie, json: {} });
+  await api('POST', `/api/orders/${orderId}/ready`, { cookie: cashierCookie, json: {} });
+  // The customer cannot move it on.
+  assert.equal((await api('POST', `/api/orders/${orderId}/out-for-delivery`, { cookie: customerCookie, json: {} })).status, 403);
+  assert.equal((await api('POST', `/api/orders/${orderId}/out-for-delivery`, { cookie: cashierCookie, json: {} })).status, 200);
+  const delivered = await api('POST', `/api/orders/${orderId}/delivered`, { cookie: cashierCookie, json: {} });
+  assert.equal(delivered.status, 200);
+  assert.equal(delivered.body.order.status, 'delivered');
+  assert.equal(delivered.body.order.sale.amount_due, 5.9);
+});
+
 test('checkout needs the pickup person, and staff see who collects', async () => {
   const product = await createProduct();
   await addBatch(product, 10, 90);

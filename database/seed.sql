@@ -288,3 +288,21 @@ INSERT INTO recurring_order_items (recurring_order_id, product_id, quantity) VAL
   (1, 24, 1),
   (1, 27, 1),
   (2, 15, 1);
+
+-- ---------------------------------------------------------------------
+-- A delivery order on the road (non-prescription items only). Staff can
+-- mark it delivered: FEFO runs and the customer pays cash on delivery:
+-- 12.500 of goods + 4.000 delivery fee - 4.000 deposit = 12.500 TND.
+-- ---------------------------------------------------------------------
+INSERT INTO orders
+  (id, customer_id, status, fulfillment, delivery_address, delivery_fee, pickup_name, pickup_phone,
+   deposit_amount, deposit_status, deposit_reference, ready_at, out_for_delivery_at, approved_by, created_at) VALUES
+  (11, 4, 'out_for_delivery', 'delivery', '27 Rue de Marseille, Tunis', 4.000, 'Leila Mansour', '+21620000004',
+   4.000, 'paid', 'DEMO-seed0011', NOW() - INTERVAL 3 HOUR, NOW() - INTERVAL 1 HOUR, 2, NOW() - INTERVAL 1 DAY);
+
+INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
+  (11,  2, 2, 2.850),
+  (11, 11, 1, 6.800);
+
+UPDATE products SET quantity_reserved = quantity_reserved + 2 WHERE id = 2;   -- Doliprane 1000 mg, order 11
+UPDATE products SET quantity_reserved = quantity_reserved + 1 WHERE id = 11;  -- Smecta, order 11

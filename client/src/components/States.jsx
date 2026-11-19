@@ -2,14 +2,15 @@
 // DataTable puts them together so no table can forget one.
 import { CircleAlert, Inbox } from 'lucide-react';
 import { Button } from './ui';
+import { t } from '../i18n';
 
 // What failed, and a "Try again" button. Never a blank page.
 export function ErrorState({ error, onRetry, boxed = true }) {
   return (
     <div className={`state ${boxed ? 'state-boxed' : ''}`} role="alert">
       <CircleAlert size={20} aria-hidden="true" />
-      <p>{error?.message || 'Something went wrong.'}</p>
-      {onRetry && <Button onClick={onRetry}>Try again</Button>}
+      <p>{error?.message || t('Something went wrong.')}</p>
+      {onRetry && <Button onClick={onRetry}>{t('Try again')}</Button>}
     </div>
   );
 }
@@ -28,7 +29,7 @@ export function EmptyState({ message, action, boxed = true }) {
 // Gray placeholder blocks while a page that is not a table loads.
 export function SkeletonBlocks({ count = 3 }) {
   return (
-    <div className="stack" aria-busy="true" aria-label="Loading">
+    <div className="stack" aria-busy="true" aria-label={t('Loading')}>
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="skeleton-block" />
       ))}

@@ -27,6 +27,7 @@ CREATE TABLE users (
   phone         VARCHAR(30)  NULL,              -- digits only with optional +; one account per number
   date_of_birth DATE         NULL,              -- required for customers (must be 18 or older)
   address       VARCHAR(255) NULL,              -- required for customers
+  language      ENUM('en', 'fr', 'ar') NOT NULL DEFAULT 'en', -- interface language, remembered per user
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email),

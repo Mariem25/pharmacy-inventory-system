@@ -7,8 +7,11 @@ import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import { Alert, Badge, Button, PageHeader } from '../components/ui';
 import { ErrorState, SkeletonBlocks } from '../components/States';
+import { t } from '../i18n';
 
+// English names; dayName() translates them.
 export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const dayName = (dayOfWeek) => t(DAY_NAMES[dayOfWeek - 1]);
 
 // JavaScript counts days from Sunday = 0; the database from Monday = 1.
 const todayNumber = () => ((new Date().getDay() + 6) % 7) + 1;
@@ -23,12 +26,12 @@ function mapUrl(latitude, longitude) {
 export default function PharmacyInfo() {
   const user = useSelector((state) => state.auth.user);
   const { data, loading, error, reload } = useApi(() => api.get('/pharmacy'), []);
-  const editButton = user.role === 'admin' && <Button to="/admin/pharmacy">Edit pharmacy info</Button>;
+  const editButton = user.role === 'admin' && <Button to="/admin/pharmacy">{t('Edit pharmacy info')}</Button>;
 
   if (loading) {
     return (
       <>
-        <PageHeader title="Our pharmacy" />
+        <PageHeader title={t('Our pharmacy')} />
         <SkeletonBlocks count={5} />
       </>
     );
@@ -36,7 +39,7 @@ export default function PharmacyInfo() {
   if (error) {
     return (
       <>
-        <PageHeader title="Our pharmacy" />
+        <PageHeader title={t('Our pharmacy')} />
         <ErrorState error={error} onRetry={reload} />
       </>
     );
@@ -53,34 +56,34 @@ export default function PharmacyInfo() {
         {today &&
           (today.is_open ? (
             <Alert type={today.is_on_duty ? 'warning' : 'info'}>
-              Open today from {today.opens_at} to {today.closes_at}.
-              {today.is_on_duty && ' The pharmacy is on duty (de garde) today.'}
+              {t('Open today from {from} to {to}.', { from: today.opens_at, to: today.closes_at })}
+              {today.is_on_duty && ' ' + t('The pharmacy is on duty (de garde) today.')}
             </Alert>
           ) : (
-            <Alert type="warning">Closed today.</Alert>
+            <Alert type="warning">{t('Closed today.')}</Alert>
           ))}
 
         <section className="card card-lg">
-          <h2 style={{ marginBottom: 12 }}>Contact</h2>
+          <h2 style={{ marginBottom: 12 }}>{t('Contact')}</h2>
           <dl className="detail-list">
-            <dt>Phone</dt>
+            <dt>{t('Phone')}</dt>
             <dd>
               <a href={`tel:${pharmacy.phone}`}>{pharmacy.phone}</a>
             </dd>
-            <dt>Email</dt>
+            <dt>{t('Email')}</dt>
             <dd>
               <a href={`mailto:${pharmacy.email}`}>{pharmacy.email}</a>
             </dd>
-            <dt>Address</dt>
+            <dt>{t('Address')}</dt>
             <dd>{pharmacy.address}</dd>
           </dl>
         </section>
 
         <section className="card card-lg stack">
-          <h2>Where to find us</h2>
+          <h2>{t('Where to find us')}</h2>
           <iframe
             className="map-frame"
-            title={`Map showing ${pharmacy.name}`}
+            title={t('Map showing {name}', { name: pharmacy.name })}
             src={mapUrl(pharmacy.latitude, pharmacy.longitude)}
             loading="lazy"
             referrerPolicy="no-referrer"
@@ -93,32 +96,32 @@ export default function PharmacyInfo() {
               rel="noopener noreferrer"
             >
               <ExternalLink size={16} aria-hidden="true" />
-              Open in Google Maps
+              {t('Open in Google Maps')}
             </a>
-            <span className="caption">Map data from OpenStreetMap. The link opens in a new tab.</span>
+            <span className="caption">{t('Map data from OpenStreetMap. The link opens in a new tab.')}</span>
           </div>
         </section>
 
         <section>
-          <h2 style={{ marginBottom: 12 }}>Opening hours</h2>
+          <h2 style={{ marginBottom: 12 }}>{t('Opening hours')}</h2>
           <div className="table-wrap">
             <table className="table">
               <thead>
                 <tr>
-                  <th>Day</th>
-                  <th>Hours</th>
-                  <th>On duty (de garde)</th>
+                  <th>{t('Day')}</th>
+                  <th>{t('Hours')}</th>
+                  <th>{t('On duty (de garde)')}</th>
                 </tr>
               </thead>
               <tbody>
                 {hours.map((day) => (
                   <tr key={day.day_of_week} className={day.day_of_week === todayNumber() ? 'selected' : undefined}>
                     <td>
-                      {DAY_NAMES[day.day_of_week - 1]}
-                      {day.day_of_week === todayNumber() && <span className="cell-sub">Today</span>}
+                      {dayName(day.day_of_week)}
+                      {day.day_of_week === todayNumber() && <span className="cell-sub">{t('Today')}</span>}
                     </td>
-                    <td>{day.is_open ? `${day.opens_at} – ${day.closes_at}` : <Badge color="gray">Closed</Badge>}</td>
-                    <td>{day.is_on_duty ? <Badge color="orange">On duty</Badge> : <span className="text-secondary">No</span>}</td>
+                    <td>{day.is_open ? `${day.opens_at} – ${day.closes_at}` : <Badge color="gray">{t('Closed')}</Badge>}</td>
+                    <td>{day.is_on_duty ? <Badge color="orange">{t('On duty')}</Badge> : <span className="text-secondary">{t('No')}</span>}</td>
                   </tr>
                 ))}
               </tbody>

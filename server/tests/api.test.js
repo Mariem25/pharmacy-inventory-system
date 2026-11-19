@@ -276,6 +276,33 @@ test('the profile can edit the details, with the same rules', async () => {
   assert.equal(staff.status, 200);
 });
 
+test('the interface language is remembered per user', async () => {
+  const registered = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'arabic@test.example', phone: '+216 55 000 040', language: 'ar' },
+  });
+  assert.equal(registered.status, 201);
+  assert.equal(registered.body.user.language, 'ar');
+  const cookie = registered.setCookie.split(';')[0];
+
+  assert.equal((await api('PUT', '/api/auth/language', { json: { language: 'fr' } })).status, 401);
+  const bad = await api('PUT', '/api/auth/language', { cookie, json: { language: 'de' } });
+  assert.equal(bad.status, 400);
+  assert.equal((await api('PUT', '/api/auth/language', { cookie, json: { language: 'fr' } })).status, 200);
+
+  // Still French after logging in again.
+  const again = await api('POST', '/api/auth/login', { json: { email: 'arabic@test.example', password: newCustomer.password } });
+  assert.equal(again.body.user.language, 'fr');
+});
+
+test('validation errors carry a template the browser can translate', async () => {
+  const result = await api('POST', '/api/auth/register', {
+    json: { ...newCustomer, email: 'short@test.example', phone: '+216 55 000 041', password: 'short' },
+  });
+  assert.equal(result.status, 400);
+  assert.equal(result.body.error.details.password, 'Must be at least 8 characters.');
+  assert.deepEqual(result.body.error.details_i18n.password, { template: 'Must be at least {min} characters.', vars: { min: 8 } });
+});
+
 test('validation errors use one JSON shape and name each field', async () => {
   const cookie = await login('pharmacist');
   const result = await api('POST', '/api/products', {

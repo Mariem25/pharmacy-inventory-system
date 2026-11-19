@@ -12,7 +12,9 @@ import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { formatDate, formatMoney } from '../format';
+import { t } from '../i18n';
 
+// English labels; t() translates them where they are shown.
 export const FREQUENCY_LABELS = { weekly: 'Every week', every_4_weeks: 'Every 4 weeks' };
 const STATUS = {
   active: { label: 'Active', color: 'green' },
@@ -53,7 +55,7 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (lines.some((line) => !line.product_id || !line.quantity)) {
-      return setFormError('Choose a product and a quantity on every line.');
+      return setFormError(t('Choose a product and a quantity on every line.'));
     }
     setSaving(true);
     setFormError('');
@@ -61,10 +63,10 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
     try {
       if (existing) {
         await api.put(`/recurring-orders/${existing.id}`, body);
-        dispatch(showToast('Repeat order saved'));
+        dispatch(showToast(t('Repeat order saved')));
       } else {
         await api.post('/recurring-orders', body);
-        dispatch(showToast(`Repeat order created. The first order will be placed on ${startDate}.`));
+        dispatch(showToast(t('Repeat order created. The first order will be placed on {date}.', { date: startDate })));
       }
       onDone();
     } catch (err) {
@@ -78,7 +80,7 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
   const productList = products.data?.products || [];
 
   return (
-    <Modal wide title={existing ? 'Edit repeat order' : 'New repeat order'} onClose={saving ? () => {} : onClose}>
+    <Modal wide title={existing ? t('Edit repeat order') : t('New repeat order')} onClose={saving ? () => {} : onClose}>
       {products.loading && <SkeletonBlocks count={3} />}
       {products.error && <ErrorState error={products.error} onRetry={products.reload} boxed={false} />}
       {products.data && (
@@ -89,8 +91,8 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Product *</th>
-                  <th className="num" style={{ width: 120 }}>Quantity *</th>
+                  <th>{t('Product')} *</th>
+                  <th className="num" style={{ width: 120 }}>{t('Quantity')} *</th>
                   <th style={{ width: 56 }} />
                 </tr>
               </thead>
@@ -100,11 +102,11 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
                     <td>
                       <select
                         className="input input-small"
-                        aria-label={`Product on line ${index + 1}`}
+                        aria-label={t('Product on line {n}', { n: index + 1 })}
                         value={line.product_id}
                         onChange={(event) => updateLine(index, 'product_id', event.target.value)}
                       >
-                        <option value="">Choose a product</option>
+                        <option value="">{t('Choose a product')}</option>
                         {productList
                           // A product can appear on one line only.
                           .filter((p) => String(p.id) === line.product_id || !lines.some((other) => other.product_id === String(p.id)))
@@ -120,7 +122,7 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
                       <input
                         className="input input-small input-num"
                         inputMode="numeric"
-                        aria-label={`Quantity on line ${index + 1}`}
+                        aria-label={t('Quantity on line {n}', { n: index + 1 })}
                         value={line.quantity}
                         onChange={(event) => updateLine(index, 'quantity', event.target.value)}
                       />
@@ -129,7 +131,7 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
                       <button
                         type="button"
                         className="icon-btn"
-                        aria-label={`Remove line ${index + 1}`}
+                        aria-label={t('Remove line {n}', { n: index + 1 })}
                         disabled={lines.length === 1}
                         onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
                       >
@@ -143,55 +145,54 @@ function RepeatOrderDialog({ existing, onDone, onClose }) {
           </div>
           <div className="row row-wrap">
             <Button small icon={Plus} onClick={() => setLines((current) => [...current, { product_id: '', quantity: '1' }])}>
-              Add line
+              {t('Add line')}
             </Button>
             {!existing && cartItems.length > 0 && (
               <Button
                 small
                 onClick={() => setLines(cartItems.map((item) => ({ product_id: String(item.product_id), quantity: String(item.quantity) })))}
               >
-                Copy the items in my cart
+                {t('Copy the items in my cart')}
               </Button>
             )}
           </div>
 
           <div className="form">
             <label className="field">
-              <span className="field-label">How often *</span>
+              <span className="field-label">{t('How often')} *</span>
               <select className="input" value={frequency} onChange={(event) => setFrequency(event.target.value)}>
                 {Object.entries(FREQUENCY_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
-                    {label}
+                    {t(label)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="field">
-              <span className="field-label">{existing ? 'Next order date *' : 'First order date *'}</span>
+              <span className="field-label">{existing ? t('Next order date') : t('First order date')} *</span>
               <input className="input" type="date" min={today()} value={startDate} onChange={(event) => setStartDate(event.target.value)} />
-              <span className="field-help">An order is placed for you on this date, then again at the chosen rhythm.</span>
+              <span className="field-help">{t('An order is placed for you on this date, then again at the chosen rhythm.')}</span>
             </label>
             <label className="field">
-              <span className="field-label">Name of the person collecting *</span>
+              <span className="field-label">{t('Name of the person collecting')} *</span>
               <input className="input" value={pickupName} onChange={(event) => setPickupName(event.target.value)} />
             </label>
             <label className="field">
-              <span className="field-label">Their phone number *</span>
+              <span className="field-label">{t('Their phone number')} *</span>
               <input className="input" type="tel" value={pickupPhone} onChange={(event) => setPickupPhone(event.target.value)} />
             </label>
           </div>
 
           <Alert type="info">
-            Each order made from this list is a normal order: a pharmacist approves it, the refundable deposit applies (marked as paid
-            automatically in demo mode), and you bring your prescription for any Rx item when you collect.
+            {t('Each order made from this list is a normal order: a pharmacist approves it, the refundable deposit applies (marked as paid automatically in demo mode), and you bring your prescription for any Rx item when you collect.')}
           </Alert>
 
           <div className="modal-actions">
             <Button onClick={onClose} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={saving}>
-              {existing ? 'Save repeat order' : 'Create repeat order'}
+              {existing ? t('Save repeat order') : t('Create repeat order')}
             </Button>
           </div>
         </form>
@@ -232,7 +233,7 @@ export default function RepeatOrders() {
 
   const newButton = (variant) => (
     <Button variant={variant} icon={Plus} onClick={() => setDialog({ type: 'form', order: null })}>
-      New repeat order
+      {t('New repeat order')}
     </Button>
   );
 
@@ -244,7 +245,7 @@ export default function RepeatOrders() {
   } else if (repeatOrders.length === 0) {
     content = (
       <EmptyState
-        message="No repeat orders yet. Set one up for medicines you take regularly, and an order is placed for you each time."
+        message={t('No repeat orders yet. Set one up for medicines you take regularly, and an order is placed for you each time.')}
         action={newButton('secondary')}
       />
     );
@@ -257,10 +258,10 @@ export default function RepeatOrders() {
           return (
             <article key={order.id} className="card stack">
               <div className="row row-wrap">
-                <h3>{FREQUENCY_LABELS[order.frequency]}</h3>
-                <Badge color={status.color}>{status.label}</Badge>
+                <h3>{t(FREQUENCY_LABELS[order.frequency])}</h3>
+                <Badge color={status.color}>{t(status.label)}</Badge>
                 <span className="spacer" />
-                {order.status === 'active' && <span className="caption">Next order on {formatDate(order.next_run_date)}</span>}
+                {order.status === 'active' && <span className="caption">{t('Next order on {date}', { date: formatDate(order.next_run_date) })}</span>}
               </div>
 
               <div>
@@ -268,40 +269,40 @@ export default function RepeatOrders() {
                   <div key={item.product_id} className="summary-line">
                     <span>
                       {item.quantity} × {item.name} {item.dosage} {item.requires_prescription && <RxBadge />}{' '}
-                      {!item.is_active && <Badge color="gray">No longer sold</Badge>}
+                      {!item.is_active && <Badge color="gray">{t('No longer sold')}</Badge>}
                     </span>
                     <span>{formatMoney((item.quantity * Math.round(item.price * 1000)) / 1000)}</span>
                   </div>
                 ))}
               </div>
               <div className="summary-line summary-total">
-                <span>Each order, at today's prices</span>
+                <span>{t("Each order, at today's prices")}</span>
                 <span>{formatMoney(total)}</span>
               </div>
               <p className="caption">
-                Collected by: {order.pickup_name} · {order.pickup_phone}
-                {order.last_order_id && ` · Last order placed: #${order.last_order_id}`}
+                {t('Collected by: {name} · {phone}', { name: order.pickup_name, phone: order.pickup_phone })}
+                {order.last_order_id && ' · ' + t('Last order placed: #{id}', { id: order.last_order_id })}
               </p>
 
               {order.status !== 'cancelled' && (
                 <div className="row row-wrap">
                   {order.status === 'active' ? (
-                    <Button loading={busyId === order.id} onClick={() => changeStatus(order, 'pause', 'Repeat order paused')}>
-                      Pause
+                    <Button loading={busyId === order.id} onClick={() => changeStatus(order, 'pause', t('Repeat order paused'))}>
+                      {t('Pause')}
                     </Button>
                   ) : (
-                    <Button loading={busyId === order.id} onClick={() => changeStatus(order, 'resume', 'Repeat order resumed')}>
-                      Resume
+                    <Button loading={busyId === order.id} onClick={() => changeStatus(order, 'resume', t('Repeat order resumed'))}>
+                      {t('Resume')}
                     </Button>
                   )}
-                  <Button onClick={() => setDialog({ type: 'form', order })}>Edit</Button>
+                  <Button onClick={() => setDialog({ type: 'form', order })}>{t('Edit')}</Button>
                   <Button
                     onClick={() => {
                       setCancelError('');
                       setDialog({ type: 'cancel', order });
                     }}
                   >
-                    Cancel repeat order
+                    {t('Cancel repeat order')}
                   </Button>
                 </div>
               )}
@@ -314,24 +315,23 @@ export default function RepeatOrders() {
 
   return (
     <>
-      <PageHeader title="Repeat orders" action={newButton('primary')}>
-        <p className="text-secondary">Medicines you need regularly, ordered for you every week or every 4 weeks.</p>
+      <PageHeader title={t('Repeat orders')} action={newButton('primary')}>
+        <p className="text-secondary">{t('Medicines you need regularly, ordered for you every week or every 4 weeks.')}</p>
       </PageHeader>
       <div style={{ maxWidth: 720 }}>{content}</div>
 
       {dialog?.type === 'form' && <RepeatOrderDialog existing={dialog.order} onClose={() => setDialog(null)} onDone={closeAndReload} />}
       {dialog?.type === 'cancel' && (
         <ConfirmDialog
-          title="Cancel repeat order"
-          confirmLabel="Cancel repeat order"
+          title={t('Cancel repeat order')}
+          confirmLabel={t('Cancel repeat order')}
           danger
           loading={busyId === dialog.order.id}
           error={cancelError}
-          onConfirm={() => changeStatus(dialog.order, 'cancel', 'Repeat order cancelled')}
+          onConfirm={() => changeStatus(dialog.order, 'cancel', t('Repeat order cancelled'))}
           onClose={() => setDialog(null)}
         >
-          No more orders will be placed from this list. Orders already placed are not affected; cancel those from "My orders" if
-          needed. This cannot be undone.
+          {t('No more orders will be placed from this list. Orders already placed are not affected; cancel those from "My orders" if needed. This cannot be undone.')}
         </ConfirmDialog>
       )}
     </>

@@ -223,7 +223,7 @@ textarea.input {
 }
 
 .input-num {
-  text-align: right;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
@@ -238,7 +238,7 @@ textarea.input {
 
 .input-with-icon svg {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--steel);
@@ -246,7 +246,7 @@ textarea.input {
 }
 
 .input-with-icon .input {
-  padding-left: 36px;
+  padding-inline-start: 36px;
 }
 
 .checkbox {
@@ -282,7 +282,7 @@ textarea.input {
 }
 
 .toolbar-count {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 13px;
   color: var(--steel);
 }
@@ -309,7 +309,7 @@ textarea.input {
   padding: 0 var(--space-md);
   background: var(--surface);
   border-bottom: 1px solid var(--hairline);
-  text-align: left;
+  text-align: start;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.5px;
@@ -344,11 +344,11 @@ textarea.input {
 
 .table th.num,
 .table td.num {
-  text-align: right;
+  text-align: end;
 }
 
 .table td.actions {
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 
@@ -399,7 +399,8 @@ textarea.input {
 }
 
 .table tr.nested-row > td {
-  padding: var(--space-sm) var(--space-md) var(--space-md) calc(var(--space-md) + 24px);
+  padding-block: var(--space-sm) var(--space-md);
+  padding-inline: calc(var(--space-md) + 24px) var(--space-md);
   background: var(--surface-soft);
   height: auto;
 }
@@ -602,7 +603,7 @@ a.stat-card:hover {
   border: none;
   border-radius: var(--radius-md);
   background: none;
-  text-align: left;
+  text-align: start;
   color: var(--charcoal);
   cursor: pointer;
 }
@@ -638,7 +639,8 @@ a.stat-card:hover {
   .filters.open {
     display: block;
     position: fixed;
-    inset: 0 auto 0 0;
+    inset-block: 0;
+    inset-inline-start: 0;
     z-index: 30;
     width: 280px;
     max-width: 85vw;
@@ -701,7 +703,7 @@ a.stat-card:hover {
 
 .toast-stack {
   position: fixed;
-  right: var(--space-lg);
+  inset-inline-end: var(--space-lg);
   bottom: var(--space-lg);
   z-index: 60;
   display: flex;
@@ -736,7 +738,7 @@ a.stat-card:hover {
 }
 
 .toast-close {
-  margin-left: auto;
+  margin-inline-start: auto;
   padding: 0;
   border: none;
   background: none;
@@ -932,15 +934,13 @@ a.stat-card:hover {
 @media (max-width: 1100px) {
   .table th,
   .table td {
-    padding-left: 10px;
-    padding-right: 10px;
+    padding-inline: 10px;
   }
   .table tr.nested-row > td {
-    padding-left: var(--space-md);
+    padding-inline-start: var(--space-md);
   }
   .table td.actions .btn-ghost {
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-inline: 6px;
   }
 }
 
@@ -994,4 +994,34 @@ a.stat-card:hover {
 
 .choice-group legend {
   margin-bottom: var(--space-xs);
+}
+
+/* Language switcher */
+.language-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  color: var(--slate);
+}
+
+.language-switcher select {
+  width: auto;
+}
+
+/* Right-to-left (Arabic): arrows that point "forward" must point the other way. */
+[dir='rtl'] .expand-btn svg,
+[dir='rtl'] .breadcrumb svg {
+  transform: scaleX(-1);
+}
+
+[dir='rtl'] .expand-btn[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+
+/* Numbers, dates, phone numbers and prices keep their left-to-right order inside Arabic text. */
+[dir='rtl'] .num,
+[dir='rtl'] input[type='tel'],
+[dir='rtl'] input[type='date'],
+[dir='rtl'] input[type='time'] {
+  unicode-bidi: plaintext;
 }

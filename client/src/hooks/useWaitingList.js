@@ -10,6 +10,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { api } from '../api/client';
 import { showToast } from '../store/toastSlice';
 import { useApi } from './useApi';
+import { t } from '../i18n';
 
 export function useWaitingList() {
   const dispatch = useDispatch();
@@ -28,7 +29,7 @@ export function useWaitingList() {
     setJoiningId(product.id);
     try {
       await api.post('/waiting-list', { product_id: product.id });
-      dispatch(showToast(`We will call you when ${product.name} ${product.dosage} is back in stock.`));
+      dispatch(showToast(t('We will call you when {product} is back in stock.', { product: `${product.name} ${product.dosage}` })));
     } catch (err) {
       dispatch(showToast(err.message, 'error'));
     } finally {

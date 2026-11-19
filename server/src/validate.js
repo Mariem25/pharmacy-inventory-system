@@ -13,6 +13,18 @@
 // message under the right input.
 import { badRequest } from './errors.js';
 
+// A rule that failed. The message is English; `template` (with {placeholders})
+// and `vars` are sent too, so the browser can show the same sentence in
+// French or Arabic (see details_i18n in app.js and client/src/i18n).
+const fill = (template, vars) => template.replace(/\{(\w+)\}/g, (_, name) => vars[name]);
+class RuleError extends Error {
+  constructor(template, vars = {}) {
+    super(fill(template, vars));
+    this.template = template;
+    this.vars = vars;
+  }
+}
+
 const isMissing = (value) => value === undefined || value === null || value === '';
 
 export const v = {
@@ -25,8 +37,8 @@ export const v = {
       }
       if (typeof value !== 'string') throw new Error('Must be text.');
       const text = value.trim();
-      if (text.length < min) throw new Error(`Must be at least ${min} characters.`);
-      if (text.length > max) throw new Error(`Must be at most ${max} characters.`);
+      if (text.length < min) throw new RuleError('Must be at least {min} characters.', { min });
+      if (text.length > max) throw new RuleError('Must be at most {max} characters.', { max });
       return text;
     };
   },
@@ -63,8 +75,8 @@ export const v = {
       }
       const number = Number(value);
       if (!Number.isInteger(number)) throw new Error('Must be a whole number.');
-      if (number < min) throw new Error(`Must be at least ${min}.`);
-      if (number > max) throw new Error(`Must be at most ${max}.`);
+      if (number < min) throw new RuleError('Must be at least {min}.', { min });
+      if (number > max) throw new RuleError('Must be at most {max}.', { max });
       return number;
     };
   },
@@ -90,7 +102,7 @@ export const v = {
   oneOf(allowed, { optional = false } = {}) {
     return (value) => {
       if (isMissing(value) && optional) return null;
-      if (!allowed.includes(value)) throw new Error(`Must be one of: ${allowed.join(', ')}.`);
+      if (!allowed.includes(value)) throw new RuleError('Must be one of: {list}.', { list: allowed.join(', ') });
       return value;
     };
   },
@@ -115,7 +127,7 @@ export const v = {
       if (isMissing(value)) throw new Error('This field is required.');
       const number = Number(value);
       if (!Number.isFinite(number)) throw new Error('Must be a number.');
-      if (number < min || number > max) throw new Error(`Must be between ${min} and ${max}.`);
+      if (number < min || number > max) throw new RuleError('Must be between {min} and {max}.', { min, max });
       return number;
     };
   },
@@ -139,7 +151,7 @@ export const v = {
       if (date > today) throw new Error('The date of birth cannot be in the future.');
       // Comparing 'YYYY-MM-DD' strings works because the parts are in order of size.
       const latestAllowed = `${Number(today.slice(0, 4)) - minAge}${today.slice(4)}`;
-      if (date > latestAllowed) throw new Error(`You must be at least ${minAge} years old to create an account.`);
+      if (date > latestAllowed) throw new RuleError('You must be at least {minAge} years old to create an account.', { minAge });
       if (date < '1900-01-01') throw new Error('Enter a valid date of birth.');
       return date;
     };
@@ -158,15 +170,17 @@ export function validate(input, rules) {
   const source = input && typeof input === 'object' ? input : {};
   const clean = {};
   const problems = {};
+  const problemTemplates = {}; // for translation in the browser
   for (const [field, rule] of Object.entries(rules)) {
     try {
       clean[field] = rule(source[field]);
     } catch (err) {
       problems[field] = err.message;
+      problemTemplates[field] = { template: err.template || err.message, vars: err.vars || {} };
     }
   }
   if (Object.keys(problems).length > 0) {
-    throw badRequest('Some fields need fixing.', problems);
+    throw badRequest('Some fields need fixing.', problems, problemTemplates);
   }
   return clean;
 }

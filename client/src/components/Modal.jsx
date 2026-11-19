@@ -1,6 +1,7 @@
 // Modal window and the confirmation dialog built on it.
 import { useEffect, useRef } from 'react';
 import { Button } from './ui';
+import { t } from '../i18n';
 
 // A window on top of the page. Closes with the Escape key or a click on
 // the dark background. Focus moves into it when it opens.
@@ -64,7 +65,7 @@ export function ConfirmDialog({ title, confirmLabel, danger, loading, error, con
       </div>
       <div className="modal-actions">
         <Button onClick={onClose} disabled={loading}>
-          Go back
+          {t('Go back')}
         </Button>
         <Button variant={danger ? 'danger' : 'primary'} loading={loading} disabled={confirmDisabled} onClick={onConfirm}>
           {confirmLabel}

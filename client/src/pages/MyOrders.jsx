@@ -10,8 +10,10 @@ import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
 import { ConfirmDialog } from '../components/Modal';
 import { DEPOSIT_STATUS, formatDateTime, formatMoney, ORDER_STATUS } from '../format';
+import { t } from '../i18n';
 
 // One plain sentence per status, so the customer knows what happens next.
+// (English sentences; t() translates them when they are shown.)
 const NEXT_STEP = {
   pending: 'Waiting for a pharmacist to check your order.',
   approved: 'Approved. Your items are reserved and being prepared.',
@@ -37,7 +39,7 @@ export default function MyOrders() {
     setCancelError('');
     try {
       await api.post(`/orders/${cancelling.id}/cancel`);
-      dispatch(showToast(`Order #${cancelling.id} cancelled, deposit refunded`));
+      dispatch(showToast(t('Order #{id} cancelled, deposit refunded', { id: cancelling.id })));
       setCancelling(null);
       reload();
     } catch (err) {
@@ -53,32 +55,39 @@ export default function MyOrders() {
   } else if (error) {
     content = <ErrorState error={error} onRetry={reload} />;
   } else if (orders.length === 0) {
-    content = <EmptyState message="You have no orders yet. Orders you place from the cart appear here." action={<Button to="/products">Browse the catalog</Button>} />;
+    content = (
+      <EmptyState
+        message={t('You have no orders yet. Orders you place from the cart appear here.')}
+        action={<Button to="/products">{t('Browse the catalog')}</Button>}
+      />
+    );
   } else {
     content = (
       <div className="stack">
         {orders.map((order) => {
           const status = ORDER_STATUS[order.status];
+          const isDelivery = order.fulfillment === 'delivery';
           // An order can be cancelled until it is collected (PLAN.md, order lifecycle).
           const canCancel = ['pending', 'approved', 'ready'].includes(order.status);
           return (
             <article key={order.id} className="card stack">
               <div className="row row-wrap">
-                <h3>Order #{order.id}</h3>
+                <h3>{t('Order #{id}', { id: order.id })}</h3>
                 <Badge color={status.color}>{status.label}</Badge>
-                {order.recurring_order_id && <Badge color="gray">Repeat order</Badge>}
+                {order.recurring_order_id && <Badge color="gray">{t('Repeat order')}</Badge>}
                 <span className="spacer" />
-                <span className="caption">Placed {formatDateTime(order.created_at)}</span>
+                <span className="caption">{t('Placed {date}', { date: formatDateTime(order.created_at) })}</span>
               </div>
 
               {order.status === 'rejected' ? (
-                <Alert type="error">Rejected by the pharmacist: {order.rejection_reason}</Alert>
+                <Alert type="error">{t('Rejected by the pharmacist: {reason}', { reason: order.rejection_reason })}</Alert>
               ) : (
                 <p className="text-secondary">
-                  {order.fulfillment === 'delivery' && order.status === 'ready'
-                    ? 'Ready. It will leave with the courier soon.'
-                    : NEXT_STEP[order.status]}
-                  {order.status === 'ready' && order.fulfillment === 'pickup' && order.pickup_deadline && ` Collect it before ${formatDateTime(order.pickup_deadline)}.`}
+                  {isDelivery && order.status === 'ready' ? t('Ready. It will leave with the courier soon.') : t(NEXT_STEP[order.status])}
+                  {order.status === 'ready' &&
+                    !isDelivery &&
+                    order.pickup_deadline &&
+                    ' ' + t('Collect it before {date}.', { date: formatDateTime(order.pickup_deadline) })}
                 </p>
               )}
 
@@ -94,43 +103,55 @@ export default function MyOrders() {
               </div>
 
               {order.needs_prescription && ['pending', 'approved', 'ready'].includes(order.status) && (
-                <Alert type="info">Bring your prescription when you collect this order.</Alert>
+                <Alert type="info">{t('Bring your prescription when you collect this order.')}</Alert>
               )}
 
               <p className="caption">
-                {order.fulfillment === 'delivery'
-                  ? `Delivery to ${order.delivery_address} · for ${order.pickup_name} · ${order.pickup_phone}`
-                  : `Collected by: ${order.pickup_name} · ${order.pickup_phone}`}
+                {isDelivery
+                  ? t('Delivery to {address} · for {name} · {phone}', {
+                      address: order.delivery_address,
+                      name: order.pickup_name,
+                      phone: order.pickup_phone,
+                    })
+                  : t('Collected by: {name} · {phone}', { name: order.pickup_name, phone: order.pickup_phone })}
               </p>
 
               <div>
                 <div className="summary-line">
-                  <span>Medicines</span>
+                  <span>{t('Medicines')}</span>
                   <span>{formatMoney(order.total)}</span>
                 </div>
-                {order.fulfillment === 'delivery' && (
+                {isDelivery && (
                   <div className="summary-line">
-                    <span>Delivery fee</span>
+                    <span>{t('Delivery fee')}</span>
                     <span>{formatMoney(order.delivery_fee)}</span>
                   </div>
                 )}
                 <div className="summary-line">
                   <span className="row">
-                    Deposit <Badge color={DEPOSIT_STATUS[order.deposit_status].color}>{DEPOSIT_STATUS[order.deposit_status].label}</Badge>
+                    {t('Deposit')}{' '}
+                    <Badge color={DEPOSIT_STATUS[order.deposit_status].color}>{DEPOSIT_STATUS[order.deposit_status].label}</Badge>
                   </span>
                   <span>{formatMoney(order.deposit_amount)}</span>
                 </div>
               </div>
               {order.amount_due !== null && (
                 <div className="summary-line summary-total">
-                  <span>To pay {order.fulfillment === 'delivery' ? 'on delivery' : 'at pickup'}</span>
+                  <span>{isDelivery ? t('To pay on delivery') : t('To pay at pickup')}</span>
                   <span>{formatMoney(order.amount_due)}</span>
                 </div>
               )}
 
               {canCancel && (
                 <div>
-                  <Button onClick={() => { setCancelError(''); setCancelling(order); }}>Cancel order</Button>
+                  <Button
+                    onClick={() => {
+                      setCancelError('');
+                      setCancelling(order);
+                    }}
+                  >
+                    {t('Cancel order')}
+                  </Button>
                 </div>
               )}
             </article>
@@ -142,21 +163,23 @@ export default function MyOrders() {
 
   return (
     <>
-      <PageHeader title="My orders" />
+      <PageHeader title={t('My orders')} />
       <div className="stack" style={{ maxWidth: 720 }}>
         {/* "Notify me when available": what the customer is waiting for. */}
         {waitingList.entries.length > 0 && (
           <section className="card stack">
-            <h2>Waiting list</h2>
+            <h2>{t('Waiting list')}</h2>
             {waitingList.entries.map((entry) => (
               <div key={entry.id} className="row row-wrap">
                 <Link to={`/products/${entry.product_id}`}>
                   {entry.product_name} {entry.dosage}
                 </Link>
-                {entry.back_in_stock ? <Badge color="green">Back in stock</Badge> : <Badge color="yellow">Waiting</Badge>}
+                {entry.back_in_stock ? <Badge color="green">{t('Back in stock')}</Badge> : <Badge color="yellow">{t('Waiting')}</Badge>}
                 <span className="spacer" />
                 <span className="caption">
-                  {entry.back_in_stock ? 'You can order it now.' : `Asked on ${formatDateTime(entry.created_at).slice(0, 10)}. We will call you.`}
+                  {entry.back_in_stock
+                    ? t('You can order it now.')
+                    : t('Asked on {date}. We will call you.', { date: formatDateTime(entry.created_at).slice(0, 10) })}
                 </span>
               </div>
             ))}
@@ -167,8 +190,8 @@ export default function MyOrders() {
 
       {cancelling && (
         <ConfirmDialog
-          title={`Cancel order #${cancelling.id}`}
-          confirmLabel="Cancel order"
+          title={t('Cancel order #{id}', { id: cancelling.id })}
+          confirmLabel={t('Cancel order')}
           danger
           loading={busy}
           error={cancelError}
@@ -176,10 +199,11 @@ export default function MyOrders() {
           onClose={() => setCancelling(null)}
         >
           {cancelling.status === 'pending'
-            ? 'Your order has not been approved yet, so nothing is reserved. '
-            : 'Cancelling releases the items reserved for you. '}
-          Your deposit of {formatMoney(cancelling.deposit_amount)} is refunded. This cannot be undone; you would need to place a new
-          order.
+            ? t('Your order has not been approved yet, so nothing is reserved.')
+            : t('Cancelling releases the items reserved for you.')}{' '}
+          {t('Your deposit of {amount} is refunded. This cannot be undone; you would need to place a new order.', {
+            amount: formatMoney(cancelling.deposit_amount),
+          })}
         </ConfirmDialog>
       )}
     </>

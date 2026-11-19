@@ -1,10 +1,11 @@
 // All the routes of the app, and who may open each one (PLAN.md, "Pages").
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchMe, clearUser, homeFor, STAFF_ROLES, MANAGER_ROLES } from './store/authSlice';
 import { RequireAuth, RequireRole, GuestOnly } from './components/guards';
 import { Toasts } from './components/Toasts';
+import { LANGUAGES, saveLanguage, setCurrentLanguage } from './i18n';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Catalog from './pages/Catalog';
@@ -38,6 +39,17 @@ function HomeRedirect() {
 
 export default function App() {
   const dispatch = useDispatch();
+  const language = useSelector((state) => state.language.current);
+
+  // Must run before the pages render below, so every t() uses this language.
+  setCurrentLanguage(language);
+
+  // Tell the browser the language and the writing direction (Arabic: right to left).
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = LANGUAGES[language].dir;
+    saveLanguage(language);
+  }, [language]);
 
   useEffect(() => {
     // On start: ask the server who is logged in (the cookie is not readable from here).
@@ -52,8 +64,9 @@ export default function App() {
   // Shorthand: a page that only some roles may open.
   const only = (roles, page) => <RequireRole roles={roles}>{page}</RequireRole>;
 
+  // key={language}: switching language rebuilds the pages, so all their texts change at once.
   return (
-    <>
+    <Fragment key={language}>
       <Routes>
         <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
@@ -94,6 +107,6 @@ export default function App() {
         </Route>
       </Routes>
       <Toasts />
-    </>
+    </Fragment>
   );
 }

@@ -6,6 +6,8 @@ import { showToast } from '../store/toastSlice';
 import { Alert, Button, PageHeader } from '../components/ui';
 import { TextField, useForm } from '../components/Field';
 import { ROLE_LABELS } from '../format';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { t } from '../i18n';
 
 export default function Profile() {
   const dispatch = useDispatch();
@@ -22,37 +24,37 @@ export default function Profile() {
   const saveDetails = details.submit(async (values) => {
     const { user: updated } = await api.put('/auth/profile', values);
     dispatch(setUser(updated)); // the name in the sidebar / top bar updates at once
-    dispatch(showToast('Profile saved'));
+    dispatch(showToast(t('Profile saved')));
   });
 
   const savePassword = password.submit(async (values) => {
     await api.put('/auth/password', values);
     password.setValues({ current_password: '', new_password: '' });
-    dispatch(showToast('Password changed'));
+    dispatch(showToast(t('Password changed')));
   });
 
   return (
     <>
-      <PageHeader title="Profile" />
+      <PageHeader title={t('Profile')} />
 
       <div className="stack" style={{ maxWidth: 560 }}>
         <section className="card card-lg">
-          <h2 style={{ marginBottom: 16 }}>Your details</h2>
+          <h2 style={{ marginBottom: 16 }}>{t('Your details')}</h2>
           <form className="form" onSubmit={saveDetails} noValidate>
             {details.error && <Alert type="error">{details.error}</Alert>}
-            <TextField label="Email" value={user.email} disabled readOnly help={`Role: ${ROLE_LABELS[user.role]}. The email cannot be changed.`} />
-            <TextField label="Full name" required autoComplete="name" error={details.errors.name} {...details.field('name')} />
+            <TextField label={t('Email')} value={user.email} disabled readOnly help={t('Role: {role}. The email cannot be changed.', { role: ROLE_LABELS[user.role] })} />
+            <TextField label={t('Full name')} required autoComplete="name" error={details.errors.name} {...details.field('name')} />
             <TextField
-              label="Phone"
+              label={t('Phone')}
               type="tel"
               autoComplete="tel"
               required={isCustomer}
-              help="One account per phone number."
+              help={t('One account per phone number.')}
               error={details.errors.phone}
               {...details.field('phone')}
             />
             <TextField
-              label="Date of birth"
+              label={t('Date of birth')}
               type="date"
               autoComplete="bday"
               required={isCustomer}
@@ -60,7 +62,7 @@ export default function Profile() {
               {...details.field('date_of_birth')}
             />
             <TextField
-              label="Address"
+              label={t('Address')}
               autoComplete="street-address"
               required={isCustomer}
               error={details.errors.address}
@@ -68,18 +70,26 @@ export default function Profile() {
             />
             <div className="form-actions">
               <Button type="submit" variant="primary" loading={details.submitting}>
-                Save details
+                {t('Save details')}
               </Button>
             </div>
           </form>
         </section>
 
+        <section className="card card-lg stack">
+          <h2>{t('Language')}</h2>
+          <p className="text-secondary">{t('The interface language is saved with your account.')}</p>
+          <div>
+            <LanguageSwitcher />
+          </div>
+        </section>
+
         <section className="card card-lg">
-          <h2 style={{ marginBottom: 16 }}>Change password</h2>
+          <h2 style={{ marginBottom: 16 }}>{t('Change password')}</h2>
           <form className="form" onSubmit={savePassword} noValidate>
             {password.error && <Alert type="error">{password.error}</Alert>}
             <TextField
-              label="Current password"
+              label={t('Current password')}
               type="password"
               required
               autoComplete="current-password"
@@ -87,17 +97,17 @@ export default function Profile() {
               {...password.field('current_password')}
             />
             <TextField
-              label="New password"
+              label={t('New password')}
               type="password"
               required
               autoComplete="new-password"
-              help="At least 8 characters."
+              help={t('At least 8 characters.')}
               error={password.errors.new_password}
               {...password.field('new_password')}
             />
             <div className="form-actions">
               <Button type="submit" loading={password.submitting}>
-                Change password
+                {t('Change password')}
               </Button>
             </div>
           </form>

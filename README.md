@@ -116,6 +116,14 @@ mysql -u pharmacy_app -p pharmacy < database/schema.sql
 mysql -u pharmacy_app -p pharmacy < database/seed.sql
 ```
 
+## Check the translations
+
+```bash
+npm run check:i18n --prefix client
+```
+
+Lists every interface sentence (and every server message shown to users) missing from the French or Arabic dictionary in `client/src/i18n/`.
+
 ## Run the tests
 
 ```bash
@@ -174,7 +182,8 @@ Run `npm run db:reset --prefix server` first so the data matches.
 10. **Repeat orders** — the seed has a repeat order due today (Amlor + Glucophage every 4 weeks). When the API starts, its log prints "Repeat orders due today, created: order #12"; the pharmacist sees it under *Pending* marked "Repeat order", and the customer sees it in *My orders*. As the customer, open *Repeat orders*: the next date is in 4 weeks. Resume the paused one, edit it, or create a new one (you can copy the items of the cart).
 11. **Delivery** — as the customer, put an over-the-counter medicine in the cart and choose *Delivery*: the 4.000 TND fee appears in the total and the address is prefilled from the profile. Add an *Rx* medicine: delivery becomes unavailable. As staff, order #11 is in the *Out for delivery* tab with its address and fee; *Mark as delivered* shows the cash to take (goods + fee − deposit) and deducts stock FEFO.
 12. **Pharmacy info** — any role: open *Our pharmacy* (top bar or footer for customers, *Pharmacy info* in the staff sidebar): contact details, the OpenStreetMap map, the "Open in Google Maps" link, and the opening hours with Saturday marked on duty. As the admin, click *Edit pharmacy info*, change the Sunday hours or the note, save, and reload the page as a customer.
-13. **Admin** — log in as the admin, open *Users*, create a staff account, change a role. Open *Reports*.
+13. **Languages** — the demo customer's account is saved in French and the cashier's in Arabic: log in as each and the interface opens in that language (Arabic right to left). Switch with the language menu in the top bar or sidebar; log out and in again and the choice is kept. On the login page a visitor can switch too.
+14. **Admin** — log in as the admin, open *Users*, create a staff account, change a role. Open *Reports*.
 
 ## Troubleshooting
 

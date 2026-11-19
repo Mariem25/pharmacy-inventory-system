@@ -16,6 +16,8 @@ Every error has the same shape:
 { "error": { "code": "INSUFFICIENT_STOCK", "message": "Not enough stock: 2 available, 5 requested.", "details": { } } }
 ```
 
+Messages are in English. For validation errors, `details_i18n` gives each field's sentence as a template with its values, for example `{ "password": { "template": "Must be at least {min} characters.", "vars": { "min": 8 } } }`, so the browser can show it in French or Arabic.
+
 | HTTP | `code` | Meaning |
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Input is wrong. `details` maps each field to what to fix. |
@@ -40,11 +42,12 @@ Every error has the same shape:
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/register` | public | Create a customer account and log in. Body: `name, email, password, phone, date_of_birth, address` (phone unique, 18 or older). The role is always `customer`. |
+| POST | `/api/auth/register` | public | Create a customer account and log in. Body: `name, email, password, phone, date_of_birth, address` (phone unique, 18 or older), `language?` (`en`, `fr`, `ar`). The role is always `customer`. |
 | POST | `/api/auth/login` | public | Log in. Body: `email, password`. Sets the cookie. |
 | POST | `/api/auth/logout` | public | Clear the cookie. |
 | GET | `/api/auth/me` | All | The logged-in user. Called when the React app starts. |
 | PUT | `/api/auth/profile` | All | Edit own `name`, `phone`, `date_of_birth`, `address` (the last three required for customers, optional for staff). |
+| PUT | `/api/auth/language` | All | Save the interface language. Body: `language` (`en`, `fr` or `ar`). Returned as `user.language` by login and `/me`. |
 | PUT | `/api/auth/password` | All | Change own password. Body: `current_password, new_password`. |
 
 ## Catalog and products

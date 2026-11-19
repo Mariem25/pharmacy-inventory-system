@@ -10,6 +10,7 @@ import { showToast } from '../store/toastSlice';
 import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { ErrorState, SkeletonBlocks } from '../components/States';
 import { formatMoney, stockBadge } from '../format';
+import { t } from '../i18n';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -18,12 +19,12 @@ export default function ProductDetail() {
   const staff = isStaff(user);
   const { data, loading, error, reload } = useApi(() => api.get(`/products/${id}`), [id]);
   const waitingList = useWaitingList();
-  const breadcrumb = [{ label: 'Catalog', to: '/products' }, { label: data ? data.product.name : 'Product' }];
+  const breadcrumb = [{ label: t('Catalog'), to: '/products' }, { label: data ? data.product.name : t('Product') }];
 
   if (loading) {
     return (
       <>
-        <PageHeader title="Product" breadcrumb={breadcrumb} />
+        <PageHeader title={t('Product')} breadcrumb={breadcrumb} />
         <SkeletonBlocks count={4} />
       </>
     );
@@ -31,18 +32,18 @@ export default function ProductDetail() {
   if (error) {
     return (
       <>
-        <PageHeader title="Product" breadcrumb={breadcrumb} />
+        <PageHeader title={t('Product')} breadcrumb={breadcrumb} />
         <ErrorState error={error} onRetry={reload} />
       </>
     );
   }
 
   const product = data.product;
-  const badge = staff ? stockBadge(product) : product.in_stock ? { label: 'In stock', color: 'green' } : { label: 'Out of stock', color: 'red' };
+  const badge = staff ? stockBadge(product) : product.in_stock ? { label: t('In stock'), color: 'green' } : { label: t('Out of stock'), color: 'red' };
 
   function handleAdd() {
     dispatch(addToCart(product));
-    dispatch(showToast(`Added to cart: ${product.name} ${product.dosage}`));
+    dispatch(showToast(t('Added to cart: {product}', { product: `${product.name} ${product.dosage}` })));
   }
 
   return (
@@ -54,15 +55,15 @@ export default function ProductDetail() {
           staff ? (
             MANAGER_ROLES.includes(user.role) && (
               <div className="row">
-                <Button to={`/inventory/${product.id}/edit`}>Edit product</Button>
+                <Button to={`/inventory/${product.id}/edit`}>{t('Edit product')}</Button>
                 <Button variant="primary" to={`/inventory/${product.id}/receive`}>
-                  Receive batch
+                  {t('Receive batch')}
                 </Button>
               </div>
             )
           ) : product.in_stock ? (
             <Button variant="primary" onClick={handleAdd}>
-              Add to cart
+              {t('Add to cart')}
             </Button>
           ) : (
             <Button
@@ -71,7 +72,7 @@ export default function ProductDetail() {
               loading={waitingList.joiningId === product.id}
               onClick={() => waitingList.join(product)}
             >
-              Notify me when available
+              {t('Notify me when available')}
             </Button>
           )
         }
@@ -81,30 +82,30 @@ export default function ProductDetail() {
         <div className="row row-wrap">
           <Badge color={badge.color}>{badge.label}</Badge>
           {product.requires_prescription && <RxBadge />}
-          {staff && !product.is_active && <Badge color="gray">Inactive</Badge>}
+          {staff && !product.is_active && <Badge color="gray">{t('Inactive')}</Badge>}
         </div>
 
         <p className="stat-number">{formatMoney(product.price)}</p>
         {product.description && <p>{product.description}</p>}
 
         <dl className="detail-list">
-          <dt>Active ingredient</dt>
+          <dt>{t('Active ingredient')}</dt>
           <dd>{product.active_ingredient}</dd>
-          <dt>Dosage</dt>
+          <dt>{t('Dosage')}</dt>
           <dd>{product.dosage}</dd>
-          <dt>Form</dt>
+          <dt>{t('Form')}</dt>
           <dd>{product.form}</dd>
-          <dt>Category</dt>
+          <dt>{t('Category')}</dt>
           <dd>{product.category_name}</dd>
           {staff && (
             <>
-              <dt>On hand</dt>
+              <dt>{t('On hand')}</dt>
               <dd>{product.on_hand}</dd>
-              <dt>Reserved</dt>
+              <dt>{t('Reserved')}</dt>
               <dd>{product.reserved}</dd>
-              <dt>Available</dt>
+              <dt>{t('Available')}</dt>
               <dd>{product.available}</dd>
-              <dt>Low-stock threshold</dt>
+              <dt>{t('Low-stock threshold')}</dt>
               <dd>{product.low_stock_threshold}</dd>
             </>
           )}
@@ -112,18 +113,17 @@ export default function ProductDetail() {
 
         {product.requires_prescription && !staff && (
           <Alert type="info">
-            Prescription required. You can order it online; a pharmacist approves the order, and you bring your prescription when
-            you collect.
+            {t('Prescription required. You can order it online; a pharmacist approves the order, and you bring your prescription when you collect.')}
           </Alert>
         )}
         {!staff && !product.in_stock && (
           <Alert type="info">
             {waitingList.isWaiting(product.id)
-              ? 'You are on the waiting list. The pharmacy will call you when this medicine is back in stock.'
-              : 'Out of stock. Click "Notify me when available" and the pharmacy will call you when it is back.'}
+              ? t('You are on the waiting list. The pharmacy will call you when this medicine is back in stock.')
+              : t('Out of stock. Click "Notify me when available" and the pharmacy will call you when it is back.')}
           </Alert>
         )}
-        {!staff && <p className="caption">Reserve online, then pay and collect in the pharmacy.</p>}
+        {!staff && <p className="caption">{t('Reserve online, then pay and collect in the pharmacy.')}</p>}
       </div>
     </>
   );

@@ -2,6 +2,7 @@
 // PageHeader, SearchInput, Pagination. Their look is in styles/components.css.
 import { Link } from 'react-router-dom';
 import { Search, CircleAlert, Info, CircleCheck, TriangleAlert } from 'lucide-react';
+import { t } from '../i18n';
 
 // <Button variant="primary" loading={saving}>Receive batch</Button>
 // While `loading` is true the button shows a spinner and cannot be
@@ -38,7 +39,7 @@ export function Badge({ color = 'gray', children }) {
 
 // The "Rx" badge on prescription-only products.
 export const RxBadge = () => (
-  <span className="badge badge-blue" title="Prescription required">
+  <span className="badge badge-blue" title={t('Prescription required')}>
     Rx
   </span>
 );
@@ -63,7 +64,7 @@ export function PageHeader({ title, breadcrumb, action, children }) {
     <header className="page-header">
       <div>
         {breadcrumb && (
-          <nav className="breadcrumb" aria-label="Breadcrumb">
+          <nav className="breadcrumb" aria-label={t('Breadcrumb')}>
             {breadcrumb.map((crumb, index) => (
               <span key={crumb.label} className="row">
                 {index > 0 && <span aria-hidden="true">/</span>}
@@ -80,7 +81,7 @@ export function PageHeader({ title, breadcrumb, action, children }) {
   );
 }
 
-export function SearchInput({ value, onChange, placeholder = 'Search', label = 'Search', className = '' }) {
+export function SearchInput({ value, onChange, placeholder = t('Search'), label = t('Search'), className = '' }) {
   return (
     <div className={`input-with-icon ${className}`}>
       <Search size={16} aria-hidden="true" />
@@ -103,15 +104,13 @@ export function Pagination({ page, pageSize, total, onPage }) {
   const last = Math.min(total, page * pageSize);
   return (
     <div className="table-footer">
-      <span>
-        Showing {first}–{last} of {total}
-      </span>
+      <span>{t('Showing {first}–{last} of {total}', { first, last, total })}</span>
       <div className="row">
         <Button small disabled={page <= 1} onClick={() => onPage(page - 1)}>
-          Previous
+          {t('Previous')}
         </Button>
         <Button small disabled={last >= total} onClick={() => onPage(page + 1)}>
-          Next
+          {t('Next')}
         </Button>
       </div>
     </div>

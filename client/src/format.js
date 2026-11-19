@@ -1,7 +1,9 @@
 // One way to show money, dates and statuses everywhere in the app.
+// Every label goes through t(), so it appears in the user's language.
+import { t } from './i18n';
 
 // 27.5 -> "27.500 TND" (the dinar has three decimals)
-export const formatMoney = (amount) => `${Number(amount).toFixed(3)} TND`;
+export const formatMoney = (amount) => t('{amount} TND', { amount: Number(amount).toFixed(3) });
 
 // "2027-02-10 14:30:00" -> "2027-02-10" (DESIGN.md: one date format everywhere)
 export const formatDate = (value) => (value ? String(value).slice(0, 10) : '—');
@@ -9,53 +11,80 @@ export const formatDate = (value) => (value ? String(value).slice(0, 10) : '—'
 // "2027-02-10 14:30:00" -> "2027-02-10 14:30"
 export const formatDateTime = (value) => (value ? String(value).slice(0, 16) : '—');
 
-export const pluralize = (count, word, plural = `${word}s`) => `${count} ${count === 1 ? word : plural}`;
+// pluralize(3, 'box', 'boxes') -> "3 boxes" (translated: the dictionaries
+// hold the sentences "{count} box" and "{count} boxes").
+export const pluralize = (count, word, plural = `${word}s`) =>
+  t(count === 1 ? `{count} ${word}` : `{count} ${plural}`, { count });
+
+// Builds { key: { label, color } } where `label` is a getter: it is
+// translated each time it is read, so it always follows the current language.
+function labelled(entries) {
+  const result = {};
+  for (const [key, [label, color]] of Object.entries(entries)) {
+    result[key] = {
+      color,
+      get label() {
+        return t(label);
+      },
+    };
+  }
+  return result;
+}
 
 // Order status -> badge text and color (DESIGN.md, status badges table).
-export const ORDER_STATUS = {
-  pending: { label: 'Pending', color: 'yellow' },
-  approved: { label: 'Approved', color: 'blue' },
-  ready: { label: 'Ready for pickup', color: 'blue' },
-  completed: { label: 'Completed', color: 'green' },
-  rejected: { label: 'Rejected', color: 'red' },
-  cancelled: { label: 'Cancelled', color: 'gray' },
-  not_collected: { label: 'Not collected', color: 'red' },
-  out_for_delivery: { label: 'Out for delivery', color: 'blue' },
-  delivered: { label: 'Delivered', color: 'green' },
-};
+export const ORDER_STATUS = labelled({
+  pending: ['Pending', 'yellow'],
+  approved: ['Approved', 'blue'],
+  ready: ['Ready for pickup', 'blue'],
+  completed: ['Completed', 'green'],
+  rejected: ['Rejected', 'red'],
+  cancelled: ['Cancelled', 'gray'],
+  not_collected: ['Not collected', 'red'],
+  out_for_delivery: ['Out for delivery', 'blue'],
+  delivered: ['Delivered', 'green'],
+});
 
 // Deposit status -> badge text and color.
-export const DEPOSIT_STATUS = {
-  paid: { label: 'Deposit paid', color: 'blue' },
-  deducted: { label: 'Deposit deducted at pickup', color: 'green' },
-  refunded: { label: 'Deposit refunded', color: 'gray' },
-  forfeited: { label: 'Deposit forfeited', color: 'red' },
-};
+export const DEPOSIT_STATUS = labelled({
+  paid: ['Deposit paid', 'blue'],
+  deducted: ['Deposit deducted at pickup', 'green'],
+  refunded: ['Deposit refunded', 'gray'],
+  forfeited: ['Deposit forfeited', 'red'],
+});
 
-export const PURCHASE_ORDER_STATUS = {
-  draft: { label: 'Draft', color: 'gray' },
-  sent: { label: 'Sent', color: 'blue' },
-  received: { label: 'Received', color: 'green' },
-};
+export const PURCHASE_ORDER_STATUS = labelled({
+  draft: ['Draft', 'gray'],
+  sent: ['Sent', 'blue'],
+  received: ['Received', 'green'],
+});
 
+// ROLE_LABELS.cashier -> "Cashier" (or "Caissier", "أمين الصندوق").
 export const ROLE_LABELS = {
-  customer: 'Customer',
-  cashier: 'Cashier',
-  pharmacist: 'Pharmacist',
-  admin: 'Admin',
+  get customer() {
+    return t('Customer');
+  },
+  get cashier() {
+    return t('Cashier');
+  },
+  get pharmacist() {
+    return t('Pharmacist');
+  },
+  get admin() {
+    return t('Admin');
+  },
 };
 
 // Badge for a batch, from the number of days until it expires.
 export function expiryBadge(daysLeft) {
-  if (daysLeft < 0) return { label: 'Expired', color: 'red' };
-  if (daysLeft === 0) return { label: 'Expires today', color: 'orange' };
-  if (daysLeft <= 30) return { label: `Expiring in ${pluralize(daysLeft, 'day')}`, color: 'orange' };
+  if (daysLeft < 0) return { label: t('Expired'), color: 'red' };
+  if (daysLeft === 0) return { label: t('Expires today'), color: 'orange' };
+  if (daysLeft <= 30) return { label: t('Expiring in {days}', { days: pluralize(daysLeft, 'day') }), color: 'orange' };
   return null;
 }
 
 // Badge for a product's stock level (staff view).
 export function stockBadge(product) {
-  if (product.available <= 0) return { label: 'Out of stock', color: 'red' };
-  if (product.available < product.low_stock_threshold) return { label: 'Low stock', color: 'orange' };
-  return { label: 'In stock', color: 'green' };
+  if (product.available <= 0) return { label: t('Out of stock'), color: 'red' };
+  if (product.available < product.low_stock_threshold) return { label: t('Low stock'), color: 'orange' };
+  return { label: t('In stock'), color: 'green' };
 }

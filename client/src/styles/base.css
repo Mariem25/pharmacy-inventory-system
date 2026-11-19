@@ -93,7 +93,7 @@ textarea {
 
 .num {
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: end;
   white-space: nowrap;
 }
 
@@ -120,12 +120,13 @@ textarea {
 
 .sidebar {
   position: fixed;
-  inset: 0 auto 0 0;
+  inset-block: 0;
+  inset-inline-start: 0;
   width: 240px;
   display: flex;
   flex-direction: column;
   background: var(--surface);
-  border-right: 1px solid var(--hairline);
+  border-inline-end: 1px solid var(--hairline);
   padding: var(--space-md) var(--space-sm);
   overflow-y: auto;
 }
@@ -211,7 +212,7 @@ textarea {
 .staff-main {
   flex: 1;
   min-width: 0;
-  margin-left: 240px;
+  margin-inline-start: 240px;
 }
 
 .staff-content {
@@ -236,7 +237,7 @@ textarea {
     padding: 0;
   }
   .staff-main {
-    margin-left: 60px;
+    margin-inline-start: 60px;
   }
 }
 
@@ -279,9 +280,11 @@ textarea {
 
 .topbar-links {
   display: flex;
+  flex-wrap: wrap; /* on a phone the links and the language switcher go on two lines instead of overflowing */
+  justify-content: flex-end;
   align-items: center;
   gap: var(--space-xxs);
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .topbar-link {

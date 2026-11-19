@@ -19,17 +19,18 @@ import { showToast } from '../store/toastSlice';
 import { Badge, Button, PageHeader, Pagination, RxBadge, SearchInput } from '../components/ui';
 import { EmptyState, ErrorState } from '../components/States';
 import { formatMoney, pluralize, stockBadge } from '../format';
+import { t } from '../i18n';
 
 const PAGE_SIZE = 12;
 
 // waitingList (customers only): lets an out-of-stock card offer "Notify me".
 export function ProductCard({ product, staff, waitingList }) {
   const dispatch = useDispatch();
-  const badge = staff ? stockBadge(product) : product.in_stock ? { label: 'In stock', color: 'green' } : { label: 'Out of stock', color: 'red' };
+  const badge = staff ? stockBadge(product) : product.in_stock ? { label: t('In stock'), color: 'green' } : { label: t('Out of stock'), color: 'red' };
 
   function handleAdd() {
     dispatch(addToCart(product));
-    dispatch(showToast(`Added to cart: ${product.name} ${product.dosage}`));
+    dispatch(showToast(t('Added to cart: {product}', { product: `${product.name} ${product.dosage}` })));
   }
 
   return (
@@ -37,7 +38,7 @@ export function ProductCard({ product, staff, waitingList }) {
       <div className="row row-wrap">
         <Badge color={badge.color}>{badge.label}</Badge>
         {product.requires_prescription && <RxBadge />}
-        {staff && !product.is_active && <Badge color="gray">Inactive</Badge>}
+        {staff && !product.is_active && <Badge color="gray">{t('Inactive')}</Badge>}
       </div>
       <h3>
         <Link to={`/products/${product.id}`}>
@@ -48,22 +49,26 @@ export function ProductCard({ product, staff, waitingList }) {
       <p className="caption">{product.category_name}</p>
       {staff && (
         <p className="caption">
-          {product.available} available · {product.reserved} reserved · {product.on_hand} on hand
+          {t('{available} available · {reserved} reserved · {onHand} on hand', {
+            available: product.available,
+            reserved: product.reserved,
+            onHand: product.on_hand,
+          })}
         </p>
       )}
       <div className="card-foot">
         <span className="price">{formatMoney(product.price)}</span>
         {!staff && product.in_stock && (
           <Button small onClick={handleAdd}>
-            Add to cart
+            {t('Add to cart')}
           </Button>
         )}
         {!staff && !product.in_stock && waitingList && (
           waitingList.isWaiting(product.id) ? (
-            <span className="caption">We will call you</span>
+            <span className="caption">{t('We will call you')}</span>
           ) : (
             <Button small loading={waitingList.joiningId === product.id} onClick={() => waitingList.join(product)}>
-              Notify me
+              {t('Notify me')}
             </Button>
           )
         )}
@@ -120,16 +125,16 @@ export default function Catalog() {
   };
 
   const filters = (
-    <aside className={`filters ${drawerOpen ? 'open' : ''}`} aria-label="Categories">
+    <aside className={`filters ${drawerOpen ? 'open' : ''}`} aria-label={t('Categories')}>
       <Button small className="drawer-close" icon={X} onClick={() => setDrawerOpen(false)}>
-        Close
+        {t('Close')}
       </Button>
       <p className="label-upper" style={{ marginBottom: 8 }}>
-        Categories
+        {t('Categories')}
       </p>
       <div className="filter-list">
         <button className={`filter-item ${categoryId === '' ? 'active' : ''}`} onClick={() => chooseCategory('all')}>
-          All categories
+          {t('All categories')}
         </button>
         {categoryList.map((category) => (
           <button
@@ -149,7 +154,7 @@ export default function Catalog() {
     content = <ErrorState error={error} onRetry={reload} />;
   } else if (loading) {
     content = (
-      <div className="catalog-grid" aria-busy="true" aria-label="Loading">
+      <div className="catalog-grid" aria-busy="true" aria-label={t('Loading')}>
         {Array.from({ length: 6 }, (_, index) => (
           <div key={index} className="skeleton-block" style={{ height: 168 }} />
         ))}
@@ -158,8 +163,8 @@ export default function Catalog() {
   } else if (products.length === 0) {
     content = (
       <EmptyState
-        message={search || categoryId ? 'No medicine matches this search.' : 'The catalog is empty. Products added in the inventory appear here.'}
-        action={(search || categoryId) && <Button onClick={() => setSearchParams({ category: 'all' })}>Show all medicines</Button>}
+        message={search || categoryId ? t('No medicine matches this search.') : t('The catalog is empty. Products added in the inventory appear here.')}
+        action={(search || categoryId) && <Button onClick={() => setSearchParams({ category: 'all' })}>{t('Show all medicines')}</Button>}
       />
     );
   } else {
@@ -179,19 +184,19 @@ export default function Catalog() {
       tiles = <ErrorState error={categories.error} onRetry={categories.reload} />;
     } else if (categories.loading) {
       tiles = (
-        <div className="category-grid" aria-busy="true" aria-label="Loading">
+        <div className="category-grid" aria-busy="true" aria-label={t('Loading')}>
           {Array.from({ length: 9 }, (_, index) => (
             <div key={index} className="skeleton-block" style={{ height: 88 }} />
           ))}
         </div>
       );
     } else if (categoryList.length === 0) {
-      tiles = <EmptyState message="There are no categories yet. Products added in the inventory appear here." />;
+      tiles = <EmptyState message={t('There are no categories yet. Products added in the inventory appear here.')} />;
     } else {
       tiles = (
         <div className="category-grid">
           <Link to="/products?category=all" className="card category-tile">
-            <h3>All categories</h3>
+            <h3>{t('All categories')}</h3>
             <span className="caption">{pluralize(categories.data.total_products, 'product')}</span>
           </Link>
           {categoryList.map((category) => (
@@ -205,12 +210,12 @@ export default function Catalog() {
     }
     return (
       <>
-        <PageHeader title="Catalog">
-          <p className="text-secondary">Choose a category{staff ? ' or search below' : ', or search from the top bar'}.</p>
+        <PageHeader title={t('Catalog')}>
+          <p className="text-secondary">{staff ? t('Choose a category or search below.') : t('Choose a category, or search from the top bar.')}</p>
         </PageHeader>
         {staff && (
           <div className="toolbar">
-            <SearchInput className="toolbar-search" value={searchText} onChange={setSearchText} placeholder="Search by name or ingredient" label="Search products" />
+            <SearchInput className="toolbar-search" value={searchText} onChange={setSearchText} placeholder={t('Search by name or ingredient')} label={t('Search products')} />
           </div>
         )}
         {tiles}
@@ -220,20 +225,20 @@ export default function Catalog() {
 
   // ----------------------------- Product list -----------------------------
   const currentCategory = categoryList.find((category) => String(category.id) === categoryId);
-  const listTitle = search ? 'Search results' : currentCategory ? currentCategory.name : 'All categories';
+  const listTitle = search ? t('Search results') : currentCategory ? currentCategory.name : t('All categories');
 
   return (
     <>
-      <PageHeader title={listTitle} breadcrumb={[{ label: 'Catalog', to: '/products' }, { label: listTitle }]}>
-        {search && <p className="text-secondary">Results for "{search}"</p>}
+      <PageHeader title={listTitle} breadcrumb={[{ label: t('Catalog'), to: '/products' }, { label: listTitle }]}>
+        {search && <p className="text-secondary">{t('Results for "{search}"', { search })}</p>}
       </PageHeader>
 
       <div className="toolbar">
         {staff && (
-          <SearchInput className="toolbar-search" value={searchText} onChange={setSearchText} placeholder="Search by name or ingredient" label="Search products" />
+          <SearchInput className="toolbar-search" value={searchText} onChange={setSearchText} placeholder={t('Search by name or ingredient')} label={t('Search products')} />
         )}
         <Button className="filter-toggle" icon={SlidersHorizontal} onClick={() => setDrawerOpen(true)}>
-          Categories
+          {t('Categories')}
         </Button>
         {data && <span className="toolbar-count">{pluralize(data.total, 'product')}</span>}
       </div>

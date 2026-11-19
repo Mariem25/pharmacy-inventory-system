@@ -51,7 +51,7 @@ app.use((err, req, res, next) => {
   // Errors we threw on purpose.
   if (err instanceof AppError) {
     return res.status(err.status).json({
-      error: { code: err.code, message: err.message, details: err.details },
+      error: { code: err.code, message: err.message, details: err.details, details_i18n: err.detailsI18n },
     });
   }
   // The request body was not valid JSON.

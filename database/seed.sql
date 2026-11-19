@@ -33,11 +33,11 @@ UPDATE opening_hours SET is_open = 0, opens_at = NULL,    closes_at = NULL,    i
 -- ---------------------------------------------------------------------
 -- Users: one per role
 -- ---------------------------------------------------------------------
-INSERT INTO users (id, name, email, password_hash, role, phone, date_of_birth, address, created_at) VALUES
-  (1, 'Nadia Ben Salah', 'admin@jasmin.example',      '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'admin',      '+21671000001', '1980-03-14', '5 Rue du Jasmin, Tunis', NOW() - INTERVAL 90 DAY),
-  (2, 'Karim Trabelsi',  'pharmacist@jasmin.example', '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'pharmacist', '+21671000002', '1985-07-02', '18 Avenue de Carthage, Tunis', NOW() - INTERVAL 90 DAY),
-  (3, 'Sami Gharbi',     'cashier@jasmin.example',    '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'cashier',    '+21671000003', '1996-11-21', '3 Rue Ibn Khaldoun, Ariana', NOW() - INTERVAL 60 DAY),
-  (4, 'Leila Mansour',   'customer@jasmin.example',   '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'customer',   '+21620000004', '1992-05-09', '27 Rue de Marseille, Tunis', NOW() - INTERVAL 30 DAY);
+INSERT INTO users (id, name, email, password_hash, role, phone, date_of_birth, address, language, created_at) VALUES
+  (1, 'Nadia Ben Salah', 'admin@jasmin.example',      '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'admin',      '+21671000001', '1980-03-14', '5 Rue du Jasmin, Tunis', 'en', NOW() - INTERVAL 90 DAY),
+  (2, 'Karim Trabelsi',  'pharmacist@jasmin.example', '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'pharmacist', '+21671000002', '1985-07-02', '18 Avenue de Carthage, Tunis', 'en', NOW() - INTERVAL 90 DAY),
+  (3, 'Sami Gharbi',     'cashier@jasmin.example',    '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'cashier',    '+21671000003', '1996-11-21', '3 Rue Ibn Khaldoun, Ariana', 'ar', NOW() - INTERVAL 60 DAY),
+  (4, 'Leila Mansour',   'customer@jasmin.example',   '$2b$10$sgIOyYtGc.jtVAy6XAeSmOTcNMwp5tBDiY8G9eeMWzS7Dj3amKn42', 'customer',   '+21620000004', '1992-05-09', '27 Rue de Marseille, Tunis', 'fr', NOW() - INTERVAL 30 DAY);
 
 -- ---------------------------------------------------------------------
 -- Categories

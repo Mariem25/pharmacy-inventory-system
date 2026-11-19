@@ -8,6 +8,9 @@ import { ALL_ROLES, allow, setLoginCookie, clearLoginCookie } from '../middlewar
 
 export const authRouter = Router();
 
+// The interface languages (client/src/i18n has the matching dictionaries).
+export const LANGUAGES = ['en', 'fr', 'ar'];
+
 const BCRYPT_ROUNDS = 10;
 export const hashPassword = (password) => bcrypt.hash(password, BCRYPT_ROUNDS);
 
@@ -20,6 +23,7 @@ const publicUser = (row) => ({
   phone: row.phone,
   date_of_birth: row.date_of_birth,
   address: row.address,
+  language: row.language,
 });
 
 // One account per phone number. Throws a field error if another user has it.
@@ -45,6 +49,8 @@ authRouter.post('/register', async (req, res) => {
     phone: v.phone(),
     date_of_birth: v.birthDate({ minAge: 18 }),
     address: v.string({ max: 255 }),
+    // The language chosen on the register page before having an account.
+    language: v.oneOf(LANGUAGES, { optional: true }),
   });
 
   const [existing] = await pool.query('SELECT id FROM users WHERE email = ?', [data.email]);
@@ -57,9 +63,9 @@ authRouter.post('/register', async (req, res) => {
   await assertPhoneIsFree(data.phone);
 
   const [result] = await pool.query(
-    `INSERT INTO users (name, email, password_hash, role, phone, date_of_birth, address)
-     VALUES (?, ?, ?, 'customer', ?, ?, ?)`,
-    [data.name, data.email, await hashPassword(data.password), data.phone, data.date_of_birth, data.address]
+    `INSERT INTO users (name, email, password_hash, role, phone, date_of_birth, address, language)
+     VALUES (?, ?, ?, 'customer', ?, ?, ?, ?)`,
+    [data.name, data.email, await hashPassword(data.password), data.phone, data.date_of_birth, data.address, data.language || 'en']
   );
   const user = {
     id: result.insertId,
@@ -69,6 +75,7 @@ authRouter.post('/register', async (req, res) => {
     phone: data.phone,
     date_of_birth: data.date_of_birth,
     address: data.address,
+    language: data.language || 'en',
   };
   setLoginCookie(res, user);
   res.status(201).json({ user });
@@ -156,4 +163,12 @@ authRouter.put('/password', allow(...ALL_ROLES), async (req, res) => {
     req.user.id,
   ]);
   res.json({ ok: true });
+});
+
+// PUT /api/auth/language — remember the interface language for this user.
+// Body: { language: 'en' | 'fr' | 'ar' }
+authRouter.put('/language', allow(...ALL_ROLES), async (req, res) => {
+  const data = validate(req.body, { language: v.oneOf(LANGUAGES) });
+  await pool.query('UPDATE users SET language = ? WHERE id = ?', [data.language, req.user.id]);
+  res.json({ language: data.language });
 });

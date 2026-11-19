@@ -1,3 +1,5 @@
+import { t, translateServerError } from '../i18n';
+
 // The one place that talks to the server. Pages call api.get('/products')
 // and get the JSON back, or an ApiError they can show to the user.
 
@@ -31,7 +33,7 @@ async function request(method, path, { params, body } = {}) {
   try {
     response = await fetch(url, options);
   } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Cannot reach the server. Check that it is running and try again.');
+    throw new ApiError(0, 'NETWORK_ERROR', t('Cannot reach the server. Check that it is running and try again.'));
   }
 
   let data = null;
@@ -47,12 +49,11 @@ async function request(method, path, { params, body } = {}) {
     if (response.status === 401 && error?.code === 'NOT_LOGGED_IN' && path !== '/auth/me') {
       window.dispatchEvent(new Event('session-expired'));
     }
-    throw new ApiError(
-      response.status,
-      error?.code || 'SERVER_ERROR',
-      error?.message || 'The server did not answer correctly. Check that it is running and try again.',
-      error?.details
-    );
+    const code = error?.code || 'SERVER_ERROR';
+    const english = error?.message || 'The server did not answer correctly. Check that it is running and try again.';
+    // The server writes English; show it in the user's language.
+    const { message, details } = translateServerError(code, english, error?.details, error?.details_i18n);
+    throw new ApiError(response.status, code, message, details);
   }
   return data;
 }

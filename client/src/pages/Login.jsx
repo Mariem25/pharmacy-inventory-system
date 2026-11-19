@@ -5,6 +5,8 @@ import { api } from '../api/client';
 import { setUser, homeFor } from '../store/authSlice';
 import { Alert, Button } from '../components/ui';
 import { TextField, useForm } from '../components/Field';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { t } from '../i18n';
 
 export default function Login() {
   const dispatch = useDispatch();
@@ -22,15 +24,18 @@ export default function Login() {
   return (
     <div className="auth-page">
       <div className="card card-lg auth-card">
-        <h1>Log in</h1>
+        <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
+          <LanguageSwitcher />
+        </div>
+        <h1>{t('Log in')}</h1>
         <p className="text-secondary" style={{ marginBottom: 16 }}>
           Pharmacie du Jasmin
         </p>
         <form className="form" onSubmit={handleSubmit} noValidate>
           {form.error && <Alert type="error">{form.error}</Alert>}
-          <TextField label="Email" type="email" autoComplete="email" required error={form.errors.email} {...form.field('email')} />
+          <TextField label={t('Email')} type="email" autoComplete="email" required error={form.errors.email} {...form.field('email')} />
           <TextField
-            label="Password"
+            label={t('Password')}
             type="password"
             autoComplete="current-password"
             required
@@ -38,10 +43,10 @@ export default function Login() {
             {...form.field('password')}
           />
           <Button type="submit" variant="primary" block loading={form.submitting}>
-            Log in
+            {t('Log in')}
           </Button>
           <p className="caption">
-            New customer? <Link to="/register">Create an account</Link>
+            {t('New customer?')} <Link to="/register">{t('Create an account')}</Link>
           </p>
         </form>
       </div>

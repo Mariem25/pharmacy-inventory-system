@@ -12,6 +12,7 @@ import { Alert, Badge, Button, PageHeader, RxBadge, SearchInput } from '../compo
 import { DataTable, EmptyState } from '../components/States';
 import { ConfirmDialog } from '../components/Modal';
 import { formatDate, formatMoney, pluralize, stockBadge } from '../format';
+import { t } from '../i18n';
 
 export default function Pos() {
   const dispatch = useDispatch();
@@ -75,7 +76,7 @@ export default function Pos() {
         payment_method: paymentMethod,
         items: lines.map((line) => ({ product_id: line.product.id, quantity: line.quantity })),
       });
-      dispatch(showToast(`Sale recorded: ${pluralize(itemCount, 'item')}, ${formatMoney(sale.total)}`));
+      dispatch(showToast(t('Sale recorded: {items}, {amount}', { items: pluralize(itemCount, 'item'), amount: formatMoney(sale.total) })));
       dispatch(fetchCounts());
       setLastSale(sale);
       setLines([]);
@@ -93,7 +94,7 @@ export default function Pos() {
 
   return (
     <>
-      <PageHeader title="Point of sale" action={<Button variant="primary" icon={Plus} onClick={startNewSale}>New sale</Button>} />
+      <PageHeader title={t('Point of sale')} action={<Button variant="primary" icon={Plus} onClick={startNewSale}>{t('New sale')}</Button>} />
 
       <div className="split">
         {/* Left: find products */}
@@ -103,10 +104,10 @@ export default function Pos() {
               className="toolbar-search"
               value={search}
               onChange={setSearch}
-              placeholder="Search by name or ingredient"
-              label="Search products"
+              placeholder={t('Search by name or ingredient')}
+              label={t('Search products')}
             />
-            {data && <span className="toolbar-count">{data.total > results.length ? `Showing ${results.length} of ${data.total}` : pluralize(data.total, 'product')}</span>}
+            {data && <span className="toolbar-count">{data.total > results.length ? t('Showing {shown} of {total}', { shown: results.length, total: data.total }) : pluralize(data.total, 'product')}</span>}
           </div>
           <DataTable
             columns={[
@@ -114,14 +115,14 @@ export default function Pos() {
               { label: 'Status' },
               { label: 'Available', num: true },
               { label: 'Price', num: true },
-              { label: 'Actions', header: <span className="visually-hidden">Actions</span> },
+              { label: 'Actions', header: <span className="visually-hidden">{t('Actions')}</span> },
             ]}
             loading={loading}
             error={error}
             onRetry={reload}
             skeletonRows={8}
             isEmpty={results.length === 0}
-            emptyMessage={search ? `No product matches "${search}".` : 'There are no products to sell yet.'}
+            emptyMessage={search ? t('No product matches "{search}".', { search }) : t('There are no products to sell yet.')}
           >
             {results.map((product) => {
               const badge = stockBadge(product);
@@ -142,7 +143,7 @@ export default function Pos() {
                   <td className="num">{formatMoney(product.price)}</td>
                   <td className="actions">
                     <Button small disabled={soldOut} onClick={() => addProduct(product)}>
-                      Add to sale
+                      {t('Add to sale')}
                     </Button>
                   </td>
                 </tr>
@@ -152,12 +153,12 @@ export default function Pos() {
         </section>
 
         {/* Right: the sale being built, or the receipt of the last one */}
-        <section className="card stack" aria-label="Current sale">
-          <h2>Current sale</h2>
+        <section className="card stack" aria-label={t('Current sale')}>
+          <h2>{t('Current sale')}</h2>
           {saleError && <Alert type="error">{saleError}</Alert>}
 
           {lines.length === 0 && !lastSale && (
-            <EmptyState boxed={false} message="No items yet. Search for a product and add it to the sale." />
+            <EmptyState boxed={false} message={t('No items yet. Search for a product and add it to the sale.')} />
           )}
 
           {lines.length > 0 && (
@@ -172,19 +173,19 @@ export default function Pos() {
                   </div>
                   <div className="row" style={{ marginTop: 4 }}>
                     <div className="qty-control">
-                      <button className="icon-btn" aria-label="One less" disabled={line.quantity <= 1} onClick={() => setQuantity(line.product.id, line.quantity - 1)}>
+                      <button className="icon-btn" aria-label={t('One less')} disabled={line.quantity <= 1} onClick={() => setQuantity(line.product.id, line.quantity - 1)}>
                         <Minus size={16} aria-hidden="true" />
                       </button>
                       <input
                         className="input input-small input-num"
                         inputMode="numeric"
-                        aria-label={`Quantity of ${line.product.name}`}
+                        aria-label={t('Quantity of {name}', { name: line.product.name })}
                         value={line.quantity}
                         onChange={(event) => setQuantity(line.product.id, event.target.value)}
                       />
                       <button
                         className="icon-btn"
-                        aria-label="One more"
+                        aria-label={t('One more')}
                         disabled={line.quantity >= line.product.available}
                         onClick={() => setQuantity(line.product.id, line.quantity + 1)}
                       >
@@ -192,10 +193,10 @@ export default function Pos() {
                       </button>
                     </div>
                     <span className="caption">
-                      × {formatMoney(line.product.price)} · {line.product.available} available
+                      × {formatMoney(line.product.price)} · {t('{count} available', { count: line.product.available })}
                     </span>
                     <span className="spacer" />
-                    <button className="icon-btn" aria-label={`Remove ${line.product.name}`} onClick={() => removeLine(line.product.id)}>
+                    <button className="icon-btn" aria-label={t('Remove {name}', { name: line.product.name })} onClick={() => removeLine(line.product.id)}>
                       <Trash2 size={16} aria-hidden="true" />
                     </button>
                   </div>
@@ -203,24 +204,24 @@ export default function Pos() {
               ))}
 
               {hasPrescriptionItem && (
-                <Alert type="warning">This sale contains a prescription-only medicine. Check the customer's paper prescription first.</Alert>
+                <Alert type="warning">{t("This sale contains a prescription-only medicine. Check the customer's paper prescription first.")}</Alert>
               )}
 
               <div className="summary-line summary-total">
-                <span>Total</span>
+                <span>{t('Total')}</span>
                 <span>{formatMoney(total)}</span>
               </div>
 
               <label className="field">
-                <span className="field-label">Payment method</span>
+                <span className="field-label">{t('Payment method')}</span>
                 <select className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-                  <option value="cash">Cash</option>
-                  <option value="card">Card</option>
+                  <option value="cash">{t('Cash')}</option>
+                  <option value="card">{t('Card')}</option>
                 </select>
               </label>
 
               <Button variant="primary" block onClick={() => setConfirming(true)}>
-                Complete sale
+                {t('Complete sale')}
               </Button>
             </>
           )}
@@ -229,16 +230,20 @@ export default function Pos() {
           {lastSale && lines.length === 0 && (
             <>
               <Alert type="success">
-                Sale #{lastSale.id} recorded: {formatMoney(lastSale.total)} paid by {lastSale.payment_method}.
+                {t('Sale #{id} recorded: {amount} paid by {method}.', {
+                  id: lastSale.id,
+                  amount: formatMoney(lastSale.total),
+                  method: t(lastSale.payment_method === 'card' ? 'Card' : 'Cash'),
+                })}
               </Alert>
               <div className="table-wrap">
                 <table className="table">
                   <thead>
                     <tr>
-                      <th>Product</th>
-                      <th>Batch</th>
-                      <th>Expiry</th>
-                      <th className="num">Qty</th>
+                      <th>{t('Product')}</th>
+                      <th>{t('Batch')}</th>
+                      <th>{t('Expiry')}</th>
+                      <th className="num">{t('Qty')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -255,7 +260,7 @@ export default function Pos() {
                   </tbody>
                 </table>
               </div>
-              <p className="caption">Boxes were taken from the batch that expires first.</p>
+              <p className="caption">{t('Boxes were taken from the batch that expires first.')}</p>
             </>
           )}
         </section>
@@ -263,14 +268,17 @@ export default function Pos() {
 
       {confirming && (
         <ConfirmDialog
-          title="Complete sale"
-          confirmLabel="Complete sale"
+          title={t('Complete sale')}
+          confirmLabel={t('Complete sale')}
           loading={saving}
           onConfirm={completeSale}
           onClose={() => setConfirming(false)}
         >
-          Record a sale of {pluralize(itemCount, 'item')} for <strong>{formatMoney(total)}</strong>, paid by {paymentMethod}. Stock is
-          deducted immediately and the sale cannot be undone.
+          {t('Record a sale of {items} for {amount}, paid by {method}. Stock is deducted immediately and the sale cannot be undone.', {
+            items: pluralize(itemCount, 'item'),
+            amount: formatMoney(total),
+            method: t(paymentMethod === 'card' ? 'Card' : 'Cash'),
+          })}
         </ConfirmDialog>
       )}
     </>

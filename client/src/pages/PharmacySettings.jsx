@@ -9,7 +9,8 @@ import { showToast } from '../store/toastSlice';
 import { Alert, Button, PageHeader } from '../components/ui';
 import { TextAreaField, TextField, useForm } from '../components/Field';
 import { ErrorState, SkeletonBlocks } from '../components/States';
-import { DAY_NAMES } from './PharmacyInfo';
+import { dayName } from './PharmacyInfo';
+import { t } from '../i18n';
 
 export default function PharmacySettings() {
   const dispatch = useDispatch();
@@ -40,16 +41,16 @@ export default function PharmacySettings() {
 
   const handleSubmit = form.submit(async (values) => {
     await api.put('/pharmacy', { ...values, hours });
-    dispatch(showToast('Pharmacy info saved'));
+    dispatch(showToast(t('Pharmacy info saved')));
     navigate('/pharmacy');
   });
 
-  const breadcrumb = [{ label: 'Our pharmacy', to: '/pharmacy' }, { label: 'Edit pharmacy info' }];
+  const breadcrumb = [{ label: t('Our pharmacy'), to: '/pharmacy' }, { label: t('Edit pharmacy info') }];
 
   if (loading) {
     return (
       <>
-        <PageHeader title="Edit pharmacy info" breadcrumb={breadcrumb} />
+        <PageHeader title={t('Edit pharmacy info')} breadcrumb={breadcrumb} />
         <div style={{ maxWidth: 560 }}>
           <SkeletonBlocks count={6} />
         </div>
@@ -59,7 +60,7 @@ export default function PharmacySettings() {
   if (error) {
     return (
       <>
-        <PageHeader title="Edit pharmacy info" breadcrumb={breadcrumb} />
+        <PageHeader title={t('Edit pharmacy info')} breadcrumb={breadcrumb} />
         <ErrorState error={error} onRetry={reload} />
       </>
     );
@@ -70,42 +71,42 @@ export default function PharmacySettings() {
 
   return (
     <>
-      <PageHeader title="Edit pharmacy info" breadcrumb={breadcrumb} />
+      <PageHeader title={t('Edit pharmacy info')} breadcrumb={breadcrumb} />
 
       <form className="stack" onSubmit={handleSubmit} noValidate>
         {form.error && <Alert type="error">{form.error}</Alert>}
 
         <div className="form">
-          <TextField label="Pharmacy name" required error={form.errors.name} {...form.field('name')} />
-          <TextField label="Phone" type="tel" required error={form.errors.phone} {...form.field('phone')} />
-          <TextField label="Email" type="email" required error={form.errors.email} {...form.field('email')} />
-          <TextField label="Address" required error={form.errors.address} {...form.field('address')} />
+          <TextField label={t('Pharmacy name')} required error={form.errors.name} {...form.field('name')} />
+          <TextField label={t('Phone')} type="tel" required error={form.errors.phone} {...form.field('phone')} />
+          <TextField label={t('Email')} type="email" required error={form.errors.email} {...form.field('email')} />
+          <TextField label={t('Address')} required error={form.errors.address} {...form.field('address')} />
           <TextField
-            label="Latitude"
+            label={t('Latitude')}
             required
             numeric
-            help="For the map. Example: 36.806500. In Google Maps, right-click the pharmacy to copy its coordinates."
+            help={t('For the map. Example: 36.806500. In Google Maps, right-click the pharmacy to copy its coordinates.')}
             error={form.errors.latitude}
             {...form.field('latitude')}
           />
-          <TextField label="Longitude" required numeric help="Example: 10.181500" error={form.errors.longitude} {...form.field('longitude')} />
+          <TextField label={t('Longitude')} required numeric help={t('Example: 10.181500')} error={form.errors.longitude} {...form.field('longitude')} />
         </div>
 
-        <h2>Opening hours</h2>
+        <h2>{t('Opening hours')}</h2>
         <div className="table-wrap" style={{ maxWidth: 760 }}>
           <table className="table">
             <thead>
               <tr>
-                <th>Day</th>
-                <th>Open</th>
-                <th>Opens at</th>
-                <th>Closes at</th>
-                <th>On duty (de garde)</th>
+                <th>{t('Day')}</th>
+                <th>{t('Open')}</th>
+                <th>{t('Opens at')}</th>
+                <th>{t('Closes at')}</th>
+                <th>{t('On duty (de garde)')}</th>
               </tr>
             </thead>
             <tbody>
               {hours.map((day) => {
-                const name = DAY_NAMES[day.day_of_week - 1];
+                const name = dayName(day.day_of_week);
                 return (
                   <tr key={day.day_of_week}>
                     <td>
@@ -119,14 +120,14 @@ export default function PharmacySettings() {
                     <td>
                       <label className="checkbox">
                         <input type="checkbox" checked={day.is_open} onChange={(event) => updateDay(day.day_of_week, 'is_open', event.target.checked)} />
-                        <span className="visually-hidden">{name}: </span>Open
+                        <span className="visually-hidden">{name}: </span>{t('Open')}
                       </label>
                     </td>
                     <td>
                       <input
                         className="input input-small"
                         type="time"
-                        aria-label={`${name} opens at`}
+                        aria-label={t('{day} opens at', { day: name })}
                         disabled={!day.is_open}
                         value={day.opens_at}
                         onChange={(event) => updateDay(day.day_of_week, 'opens_at', event.target.value)}
@@ -136,7 +137,7 @@ export default function PharmacySettings() {
                       <input
                         className="input input-small"
                         type="time"
-                        aria-label={`${name} closes at`}
+                        aria-label={t('{day} closes at', { day: name })}
                         disabled={!day.is_open}
                         value={day.closes_at}
                         onChange={(event) => updateDay(day.day_of_week, 'closes_at', event.target.value)}
@@ -145,7 +146,7 @@ export default function PharmacySettings() {
                     <td>
                       <label className="checkbox">
                         <input type="checkbox" checked={day.is_on_duty} onChange={(event) => updateDay(day.day_of_week, 'is_on_duty', event.target.checked)} />
-                        <span className="visually-hidden">{name}: </span>On duty
+                        <span className="visually-hidden">{name}: </span>{t('On duty')}
                       </label>
                     </td>
                   </tr>
@@ -157,16 +158,16 @@ export default function PharmacySettings() {
 
         <div className="form">
           <TextAreaField
-            label="Note under the opening hours"
-            help="For example how on-duty days work, or holiday closures."
+            label={t('Note under the opening hours')}
+            help={t('For example how on-duty days work, or holiday closures.')}
             error={form.errors.hours_note}
             {...form.field('hours_note')}
           />
           <div className="form-actions">
             <Button type="submit" variant="primary" loading={form.submitting}>
-              Save pharmacy info
+              {t('Save pharmacy info')}
             </Button>
-            <Button to="/pharmacy">Cancel</Button>
+            <Button to="/pharmacy">{t('Cancel')}</Button>
           </div>
         </div>
       </form>

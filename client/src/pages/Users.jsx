@@ -10,8 +10,10 @@ import { DataTable } from '../components/States';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { SelectField, TextField, useForm } from '../components/Field';
 import { formatDate, pluralize, ROLE_LABELS } from '../format';
+import { t } from '../i18n';
 
-const STAFF_ROLE_OPTIONS = ['cashier', 'pharmacist', 'admin'].map((role) => ({ value: role, label: ROLE_LABELS[role] }));
+// A function, not a constant: the labels must be read in the current language each time.
+const staffRoleOptions = () => ['cashier', 'pharmacist', 'admin'].map((role) => ({ value: role, label: ROLE_LABELS[role] }));
 const ALL_ROLES = ['customer', 'cashier', 'pharmacist', 'admin'];
 const ROLE_COLORS = { admin: 'blue', pharmacist: 'green', cashier: 'yellow', customer: 'gray' };
 
@@ -21,31 +23,31 @@ function NewStaffDialog({ onDone, onClose }) {
 
   const handleSubmit = form.submit(async (values) => {
     await api.post('/users', values);
-    dispatch(showToast(`Staff account created: ${values.name} (${ROLE_LABELS[values.role]})`));
+    dispatch(showToast(t('Staff account created: {name} ({role})', { name: values.name, role: ROLE_LABELS[values.role] })));
     onDone();
   });
 
   return (
-    <Modal title="Add staff account" onClose={onClose}>
+    <Modal title={t('Add staff account')} onClose={onClose}>
       <form className="stack" onSubmit={handleSubmit} noValidate>
         {form.error && <Alert type="error">{form.error}</Alert>}
-        <TextField label="Full name" required error={form.errors.name} {...form.field('name')} />
-        <TextField label="Email" type="email" required autoComplete="off" error={form.errors.email} {...form.field('email')} />
-        <TextField label="Phone" type="tel" error={form.errors.phone} {...form.field('phone')} />
-        <SelectField label="Role" required options={STAFF_ROLE_OPTIONS} error={form.errors.role} {...form.field('role')} />
+        <TextField label={t('Full name')} required error={form.errors.name} {...form.field('name')} />
+        <TextField label={t('Email')} type="email" required autoComplete="off" error={form.errors.email} {...form.field('email')} />
+        <TextField label={t('Phone')} type="tel" error={form.errors.phone} {...form.field('phone')} />
+        <SelectField label={t('Role')} required options={staffRoleOptions()} error={form.errors.role} {...form.field('role')} />
         <TextField
-          label="Temporary password"
+          label={t('Temporary password')}
           type="password"
           required
           autoComplete="new-password"
-          help="At least 8 characters. The person can change it on their Profile page."
+          help={t('At least 8 characters. The person can change it on their Profile page.')}
           error={form.errors.password}
           {...form.field('password')}
         />
         <div className="modal-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="primary" loading={form.submitting}>
-            Create account
+            {t('Create account')}
           </Button>
         </div>
       </form>
@@ -68,7 +70,7 @@ export default function Users() {
     setRoleError('');
     try {
       await api.put(`/users/${roleChange.user.id}/role`, { role: roleChange.role });
-      dispatch(showToast(`${roleChange.user.name} is now ${ROLE_LABELS[roleChange.role]}`));
+      dispatch(showToast(t('{name} is now {role}', { name: roleChange.user.name, role: ROLE_LABELS[roleChange.role] })));
       setRoleChange(null);
       reload();
     } catch (err) {
@@ -81,16 +83,16 @@ export default function Users() {
   return (
     <>
       <PageHeader
-        title="Users"
+        title={t('Users')}
         action={
           <Button variant="primary" icon={Plus} onClick={() => setAdding(true)}>
-            Add staff account
+            {t('Add staff account')}
           </Button>
         }
       />
 
       <div className="toolbar">
-        <span className="caption">Customers register themselves. Staff accounts are created here.</span>
+        <span className="caption">{t('Customers register themselves. Staff accounts are created here.')}</span>
         {data && <span className="toolbar-count">{pluralize(users.length, 'user')}</span>}
       </div>
 
@@ -100,12 +102,12 @@ export default function Users() {
         error={error}
         onRetry={reload}
         isEmpty={users.length === 0}
-        emptyMessage="No users yet."
+        emptyMessage={t('No users yet.')}
       >
         {users.map((user) => (
           <tr key={user.id} className="data-row">
             <td>
-              {user.name} {user.id === me.id && <span className="caption">(you)</span>}
+              {user.name} {user.id === me.id && <span className="caption">{t('(you)')}</span>}
             </td>
             <td>{user.email}</td>
             <td className="nowrap">{user.phone || '—'}</td>
@@ -115,12 +117,12 @@ export default function Users() {
             <td className="nowrap">{formatDate(user.created_at)}</td>
             <td>
               {user.id === me.id ? (
-                <span className="caption">You cannot change your own role</span>
+                <span className="caption">{t('You cannot change your own role')}</span>
               ) : (
                 <select
                   className="input input-small"
                   style={{ width: 150 }}
-                  aria-label={`Role of ${user.name}`}
+                  aria-label={t('Role of {name}', { name: user.name })}
                   value={user.role}
                   onChange={(event) => {
                     setRoleError('');
@@ -151,15 +153,18 @@ export default function Users() {
 
       {roleChange && (
         <ConfirmDialog
-          title="Change role"
-          confirmLabel={`Make ${ROLE_LABELS[roleChange.role]}`}
+          title={t('Change role')}
+          confirmLabel={t('Make {role}', { role: ROLE_LABELS[roleChange.role] })}
           loading={busy}
           error={roleError}
           onConfirm={confirmRoleChange}
           onClose={() => setRoleChange(null)}
         >
-          {roleChange.user.name} changes from {ROLE_LABELS[roleChange.user.role]} to <strong>{ROLE_LABELS[roleChange.role]}</strong>. The
-          new permissions apply the next time they open the app.
+          {t('{name} changes from {from} to {to}. The new permissions apply the next time they open the app.', {
+            name: roleChange.user.name,
+            from: ROLE_LABELS[roleChange.user.role],
+            to: ROLE_LABELS[roleChange.role],
+          })}
         </ConfirmDialog>
       )}
     </>

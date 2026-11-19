@@ -10,6 +10,7 @@ import { DataTable } from '../components/States';
 import { Modal } from '../components/Modal';
 import { TextField, useForm } from '../components/Field';
 import { pluralize } from '../format';
+import { t } from '../i18n';
 
 // The add / edit form, shown in a modal. `supplier` is null when adding.
 function SupplierDialog({ supplier, onDone, onClose }) {
@@ -24,26 +25,26 @@ function SupplierDialog({ supplier, onDone, onClose }) {
   const handleSubmit = form.submit(async (values) => {
     if (supplier) {
       await api.put(`/suppliers/${supplier.id}`, values);
-      dispatch(showToast(`Supplier saved: ${values.name}`));
+      dispatch(showToast(t('Supplier saved: {name}', { name: values.name })));
     } else {
       await api.post('/suppliers', values);
-      dispatch(showToast(`Supplier added: ${values.name}`));
+      dispatch(showToast(t('Supplier added: {name}', { name: values.name })));
     }
     onDone();
   });
 
   return (
-    <Modal title={supplier ? 'Edit supplier' : 'Add supplier'} onClose={onClose}>
+    <Modal title={supplier ? t('Edit supplier') : t('Add supplier')} onClose={onClose}>
       <form className="stack" onSubmit={handleSubmit} noValidate>
         {form.error && <Alert type="error">{form.error}</Alert>}
-        <TextField label="Name" required error={form.errors.name} {...form.field('name')} />
-        <TextField label="Phone" type="tel" error={form.errors.phone} {...form.field('phone')} />
-        <TextField label="Email" type="email" error={form.errors.email} {...form.field('email')} />
-        <TextField label="Address" error={form.errors.address} {...form.field('address')} />
+        <TextField label={t('Name')} required error={form.errors.name} {...form.field('name')} />
+        <TextField label={t('Phone')} type="tel" error={form.errors.phone} {...form.field('phone')} />
+        <TextField label={t('Email')} type="email" error={form.errors.email} {...form.field('email')} />
+        <TextField label={t('Address')} error={form.errors.address} {...form.field('address')} />
         <div className="modal-actions">
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={onClose}>{t('Cancel')}</Button>
           <Button type="submit" variant="primary" loading={form.submitting}>
-            {supplier ? 'Save supplier' : 'Add supplier'}
+            {supplier ? t('Save supplier') : t('Add supplier')}
           </Button>
         </div>
       </form>
@@ -57,17 +58,17 @@ export default function Suppliers() {
   const suppliers = data?.suppliers || [];
   const addButton = (variant) => (
     <Button variant={variant} icon={Plus} onClick={() => setDialog({ supplier: null })}>
-      Add supplier
+      {t('Add supplier')}
     </Button>
   );
 
   return (
     <>
-      <PageHeader title="Suppliers" action={addButton('primary')} />
+      <PageHeader title={t('Suppliers')} action={addButton('primary')} />
 
       <div className="toolbar">
         <Button variant="ghost" to="/purchase-orders">
-          Go to purchase orders
+          {t('Go to purchase orders')}
         </Button>
         {data && <span className="toolbar-count">{pluralize(suppliers.length, 'supplier')}</span>}
       </div>
@@ -78,13 +79,13 @@ export default function Suppliers() {
           { label: 'Phone' },
           { label: 'Email' },
           { label: 'Address' },
-          { label: 'Actions', header: <span className="visually-hidden">Actions</span> },
+          { label: 'Actions', header: <span className="visually-hidden">{t('Actions')}</span> },
         ]}
         loading={loading}
         error={error}
         onRetry={reload}
         isEmpty={suppliers.length === 0}
-        emptyMessage="No suppliers yet. Add one to receive batches and create purchase orders."
+        emptyMessage={t('No suppliers yet. Add one to receive batches and create purchase orders.')}
         emptyAction={addButton('secondary')}
       >
         {suppliers.map((supplier) => (
@@ -95,7 +96,7 @@ export default function Suppliers() {
             <td>{supplier.address || '—'}</td>
             <td className="actions">
               <Button variant="ghost" small onClick={() => setDialog({ supplier })}>
-                Edit
+                {t('Edit')}
               </Button>
             </td>
           </tr>

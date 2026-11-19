@@ -14,6 +14,7 @@ import { DataTable } from '../components/States';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { TextAreaField } from '../components/Field';
 import { DEPOSIT_STATUS, formatDateTime, formatMoney, ORDER_STATUS, pluralize } from '../format';
+import { t } from '../i18n';
 
 const TABS = ['pending', 'approved', 'ready', 'out_for_delivery', 'completed', 'delivered', 'rejected', 'cancelled', 'not_collected'];
 
@@ -68,10 +69,10 @@ export default function OrderQueue() {
 
   return (
     <>
-      <PageHeader title="Order queue" />
+      <PageHeader title={t('Order queue')} />
 
       <div className="toolbar">
-        <div className="tabs" role="tablist" aria-label="Order status">
+        <div className="tabs" role="tablist" aria-label={t('Order status')}>
           {TABS.map((status) => (
             <button
               key={status}
@@ -97,20 +98,20 @@ export default function OrderQueue() {
           { label: 'Total', num: true },
           { label: 'Placed' },
           { label: 'Status' },
-          { label: 'Actions', header: <span className="visually-hidden">Actions</span> },
+          { label: 'Actions', header: <span className="visually-hidden">{t('Actions')}</span> },
         ]}
         loading={loading}
         error={error}
         onRetry={reload}
         isEmpty={visible.length === 0}
-        emptyMessage={`No ${ORDER_STATUS[tab].label.toLowerCase()} orders. New customer orders appear under Pending.`}
+        emptyMessage={t('No orders in "{status}". New customer orders appear under Pending.', { status: ORDER_STATUS[tab].label })}
       >
         {visible.map((order) => (
           <tr key={order.id} className="data-row">
             <td>#{order.id}</td>
             <td>
               {order.customer_name}
-              <span className="cell-sub">{order.customer_phone || 'No phone'}</span>
+              <span className="cell-sub">{order.customer_phone || t('No phone')}</span>
             </td>
             <td>
               {order.pickup_name}
@@ -118,8 +119,8 @@ export default function OrderQueue() {
             </td>
             <td>
               {itemSummary(order)}
-{order.needs_prescription && <span className="cell-sub">Prescription to check at pickup</span>}
-              {order.fulfillment === 'delivery' && <span className="cell-sub">Delivery to {order.delivery_address}</span>}
+{order.needs_prescription && <span className="cell-sub">{t('Prescription to check at pickup')}</span>}
+              {order.fulfillment === 'delivery' && <span className="cell-sub">{t('Delivery to {address}', { address: order.delivery_address })}</span>}
             </td>
             <td className="num">{formatMoney(order.total)}</td>
             <td className="nowrap">{formatDateTime(order.created_at)}</td>
@@ -128,7 +129,7 @@ export default function OrderQueue() {
             </td>
             <td className="actions">
               <Button variant="ghost" small onClick={() => open('detail', order)}>
-                View
+                {t('View')}
               </Button>
             </td>
           </tr>
@@ -137,48 +138,52 @@ export default function OrderQueue() {
 
       {/* ------------------------- Order details ------------------------- */}
       {selected && dialog.type === 'detail' && (
-        <Modal wide title={`Order #${selected.id}`} onClose={() => setDialog(null)}>
+        <Modal wide title={t('Order #{id}', { id: selected.id })} onClose={() => setDialog(null)}>
           <div className="stack">
             <div className="row row-wrap">
               <Badge color={ORDER_STATUS[selected.status].color}>{ORDER_STATUS[selected.status].label}</Badge>
-              {selected.recurring_order_id && <Badge color="gray">Repeat order (created automatically)</Badge>}
+              {selected.recurring_order_id && <Badge color="gray">{t('Repeat order (created automatically)')}</Badge>}
               <span className="text-secondary">
-                Ordered by {selected.customer_name} · {selected.customer_phone || 'no phone'} · placed {formatDateTime(selected.created_at)}
+                {t('Ordered by {name} · {phone} · placed {date}', {
+                  name: selected.customer_name,
+                  phone: selected.customer_phone || t('No phone'),
+                  date: formatDateTime(selected.created_at),
+                })}
               </span>
             </div>
 
             <dl className="detail-list">
-              <dt>Fulfillment</dt>
+              <dt>{t('Fulfillment')}</dt>
               <dd>
-                {selected.fulfillment === 'delivery' ? <Badge color="blue">Delivery, cash on delivery</Badge> : <Badge color="gray">Pickup</Badge>}
+                {selected.fulfillment === 'delivery' ? <Badge color="blue">{t('Delivery, cash on delivery')}</Badge> : <Badge color="gray">{t('Pickup')}</Badge>}
               </dd>
               {selected.fulfillment === 'delivery' && (
                 <>
-                  <dt>Delivery address</dt>
+                  <dt>{t('Delivery address')}</dt>
                   <dd>{selected.delivery_address}</dd>
-                  <dt>Delivery fee</dt>
+                  <dt>{t('Delivery fee')}</dt>
                   <dd>{formatMoney(selected.delivery_fee)}</dd>
                 </>
               )}
-              <dt>{selected.fulfillment === 'delivery' ? 'Recipient' : 'Pickup person'}</dt>
+              <dt>{selected.fulfillment === 'delivery' ? t('Recipient') : t('Pickup person')}</dt>
               <dd>{selected.pickup_name}</dd>
-              <dt>{selected.fulfillment === 'delivery' ? 'Recipient phone' : 'Pickup phone'}</dt>
+              <dt>{selected.fulfillment === 'delivery' ? t('Recipient phone') : t('Pickup phone')}</dt>
               <dd>{selected.pickup_phone}</dd>
-              <dt>Deposit</dt>
+              <dt>{t('Deposit')}</dt>
               <dd>
                 {formatMoney(selected.deposit_amount)}{' '}
                 <Badge color={DEPOSIT_STATUS[selected.deposit_status].color}>{DEPOSIT_STATUS[selected.deposit_status].label}</Badge>
               </dd>
               {selected.amount_due !== null && (
                 <>
-                  <dt>To pay {selected.fulfillment === 'delivery' ? 'on delivery' : 'at pickup'}</dt>
+                  <dt>{selected.fulfillment === 'delivery' ? t('To pay on delivery') : t('To pay at pickup')}</dt>
                   <dd>{formatMoney(selected.amount_due)}</dd>
                 </>
               )}
               {selected.status === 'ready' && selected.fulfillment === 'pickup' && selected.pickup_deadline && (
                 <>
-                  <dt>Collect before</dt>
-                  <dd>{formatDateTime(selected.pickup_deadline)} (then closed automatically, deposit kept)</dd>
+                  <dt>{t('Collect before')}</dt>
+                  <dd>{t('{date} (then closed automatically, deposit kept)', { date: formatDateTime(selected.pickup_deadline) })}</dd>
                 </>
               )}
             </dl>
@@ -187,10 +192,10 @@ export default function OrderQueue() {
               <table className="table">
                 <thead>
                   <tr>
-                    <th>Product</th>
-                    <th className="num">Qty</th>
-                    <th className="num">Unit price</th>
-                    <th className="num">Line total</th>
+                    <th>{t('Product')}</th>
+                    <th className="num">{t('Qty')}</th>
+                    <th className="num">{t('Unit price')}</th>
+                    <th className="num">{t('Line total')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -209,7 +214,7 @@ export default function OrderQueue() {
                   ))}
                   <tr>
                     <td colSpan={3}>
-                      <strong>Total</strong>
+                      <strong>{t('Total')}</strong>
                     </td>
                     <td className="num">
                       <strong>{formatMoney(selected.total)}</strong>
@@ -219,75 +224,74 @@ export default function OrderQueue() {
               </table>
             </div>
 
-            {selected.status === 'rejected' && <Alert type="error">Rejected: {selected.rejection_reason}</Alert>}
+            {selected.status === 'rejected' && <Alert type="error">{t('Rejected: {reason}', { reason: selected.rejection_reason })}</Alert>}
 
 {selected.needs_prescription && selected.status !== 'completed' && (
               <Alert type="info">
-                This order contains a prescription-only medicine. The customer brings the prescription, and it must be checked
-                before the order is handed over.
+                {t('This order contains a prescription-only medicine. The customer brings the prescription, and it must be checked before the order is handed over.')}
               </Alert>
             )}
             {selected.prescription_checked_at && (
-              <p className="caption">Prescription checked at pickup on {formatDateTime(selected.prescription_checked_at)}.</p>
+              <p className="caption">{t('Prescription checked at pickup on {date}.', { date: formatDateTime(selected.prescription_checked_at) })}</p>
             )}
 
             {actionError && <Alert type="error">{actionError}</Alert>}
             {selected.status === 'pending' && !canApprove && (
-              <p className="caption">Waiting for a pharmacist to approve or reject this order.</p>
+              <p className="caption">{t('Waiting for a pharmacist to approve or reject this order.')}</p>
             )}
           </div>
 
           <div className="modal-actions">
-            <Button onClick={() => setDialog(null)}>Close</Button>
+            <Button onClick={() => setDialog(null)}>{t('Close')}</Button>
 
             {/* Any staff member may cancel a pending order (for example when the customer phones). */}
-            {selected.status === 'pending' && <Button onClick={() => open('cancel', selected)}>Cancel order</Button>}
+            {selected.status === 'pending' && <Button onClick={() => open('cancel', selected)}>{t('Cancel order')}</Button>}
 
             {selected.status === 'pending' && canApprove && (
               <>
-                <Button onClick={() => open('reject', selected)}>Reject order</Button>
+                <Button onClick={() => open('reject', selected)}>{t('Reject order')}</Button>
                 <Button
                   variant="primary"
                   loading={busy}
-                  onClick={() => run('approve', {}, `Order #${selected.id} approved: ${pluralize(boxesIn(selected), 'box', 'boxes')} reserved`)}
+                  onClick={() => run('approve', {}, t('Order #{id} approved: {boxes} reserved', { id: selected.id, boxes: pluralize(boxesIn(selected), 'box', 'boxes') }))}
                 >
-                  Approve order
+                  {t('Approve order')}
                 </Button>
               </>
             )}
 
             {selected.status === 'approved' && (
               <>
-                <Button onClick={() => open('cancel', selected)}>Cancel order</Button>
-                <Button variant="primary" loading={busy} onClick={() => run('ready', {}, `Order #${selected.id} is ready for pickup`)}>
-                  Mark as ready
+                <Button onClick={() => open('cancel', selected)}>{t('Cancel order')}</Button>
+                <Button variant="primary" loading={busy} onClick={() => run('ready', {}, t('Order #{id} is ready', { id: selected.id }))}>
+                  {t('Mark as ready')}
                 </Button>
               </>
             )}
 
             {selected.status === 'ready' && selected.fulfillment === 'pickup' && (
               <>
-                <Button onClick={() => open('cancel', selected)}>Cancel order</Button>
+                <Button onClick={() => open('cancel', selected)}>{t('Cancel order')}</Button>
                 <Button variant="primary" onClick={() => open('complete', selected)}>
-                  Mark as picked up
+                  {t('Mark as picked up')}
                 </Button>
               </>
             )}
 
             {selected.status === 'ready' && selected.fulfillment === 'delivery' && (
               <>
-                <Button onClick={() => open('cancel', selected)}>Cancel order</Button>
-                <Button variant="primary" loading={busy} onClick={() => run('out-for-delivery', {}, `Order #${selected.id} is out for delivery`)}>
-                  Send out for delivery
+                <Button onClick={() => open('cancel', selected)}>{t('Cancel order')}</Button>
+                <Button variant="primary" loading={busy} onClick={() => run('out-for-delivery', {}, t('Order #{id} is out for delivery', { id: selected.id }))}>
+                  {t('Send out for delivery')}
                 </Button>
               </>
             )}
 
             {selected.status === 'out_for_delivery' && (
               <>
-                <Button onClick={() => open('cancel', selected)}>Cancel order (failed delivery)</Button>
+                <Button onClick={() => open('cancel', selected)}>{t('Cancel order (failed delivery)')}</Button>
                 <Button variant="primary" onClick={() => open('delivered', selected)}>
-                  Mark as delivered
+                  {t('Mark as delivered')}
                 </Button>
               </>
             )}
@@ -298,20 +302,21 @@ export default function OrderQueue() {
       {/* ----------------------------- Reject ----------------------------- */}
       {selected && dialog.type === 'reject' && (
         <ConfirmDialog
-          title={`Reject order #${selected.id}`}
-          confirmLabel="Reject order"
+          title={t('Reject order #{id}', { id: selected.id })}
+          confirmLabel={t('Reject order')}
           danger
           loading={busy}
-          onConfirm={() => run('reject', { reason }, `Order #${selected.id} rejected`)}
+          onConfirm={() => run('reject', { reason }, t('Order #{id} rejected', { id: selected.id }))}
           onClose={() => open('detail', selected)}
         >
           <div className="stack">
             <p>
-              The customer will see this reason in "My orders" and their deposit of {formatMoney(selected.deposit_amount)} is refunded. A
-              rejected order cannot be reopened.
+              {t('The customer will see this reason in "My orders" and their deposit of {amount} is refunded. A rejected order cannot be reopened.', {
+                amount: formatMoney(selected.deposit_amount),
+              })}
             </p>
             <TextAreaField
-              label="Reason for the customer"
+              label={t('Reason for the customer')}
               required
               error={actionError}
               value={reason}
@@ -324,8 +329,8 @@ export default function OrderQueue() {
       {/* ----------------------------- Cancel ----------------------------- */}
       {selected && dialog.type === 'cancel' && (
         <ConfirmDialog
-          title={`Cancel order #${selected.id}`}
-          confirmLabel="Cancel order"
+          title={t('Cancel order #{id}', { id: selected.id })}
+          confirmLabel={t('Cancel order')}
           danger
           loading={busy}
           error={actionError}
@@ -334,49 +339,54 @@ export default function OrderQueue() {
               'cancel',
               {},
               selected.status === 'pending'
-                ? `Order #${selected.id} cancelled`
-                : `Order #${selected.id} cancelled: ${pluralize(boxesIn(selected), 'box', 'boxes')} released`
+                ? t('Order #{id} cancelled', { id: selected.id })
+                : t('Order #{id} cancelled: {boxes} released', { id: selected.id, boxes: pluralize(boxesIn(selected), 'box', 'boxes') })
             )
           }
           onClose={() => open('detail', selected)}
         >
           {selected.status === 'pending'
-            ? 'This order is still pending, so no stock is reserved for it. Cancelling cannot be undone; the customer would need to place a new order.'
-            : `Cancelling releases ${pluralize(boxesIn(selected), 'reserved box', 'reserved boxes')} back to available stock. This cannot be undone.`}{' '}
-          The deposit of {formatMoney(selected.deposit_amount)} is refunded to the customer.
+            ? t('This order is still pending, so no stock is reserved for it. Cancelling cannot be undone; the customer would need to place a new order.')
+            : t('Cancelling releases {boxes} back to available stock. This cannot be undone.', {
+                boxes: pluralize(boxesIn(selected), 'reserved box', 'reserved boxes'),
+              })}{' '}
+          {t('The deposit of {amount} is refunded to the customer.', { amount: formatMoney(selected.deposit_amount) })}
         </ConfirmDialog>
       )}
 
       {/* ---------------------------- Delivered ---------------------------- */}
       {selected && dialog.type === 'delivered' && (
         <ConfirmDialog
-          title={`Delivered: order #${selected.id}`}
-          confirmLabel="Mark as delivered"
+          title={t('Delivered: order #{id}', { id: selected.id })}
+          confirmLabel={t('Mark as delivered')}
           loading={busy}
           error={actionError}
-          onConfirm={() => run('delivered', {}, `Order #${selected.id} delivered: ${formatMoney(selected.amount_due ?? selected.grand_total)} taken in cash`)}
+          onConfirm={() => run('delivered', {}, t('Order #{id} delivered: {amount} taken in cash', { id: selected.id, amount: formatMoney(selected.amount_due ?? selected.grand_total) }))}
           onClose={() => open('detail', selected)}
         >
           <div className="stack">
             <p>
-              Confirm that <strong>{selected.pickup_name}</strong> received the order at {selected.delivery_address} and paid in cash.
-              Stock is deducted now, from the batches that expire first.
+              {t('Confirm that {name} received the order at {address} and paid in cash.', {
+                name: selected.pickup_name,
+                address: selected.delivery_address,
+              })}{' '}
+              {t('Stock is deducted now, from the batches that expire first.')}
             </p>
             <div>
               <div className="summary-line">
-                <span>Medicines</span>
+                <span>{t('Medicines')}</span>
                 <span>{formatMoney(selected.total)}</span>
               </div>
               <div className="summary-line">
-                <span>Delivery fee</span>
+                <span>{t('Delivery fee')}</span>
                 <span>{formatMoney(selected.delivery_fee)}</span>
               </div>
               <div className="summary-line">
-                <span>Deposit already paid online</span>
+                <span>{t('Deposit already paid online')}</span>
                 <span>− {formatMoney(selected.deposit_amount)}</span>
               </div>
               <div className="summary-line summary-total">
-                <span>Cash taken</span>
+                <span>{t('Cash taken')}</span>
                 <span>{formatMoney(selected.amount_due ?? selected.grand_total)}</span>
               </div>
             </div>
@@ -387,8 +397,8 @@ export default function OrderQueue() {
       {/* ---------------------------- Complete ---------------------------- */}
       {selected && dialog.type === 'complete' && (
         <ConfirmDialog
-          title={`Pick up order #${selected.id}`}
-          confirmLabel="Mark as picked up"
+          title={t('Pick up order #{id}', { id: selected.id })}
+          confirmLabel={t('Mark as picked up')}
           loading={busy}
           error={actionError}
           confirmDisabled={selected.needs_prescription && !prescriptionChecked}
@@ -396,43 +406,43 @@ export default function OrderQueue() {
             run(
               'complete',
               { payment_method: paymentMethod, prescription_checked: prescriptionChecked },
-              `Order #${selected.id} completed: ${formatMoney(selected.amount_due ?? selected.total)} taken, deposit deducted`
+              t('Order #{id} completed: {amount} taken, deposit deducted', { id: selected.id, amount: formatMoney(selected.amount_due ?? selected.total) })
             )
           }
           onClose={() => open('detail', selected)}
         >
           <div className="stack">
             <p>
-              Hand the order to <strong>{selected.pickup_name}</strong> ({selected.pickup_phone}).
-              Stock is deducted now, from the batches that expire first.
+              {t('Hand the order to {name} ({phone}).', { name: selected.pickup_name, phone: selected.pickup_phone })}{' '}
+              {t('Stock is deducted now, from the batches that expire first.')}
             </p>
             {/* Receipt lines: the deposit paid online is taken off the amount to pay now. */}
             <div>
               <div className="summary-line">
-                <span>Order total</span>
+                <span>{t('Order total')}</span>
                 <span>{formatMoney(selected.total)}</span>
               </div>
               <div className="summary-line">
-                <span>Deposit already paid online</span>
+                <span>{t('Deposit already paid online')}</span>
                 <span>− {formatMoney(selected.deposit_amount)}</span>
               </div>
               <div className="summary-line summary-total">
-                <span>To take now</span>
+                <span>{t('To take now')}</span>
                 <span>{formatMoney(selected.amount_due ?? selected.total)}</span>
               </div>
             </div>
             <label className="field">
-              <span className="field-label">Payment method</span>
+              <span className="field-label">{t('Payment method')}</span>
               <select className="input" value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value)}>
-                <option value="cash">Cash</option>
-                <option value="card">Card</option>
+                <option value="cash">{t('Cash')}</option>
+                <option value="card">{t('Card')}</option>
               </select>
             </label>
             {/* The server refuses the pickup of an Rx order unless this is ticked. */}
             {selected.needs_prescription && (
               <label className="checkbox">
                 <input type="checkbox" checked={prescriptionChecked} onChange={(event) => setPrescriptionChecked(event.target.checked)} />
-                Prescription checked (required: this order has a prescription-only medicine)
+                {t('Prescription checked (required: this order has a prescription-only medicine)')}
               </label>
             )}
           </div>

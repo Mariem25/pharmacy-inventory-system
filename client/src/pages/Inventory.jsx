@@ -8,6 +8,7 @@ import { Badge, Button, PageHeader, Pagination, RxBadge, SearchInput } from '../
 import { DataTable, EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
 import { BatchAdjustDialog } from '../components/BatchAdjustDialog';
 import { expiryBadge, formatDate, formatMoney, pluralize, stockBadge } from '../format';
+import { t } from '../i18n';
 
 const PAGE_SIZE = 50;
 
@@ -17,8 +18,8 @@ function SortHeader({ label, sortKey, sort, onSort }) {
   const nextDirection = active && sort.direction === 'asc' ? 'desc' : 'asc';
   return (
     <button className="th-sort" onClick={() => onSort({ key: sortKey, direction: nextDirection })}>
-      {label}
-      {active && (sort.direction === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />)}
+      {t(label)}
+      {active && (sort.direction === 'asc' ? <ArrowUp size={12} aria-label={t('ascending')} /> : <ArrowDown size={12} aria-label={t('descending')} />)}
     </button>
   );
 }
@@ -35,8 +36,8 @@ function BatchRows({ product, onStockChanged }) {
     return (
       <EmptyState
         boxed={false}
-        message="No batches yet. Receive the first delivery to add stock."
-        action={<Button to={`/inventory/${product.id}/receive`}>Receive batch</Button>}
+        message={t('No batches yet. Receive the first delivery to add stock.')}
+        action={<Button to={`/inventory/${product.id}/receive`}>{t('Receive batch')}</Button>}
       />
     );
   }
@@ -47,35 +48,35 @@ function BatchRows({ product, onStockChanged }) {
         <table className="table">
           <thead>
             <tr>
-              <th>Batch number</th>
-              <th>Supplier</th>
-              <th>Expiry date</th>
-              <th>Status</th>
-              <th className="num">Remaining</th>
-              <th className="num">Cost per box</th>
-              <th>Received</th>
+              <th>{t('Batch number')}</th>
+              <th>{t('Supplier')}</th>
+              <th>{t('Expiry date')}</th>
+              <th>{t('Status')}</th>
+              <th className="num">{t('Remaining')}</th>
+              <th className="num">{t('Cost per box')}</th>
+              <th>{t('Received')}</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {data.batches.map((batch) => {
-              const badge = batch.quantity_remaining === 0 ? { label: 'Empty', color: 'gray' } : expiryBadge(batch.days_left);
+              const badge = batch.quantity_remaining === 0 ? { label: t('Empty'), color: 'gray' } : expiryBadge(batch.days_left);
               return (
                 <tr key={batch.id}>
                   <td>{batch.batch_number}</td>
                   <td>{batch.supplier_name}</td>
                   <td className="nowrap">{formatDate(batch.expiry_date)}</td>
-                  <td>{badge ? <Badge color={badge.color}>{badge.label}</Badge> : <Badge color="green">OK</Badge>}</td>
+                  <td>{badge ? <Badge color={badge.color}>{badge.label}</Badge> : <Badge color="green">{t('OK')}</Badge>}</td>
                   <td className="num">{batch.quantity_remaining}</td>
                   <td className="num">{formatMoney(batch.purchase_cost)}</td>
                   <td className="nowrap">{formatDate(batch.received_at)}</td>
                   <td className="actions">
                     <Button variant="ghost" small onClick={() => setDialog({ batch, mode: 'adjust' })}>
-                      Adjust
+                      {t('Adjust')}
                     </Button>
                     {batch.quantity_remaining > 0 && (
                       <Button variant="ghost" small onClick={() => setDialog({ batch, mode: 'writeoff' })}>
-                        Write off
+                        {t('Write off')}
                       </Button>
                     )}
                   </td>
@@ -131,7 +132,7 @@ export default function Inventory() {
   });
 
   const columns = [
-    { label: 'Details', header: <span className="visually-hidden">Batch details</span>, width: 52 },
+    { label: 'Details', header: <span className="visually-hidden">{t('Batch details')}</span>, width: 52 },
     { label: 'Product', header: <SortHeader label="Product" sortKey="name" sort={sort} onSort={setSort} /> },
     { label: 'Category' },
     { label: 'On hand', num: true, header: <SortHeader label="On hand" sortKey="on_hand" sort={sort} onSort={setSort} /> },
@@ -139,7 +140,7 @@ export default function Inventory() {
     { label: 'Available', num: true, header: <SortHeader label="Available" sortKey="available" sort={sort} onSort={setSort} /> },
     { label: 'Status' },
     { label: 'Price', num: true, header: <SortHeader label="Price" sortKey="price" sort={sort} onSort={setSort} /> },
-    { label: 'Actions', header: <span className="visually-hidden">Actions</span> },
+    { label: 'Actions', header: <span className="visually-hidden">{t('Actions')}</span> },
   ];
 
   // Changing a filter goes back to the first page.
@@ -151,18 +152,18 @@ export default function Inventory() {
   return (
     <>
       <PageHeader
-        title="Inventory"
+        title={t('Inventory')}
         action={
           <Button variant="primary" icon={Plus} to="/inventory/new">
-            Add product
+            {t('Add product')}
           </Button>
         }
       />
 
       <div className="toolbar">
-        <SearchInput className="toolbar-search" value={search} onChange={changeFilter(setSearch)} placeholder="Search by name or ingredient" label="Search products" />
-        <select className="input" value={categoryId} onChange={(event) => changeFilter(setCategoryId)(event.target.value)} aria-label="Filter by category">
-          <option value="">All categories</option>
+        <SearchInput className="toolbar-search" value={search} onChange={changeFilter(setSearch)} placeholder={t('Search by name or ingredient')} label={t('Search products')} />
+        <select className="input" value={categoryId} onChange={(event) => changeFilter(setCategoryId)(event.target.value)} aria-label={t('Filter by category')}>
+          <option value="">{t('All categories')}</option>
           {(categories.data?.categories || []).map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
@@ -171,7 +172,7 @@ export default function Inventory() {
         </select>
         <label className="checkbox">
           <input type="checkbox" checked={includeInactive} onChange={(event) => changeFilter(setIncludeInactive)(event.target.checked)} />
-          Show inactive
+          {t('Show inactive')}
         </label>
         {data && <span className="toolbar-count">{pluralize(data.total, 'product')}</span>}
       </div>
@@ -184,14 +185,14 @@ export default function Inventory() {
         isEmpty={products.length === 0}
         emptyMessage={
           search || categoryId
-            ? 'No products match this search.'
-            : 'No products yet. Add the first product, then receive a batch to give it stock.'
+            ? t('No products match this search.')
+            : t('No products yet. Add the first product, then receive a batch to give it stock.')
         }
-        emptyAction={!search && !categoryId && <Button to="/inventory/new">Add product</Button>}
+        emptyAction={!search && !categoryId && <Button to="/inventory/new">{t('Add product')}</Button>}
       >
         {products.map((product) => {
           const expanded = expandedId === product.id;
-          const badge = product.is_active ? stockBadge(product) : { label: 'Inactive', color: 'gray' };
+          const badge = product.is_active ? stockBadge(product) : { label: t('Inactive'), color: 'gray' };
           return (
             <Fragment key={product.id}>
               <tr className="data-row">
@@ -199,7 +200,7 @@ export default function Inventory() {
                   <button
                     className="expand-btn"
                     aria-expanded={expanded}
-                    aria-label={`${expanded ? 'Hide' : 'Show'} batches of ${product.name} ${product.dosage}`}
+                    aria-label={(expanded ? t('Hide batches of {product}') : t('Show batches of {product}')).replace('{product}', `${product.name} ${product.dosage}`)}
                     onClick={() => setExpandedId(expanded ? null : product.id)}
                   >
                     <ChevronRight size={16} aria-hidden="true" />
@@ -222,10 +223,10 @@ export default function Inventory() {
                 <td className="num">{formatMoney(product.price)}</td>
                 <td className="actions">
                   <Button variant="ghost" small to={`/inventory/${product.id}/receive`}>
-                    Receive batch
+                    {t('Receive batch')}
                   </Button>
                   <Button variant="ghost" small to={`/inventory/${product.id}/edit`}>
-                    Edit
+                    {t('Edit')}
                   </Button>
                 </td>
               </tr>

@@ -21,8 +21,10 @@ import { logout, STAFF_ROLES, MANAGER_ROLES } from '../store/authSlice';
 import { fetchCounts } from '../store/countsSlice';
 import { Badge } from '../components/ui';
 import { ROLE_LABELS } from '../format';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { t } from '../i18n';
 
-// Every staff page, with the roles that may open it. The sidebar shows
+// Every staff page, with the roles that may open it (labels in English, translated with t() below). The sidebar shows
 // only the pages the logged-in role can use. (The server checks the role
 // again on every request; this list is only about what to display.)
 const NAV_ITEMS = [
@@ -67,21 +69,21 @@ export function StaffLayout() {
       <aside className="sidebar">
         <div className="sidebar-brand">
           Pharmacie du Jasmin
-          <small>Staff</small>
+          <small>{t('Staff')}</small>
         </div>
 
-        <nav className="sidebar-nav" aria-label="Main">
+        <nav className="sidebar-nav" aria-label={t('Main')}>
           {NAV_ITEMS.filter((item) => item.roles.includes(user.role)).map((item) => {
             const number = item.count && badgeNumbers ? badgeNumbers[item.count] : null;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
-                title={item.label}
+                title={t(item.label)}
                 className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               >
                 <item.icon size={20} aria-hidden="true" />
-                <span className="nav-label">{item.label}</span>
+                <span className="nav-label">{t(item.label)}</span>
                 {/* Gray when zero, orange when something is waiting. */}
                 {number !== null && <Badge color={number > 0 ? 'orange' : 'gray'}>{number}</Badge>}
               </NavLink>
@@ -90,13 +92,16 @@ export function StaffLayout() {
         </nav>
 
         <div className="sidebar-user">
+          <div className="sidebar-language">
+            <LanguageSwitcher compact />
+          </div>
           <div className="sidebar-user-name">
             <strong>{user.name}</strong>
             {ROLE_LABELS[user.role]}
           </div>
-          <button className="nav-item" style={{ width: '100%', border: 'none', background: 'none', cursor: 'pointer' }} onClick={handleLogout} title="Log out">
+          <button className="nav-item" style={{ width: '100%', border: 'none', background: 'none', cursor: 'pointer' }} onClick={handleLogout} title={t('Log out')}>
             <LogOut size={20} aria-hidden="true" />
-            <span className="nav-label" style={{ textAlign: 'left' }}>Log out</span>
+            <span className="nav-label" style={{ textAlign: 'start' }}>{t('Log out')}</span>
           </button>
         </div>
       </aside>

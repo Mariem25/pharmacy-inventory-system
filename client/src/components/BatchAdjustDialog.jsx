@@ -9,6 +9,7 @@ import { Modal } from './Modal';
 import { Button } from './ui';
 import { TextField } from './Field';
 import { pluralize } from '../format';
+import { t } from '../i18n';
 
 // mode 'writeoff': removes every remaining box (expired or damaged stock).
 // mode 'adjust':   adds or removes a number of boxes (stock count correction).
@@ -17,7 +18,7 @@ export function BatchAdjustDialog({ batch, productName, mode, onDone, onClose })
   const dispatch = useDispatch();
   const isWriteOff = mode === 'writeoff';
   const [change, setChange] = useState('');
-  const [reason, setReason] = useState(isWriteOff && batch.days_left < 0 ? 'Expired' : '');
+  const [reason, setReason] = useState(isWriteOff && batch.days_left < 0 ? t('Expired') : '');
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
 
@@ -32,8 +33,11 @@ export function BatchAdjustDialog({ batch, productName, mode, onDone, onClose })
       dispatch(
         showToast(
           isWriteOff
-            ? `Batch ${batch.batch_number} written off: ${pluralize(batch.quantity_remaining, 'box', 'boxes')} removed`
-            : `Batch ${batch.batch_number} adjusted by ${quantityChange > 0 ? '+' : ''}${quantityChange}`
+            ? t('Batch {batch} written off: {boxes} removed', {
+                batch: batch.batch_number,
+                boxes: pluralize(batch.quantity_remaining, 'box', 'boxes'),
+              })
+            : t('Batch {batch} adjusted by {change}', { batch: batch.batch_number, change: `${quantityChange > 0 ? '+' : ''}${quantityChange}` })
         )
       );
       dispatch(fetchCounts()); // the alerts badge may have changed
@@ -47,47 +51,49 @@ export function BatchAdjustDialog({ batch, productName, mode, onDone, onClose })
   }
 
   return (
-    <Modal title={isWriteOff ? 'Write off batch' : 'Adjust stock'} onClose={saving ? () => {} : onClose}>
+    <Modal title={isWriteOff ? t('Write off batch') : t('Adjust stock')} onClose={saving ? () => {} : onClose}>
       <form className="stack" onSubmit={handleSubmit} noValidate>
         <p>
           {isWriteOff ? (
-            <>
-              Writing off removes all <strong>{pluralize(batch.quantity_remaining, 'box', 'boxes')}</strong> of batch{' '}
-              <strong>{batch.batch_number}</strong> ({productName}) from stock. This cannot be undone.
-            </>
+            t('Writing off removes all {boxes} of batch {batch} ({product}) from stock. This cannot be undone.', {
+              boxes: pluralize(batch.quantity_remaining, 'box', 'boxes'),
+              batch: batch.batch_number,
+              product: productName,
+            })
           ) : (
-            <>
-              Batch <strong>{batch.batch_number}</strong> ({productName}) has{' '}
-              <strong>{pluralize(batch.quantity_remaining, 'box', 'boxes')}</strong>. Enter how many to add or remove.
-            </>
+            t('Batch {batch} ({product}) has {boxes}. Enter how many to add or remove.', {
+              boxes: pluralize(batch.quantity_remaining, 'box', 'boxes'),
+              batch: batch.batch_number,
+              product: productName,
+            })
           )}
         </p>
         {!isWriteOff && (
           <TextField
-            label="Change in boxes"
+            label={t('Change in boxes')}
             required
             numeric
             type="number"
-            help="Negative to remove (for example -3), positive to add."
+            help={t('Negative to remove (for example -3), positive to add.')}
             error={errors.quantity_change}
             value={change}
             onChange={(event) => setChange(event.target.value)}
           />
         )}
         <TextField
-          label="Reason"
+          label={t('Reason')}
           required
-          help="Saved with your name in the stock adjustment record."
+          help={t('Saved with your name in the stock adjustment record.')}
           error={errors.reason}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
         <div className="modal-actions">
           <Button onClick={onClose} disabled={saving}>
-            Go back
+            {t('Go back')}
           </Button>
           <Button type="submit" variant={isWriteOff ? 'danger' : 'primary'} loading={saving}>
-            {isWriteOff ? 'Write off batch' : 'Adjust stock'}
+            {isWriteOff ? t('Write off batch') : t('Adjust stock')}
           </Button>
         </div>
       </form>

@@ -8,6 +8,7 @@ import { MANAGER_ROLES } from '../store/authSlice';
 import { Alert, PageHeader } from '../components/ui';
 import { ErrorState } from '../components/States';
 import { formatMoney, pluralize } from '../format';
+import { t } from '../i18n';
 
 // One stat card. With `to`, the whole card is a link to the matching list.
 function StatCard({ title, value, context, to }) {
@@ -35,7 +36,7 @@ export default function Dashboard() {
   if (error) {
     return (
       <>
-        <PageHeader title="Dashboard" />
+        <PageHeader title={t('Dashboard')} />
         <ErrorState error={error} onRetry={reload} />
       </>
     );
@@ -44,8 +45,8 @@ export default function Dashboard() {
   if (loading) {
     return (
       <>
-        <PageHeader title="Dashboard" />
-        <div className="stat-grid" aria-busy="true" aria-label="Loading">
+        <PageHeader title={t('Dashboard')} />
+        <div className="stat-grid" aria-busy="true" aria-label={t('Loading')}>
           {Array.from({ length: 8 }, (_, index) => (
             <div key={index} className="skeleton-block" style={{ height: 104 }} />
           ))}
@@ -56,71 +57,73 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader title="Dashboard" />
+      <PageHeader title={t('Dashboard')} />
 
       <div className="stack">
         {canManageStock && data.expired_count > 0 && (
           <Alert type="warning">
-            {pluralize(data.expired_count, 'expired batch still has', 'expired batches still have')} stock on the shelf.{' '}
-            <Link to="/alerts#expired">View expired batches</Link>
+            {t('{batches} stock on the shelf.', {
+              batches: pluralize(data.expired_count, 'expired batch still has', 'expired batches still have'),
+            })}{' '}
+            <Link to="/alerts#expired">{t('View expired batches')}</Link>
           </Alert>
         )}
 
         <section>
-          <h2 style={{ marginBottom: 12 }}>Orders</h2>
+          <h2 style={{ marginBottom: 12 }}>{t('Orders')}</h2>
           <div className="stat-grid">
             <StatCard
-              title="Pending orders"
+              title={t('Pending orders')}
               value={data.pending_orders}
-              context={data.pending_orders > 0 ? 'Waiting for a pharmacist' : 'Nothing waiting for approval'}
+              context={data.pending_orders > 0 ? t('Waiting for a pharmacist') : t('Nothing waiting for approval')}
               to="/orders?status=pending"
             />
             <StatCard
-              title="Approved, to pack"
+              title={t('Approved, to pack')}
               value={data.approved_orders}
-              context="Stock is reserved for these"
+              context={t('Stock is reserved for these')}
               to="/orders?status=approved"
             />
             <StatCard
-              title="Ready for pickup"
+              title={t('Ready for pickup')}
               value={data.ready_orders}
-              context="Packed, waiting for the customer"
+              context={t('Packed, waiting for the customer')}
               to="/orders?status=ready"
             />
             <StatCard
-              title="Sales today"
+              title={t('Sales today')}
               value={data.sales_today_count}
-              context={`${formatMoney(data.sales_today_total)} taken today`}
+              context={t('{amount} taken today', { amount: formatMoney(data.sales_today_total) })}
               to={canManageStock ? '/reports' : undefined}
             />
           </div>
         </section>
 
         <section>
-          <h2 style={{ marginBottom: 12 }}>Stock alerts</h2>
+          <h2 style={{ marginBottom: 12 }}>{t('Stock alerts')}</h2>
           <div className="stat-grid">
             <StatCard
-              title="Customers to call"
+              title={t('Customers to call')}
               value={data.to_call_count}
-              context="Waiting-list products back in stock"
+              context={t('Waiting-list products back in stock')}
               to={canManageStock ? '/alerts?tab=calls' : undefined}
             />
             <StatCard
-              title="Low stock"
+              title={t('Low stock')}
               value={data.low_stock_count}
-              context={`${pluralize(data.low_stock_count, 'product')} below the threshold`}
+              context={t('{products} below the threshold', { products: pluralize(data.low_stock_count, 'product') })}
               to={canManageStock ? '/alerts#low-stock' : undefined}
             />
             <StatCard
-              title="Expiring soon"
+              title={t('Expiring soon')}
               value={data.expiring_count}
-              context={`${pluralize(data.expiring_count, 'batch expires', 'batches expire')} within 30 days`}
+              context={t('{batches} within 30 days', { batches: pluralize(data.expiring_count, 'batch expires', 'batches expire') })}
               to={canManageStock ? '/alerts#expiring' : undefined}
             />
             <StatCard
-              title="Expired"
+              title={t('Expired')}
               value={data.expired_count}
-              context={`${pluralize(data.expired_count, 'batch', 'batches')} to write off`}
+              context={t('{batches} to write off', { batches: pluralize(data.expired_count, 'batch', 'batches') })}
               to={canManageStock ? '/alerts#expired' : undefined}
             />
           </div>

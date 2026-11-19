@@ -9,6 +9,7 @@ import { Alert, Button, PageHeader } from '../components/ui';
 import { SelectField, TextAreaField, TextField, useForm } from '../components/Field';
 import { ConfirmDialog } from '../components/Modal';
 import { ErrorState, SkeletonBlocks } from '../components/States';
+import { t } from '../i18n';
 
 const EMPTY_PRODUCT = {
   name: '',
@@ -57,10 +58,10 @@ export default function ProductForm() {
   const handleSubmit = form.submit(async (values) => {
     if (isEdit) {
       await api.put(`/products/${id}`, values);
-      dispatch(showToast(`Product saved: ${values.name} ${values.dosage}`));
+      dispatch(showToast(t('Product saved: {product}', { product: `${values.name} ${values.dosage}` })));
     } else {
       await api.post('/products', values);
-      dispatch(showToast(`Product added: ${values.name} ${values.dosage}. Receive a batch to give it stock.`));
+      dispatch(showToast(t('Product added: {product}. Receive a batch to give it stock.', { product: `${values.name} ${values.dosage}` })));
     }
     navigate('/inventory');
   });
@@ -74,7 +75,7 @@ export default function ProductForm() {
       } else {
         await api.del(`/products/${id}`);
       }
-      dispatch(showToast(isActive ? `${product.name} is active again` : `${product.name} deactivated`));
+      dispatch(showToast(isActive ? t('{product} is active again', { product: product.name }) : t('{product} deactivated', { product: product.name })));
       navigate('/inventory');
     } catch (err) {
       setDeactivateError(err.message);
@@ -83,8 +84,8 @@ export default function ProductForm() {
     }
   }
 
-  const title = isEdit ? 'Edit product' : 'Add product';
-  const breadcrumb = [{ label: 'Inventory', to: '/inventory' }, { label: title }];
+  const title = isEdit ? t('Edit product') : t('Add product');
+  const breadcrumb = [{ label: t('Inventory'), to: '/inventory' }, { label: title }];
 
   if (existing.loading || categories.loading) {
     return (
@@ -112,27 +113,27 @@ export default function ProductForm() {
       <form className="form" onSubmit={handleSubmit} noValidate>
         {form.error && <Alert type="error">{form.error}</Alert>}
         {isEdit && !product.is_active && (
-          <Alert type="warning">This product is inactive. Customers cannot see it and it cannot be sold.</Alert>
+          <Alert type="warning">{t('This product is inactive. Customers cannot see it and it cannot be sold.')}</Alert>
         )}
 
-        <TextField label="Name" required error={form.errors.name} {...form.field('name')} />
-        <TextField label="Active ingredient" required error={form.errors.active_ingredient} {...form.field('active_ingredient')} />
-        <TextField label="Dosage" required help="For example 500 mg" error={form.errors.dosage} {...form.field('dosage')} />
-        <TextField label="Form" required help="For example Tablet, box of 16" error={form.errors.form} {...form.field('form')} />
+        <TextField label={t('Name')} required error={form.errors.name} {...form.field('name')} />
+        <TextField label={t('Active ingredient')} required error={form.errors.active_ingredient} {...form.field('active_ingredient')} />
+        <TextField label={t('Dosage')} required help={t('For example 500 mg')} error={form.errors.dosage} {...form.field('dosage')} />
+        <TextField label={t('Form')} required help={t('For example Tablet, box of 16')} error={form.errors.form} {...form.field('form')} />
         <SelectField
-          label="Category"
+          label={t('Category')}
           required
-          placeholder="Choose a category"
+          placeholder={t('Choose a category')}
           options={categories.data.categories.map((category) => ({ value: category.id, label: category.name }))}
           error={form.errors.category_id}
           {...form.field('category_id')}
         />
-        <TextField label="Price (TND)" required numeric help="Up to 3 decimals, for example 2.150" error={form.errors.price} {...form.field('price')} />
+        <TextField label={t('Price (TND)')} required numeric help={t('Up to 3 decimals, for example 2.150')} error={form.errors.price} {...form.field('price')} />
         <TextField
-          label="Low-stock threshold"
+          label={t('Low-stock threshold')}
           required
           numeric
-          help="An alert appears when available stock falls below this number of boxes."
+          help={t('An alert appears when available stock falls below this number of boxes.')}
           error={form.errors.low_stock_threshold}
           {...form.field('low_stock_threshold')}
         />
@@ -143,20 +144,20 @@ export default function ProductForm() {
             checked={form.values.requires_prescription}
             onChange={form.field('requires_prescription').onChange}
           />
-          Prescription required (the prescription is checked when the order is collected)
+          {t('Prescription required (the prescription is checked when the order is collected)')}
         </label>
-        <TextAreaField label="Description" help="Shown to customers on the product page." error={form.errors.description} {...form.field('description')} />
+        <TextAreaField label={t('Description')} help={t('Shown to customers on the product page.')} error={form.errors.description} {...form.field('description')} />
 
         <div className="form-actions">
           <Button type="submit" variant="primary" loading={form.submitting}>
-            {isEdit ? 'Save product' : 'Add product'}
+            {isEdit ? t('Save product') : t('Add product')}
           </Button>
-          <Button to="/inventory">Cancel</Button>
+          <Button to="/inventory">{t('Cancel')}</Button>
           <span className="spacer" />
-          {isEdit && product.is_active && <Button onClick={() => setConfirmDeactivate(true)}>Deactivate product</Button>}
+          {isEdit && product.is_active && <Button onClick={() => setConfirmDeactivate(true)}>{t('Deactivate product')}</Button>}
           {isEdit && !product.is_active && (
             <Button loading={deactivating} onClick={() => setActive(true)}>
-              Reactivate product
+              {t('Reactivate product')}
             </Button>
           )}
         </div>
@@ -164,16 +165,17 @@ export default function ProductForm() {
 
       {confirmDeactivate && (
         <ConfirmDialog
-          title="Deactivate product"
-          confirmLabel="Deactivate product"
+          title={t('Deactivate product')}
+          confirmLabel={t('Deactivate product')}
           danger
           loading={deactivating}
           error={deactivateError}
           onConfirm={() => setActive(false)}
           onClose={() => setConfirmDeactivate(false)}
         >
-          {product.name} {product.dosage} will disappear from the catalog and can no longer be sold or ordered. Its batches
-          and past sales are kept, and you can reactivate it later from the inventory (tick "Show inactive").
+          {t('{product} will disappear from the catalog and can no longer be sold or ordered. Its batches and past sales are kept, and you can reactivate it later from the inventory (tick "Show inactive").', {
+            product: `${product.name} ${product.dosage}`,
+          })}
         </ConfirmDialog>
       )}
     </>

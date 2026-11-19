@@ -376,3 +376,18 @@ textarea {
   font-size: 13px;
   color: var(--steel);
 }
+
+/* Language switcher in the staff sidebar (hidden when the sidebar shows icons only) */
+.sidebar-language {
+  padding: 0 var(--space-xs) var(--space-xs);
+}
+
+@media (max-width: 1100px) {
+  .sidebar-language .language-switcher svg {
+    display: none;
+  }
+  .sidebar-language select {
+    padding: 4px 2px;
+    font-size: 12px;
+  }
+}

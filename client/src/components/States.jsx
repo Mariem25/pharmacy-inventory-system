@@ -58,7 +58,7 @@ export function DataTable({ columns, loading, error, onRetry, isEmpty, emptyMess
           <tr>
             {columns.map((column, index) => (
               <th key={column.label || index} className={column.num ? 'num' : undefined} style={{ width: column.width }}>
-                {column.header || column.label}
+                {column.header || t(column.label)}
               </th>
             ))}
           </tr>

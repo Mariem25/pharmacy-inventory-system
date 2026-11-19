@@ -5,6 +5,7 @@ import { useApi } from '../hooks/useApi';
 import { Badge, PageHeader } from '../components/ui';
 import { DataTable } from '../components/States';
 import { formatDate, formatMoney } from '../format';
+import { t } from '../i18n';
 
 // A plain bar showing a value as a share of the largest value in the table.
 function Bar({ value, max }) {
@@ -33,24 +34,24 @@ export default function Reports() {
 
   return (
     <>
-      <PageHeader title="Reports" />
+      <PageHeader title={t('Reports')} />
 
       <div className="toolbar">
-        <select className="input" value={days} onChange={(event) => setDays(event.target.value)} aria-label="Period">
-          <option value="7">Last 7 days</option>
-          <option value="30">Last 30 days</option>
-          <option value="90">Last 90 days</option>
+        <select className="input" value={days} onChange={(event) => setDays(event.target.value)} aria-label={t('Period')}>
+          <option value="7">{t('Last 7 days')}</option>
+          <option value="30">{t('Last 30 days')}</option>
+          <option value="90">{t('Last 90 days')}</option>
         </select>
-        <select className="input" value={group} onChange={(event) => setGroup(event.target.value)} aria-label="Group sales by">
-          <option value="day">Sales per day</option>
-          <option value="week">Sales per week</option>
+        <select className="input" value={group} onChange={(event) => setGroup(event.target.value)} aria-label={t('Group sales by')}>
+          <option value="day">{t('Sales per day')}</option>
+          <option value="week">{t('Sales per week')}</option>
         </select>
-        {sales.data && <span className="toolbar-count">{formatMoney(periodTotal)} in this period</span>}
+        {sales.data && <span className="toolbar-count">{t('{amount} in this period', { amount: formatMoney(periodTotal) })}</span>}
       </div>
 
       <section className="section">
         <div className="section-title">
-          <h2>Sales per {group}</h2>
+          <h2>{group === 'week' ? t('Sales per week') : t('Sales per day')}</h2>
         </div>
         <DataTable
           columns={[{ label: group === 'week' ? 'Week starting' : 'Date' }, { label: 'Sales', num: true }, { label: 'Total', num: true }, { label: 'Share of best period' }]}
@@ -59,7 +60,7 @@ export default function Reports() {
           onRetry={sales.reload}
           skeletonRows={4}
           isEmpty={salesRows.length === 0}
-          emptyMessage="No sales in this period. Sales made at the point of sale and completed pickups appear here."
+          emptyMessage={t('No sales in this period. Sales made at the point of sale and completed pickups appear here.')}
         >
           {salesRows.map((row) => (
             <tr key={row.period} className="data-row">
@@ -76,7 +77,7 @@ export default function Reports() {
 
       <section className="section">
         <div className="section-title">
-          <h2>Best-selling products</h2>
+          <h2>{t('Best-selling products')}</h2>
         </div>
         <DataTable
           columns={[{ label: 'Rank', width: 72 }, { label: 'Product' }, { label: 'Boxes sold', num: true }, { label: 'Revenue', num: true }, { label: 'Share of best seller' }]}
@@ -85,7 +86,7 @@ export default function Reports() {
           onRetry={top.reload}
           skeletonRows={4}
           isEmpty={topRows.length === 0}
-          emptyMessage="No products were sold in this period."
+          emptyMessage={t('No products were sold in this period.')}
         >
           {topRows.map((row, index) => (
             <tr key={row.id} className="data-row">
@@ -105,19 +106,19 @@ export default function Reports() {
 
       <section className="section">
         <div className="section-title">
-          <h2>Value of stock expiring soon</h2>
+          <h2>{t('Value of stock expiring soon')}</h2>
         </div>
         {expiring.data && (
           <div className="stat-grid" style={{ marginBottom: 12 }}>
             <div className="card stat-card">
-              <span className="label-upper">Expiring within 30 days</span>
+              <span className="label-upper">{t('Expiring within 30 days')}</span>
               <span className="stat-number">{formatMoney(expiring.data.expiring_value)}</span>
-              <span className="caption">Purchase cost of stock still sellable</span>
+              <span className="caption">{t('Purchase cost of stock still sellable')}</span>
             </div>
             <div className="card stat-card">
-              <span className="label-upper">Already expired</span>
+              <span className="label-upper">{t('Already expired')}</span>
               <span className="stat-number">{formatMoney(expiring.data.expired_value)}</span>
-              <span className="caption">Purchase cost of stock to write off</span>
+              <span className="caption">{t('Purchase cost of stock to write off')}</span>
             </div>
           </div>
         )}
@@ -128,7 +129,7 @@ export default function Reports() {
           onRetry={expiring.reload}
           skeletonRows={4}
           isEmpty={batches.length === 0}
-          emptyMessage="No stock is expired or expiring within 30 days."
+          emptyMessage={t('No stock is expired or expiring within 30 days.')}
         >
           {batches.map((batch) => (
             <tr key={`${batch.name}-${batch.batch_number}`} className="data-row">
@@ -137,7 +138,7 @@ export default function Reports() {
               </td>
               <td>{batch.batch_number}</td>
               <td className="nowrap">{formatDate(batch.expiry_date)}</td>
-              <td>{batch.is_expired ? <Badge color="red">Expired</Badge> : <Badge color="orange">Expiring soon</Badge>}</td>
+              <td>{batch.is_expired ? <Badge color="red">{t('Expired')}</Badge> : <Badge color="orange">{t('Expiring soon')}</Badge>}</td>
               <td className="num">{batch.quantity_remaining}</td>
               <td className="num">{formatMoney(batch.purchase_cost)}</td>
               <td className="num">{formatMoney(batch.value)}</td>

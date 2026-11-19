@@ -11,6 +11,7 @@ import { Alert, Badge, Button, PageHeader } from '../components/ui';
 import { DataTable, ErrorState, SkeletonBlocks } from '../components/States';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { formatDate, formatMoney, pluralize, PURCHASE_ORDER_STATUS } from '../format';
+import { t } from '../i18n';
 
 const lineSummary = (order) => order.items.map((item) => `${item.quantity} × ${item.name} ${item.dosage}`).join(', ');
 
@@ -33,15 +34,15 @@ function NewOrderDialog({ onDone, onClose }) {
   async function handleSubmit(event) {
     event.preventDefault();
     // Simple checks here for quick feedback; the server validates again.
-    if (!supplierId) return setFormError('Choose a supplier.');
+    if (!supplierId) return setFormError(t('Choose a supplier.'));
     if (lines.some((line) => !line.product_id || !line.quantity || line.unit_cost === '')) {
-      return setFormError('Fill in the product, quantity and unit cost on every line.');
+      return setFormError(t('Fill in the product, quantity and unit cost on every line.'));
     }
     setSaving(true);
     setFormError('');
     try {
       const { id } = await api.post('/purchase-orders', { supplier_id: supplierId, items: lines });
-      dispatch(showToast(`Purchase order #${id} created as a draft`));
+      dispatch(showToast(t('Purchase order #{id} created as a draft', { id })));
       onDone();
     } catch (err) {
       const firstFieldProblem = Object.values(err.details)[0];
@@ -52,16 +53,16 @@ function NewOrderDialog({ onDone, onClose }) {
   }
 
   return (
-    <Modal wide title="New purchase order" onClose={saving ? () => {} : onClose}>
+    <Modal wide title={t('New purchase order')} onClose={saving ? () => {} : onClose}>
       {loading && <SkeletonBlocks count={3} />}
       {error && <ErrorState error={error} onRetry={reload} boxed={false} />}
       {data && (
         <form className="stack" onSubmit={handleSubmit} noValidate>
           {formError && <Alert type="error">{formError}</Alert>}
           <label className="field">
-            <span className="field-label">Supplier *</span>
+            <span className="field-label">{t('Supplier')} *</span>
             <select className="input" value={supplierId} onChange={(event) => setSupplierId(event.target.value)}>
-              <option value="">Choose a supplier</option>
+              <option value="">{t('Choose a supplier')}</option>
               {data[0].suppliers.map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.name}
@@ -74,9 +75,9 @@ function NewOrderDialog({ onDone, onClose }) {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Product *</th>
-                  <th className="num" style={{ width: 120 }}>Quantity *</th>
-                  <th className="num" style={{ width: 150 }}>Unit cost (TND) *</th>
+                  <th>{t('Product')} *</th>
+                  <th className="num" style={{ width: 120 }}>{t('Quantity')} *</th>
+                  <th className="num" style={{ width: 150 }}>{t('Unit cost (TND)')} *</th>
                   <th style={{ width: 56 }} />
                 </tr>
               </thead>
@@ -86,17 +87,17 @@ function NewOrderDialog({ onDone, onClose }) {
                     <td>
                       <select
                         className="input input-small"
-                        aria-label={`Product on line ${index + 1}`}
+                        aria-label={t('Product on line {n}', { n: index + 1 })}
                         value={line.product_id}
                         onChange={(event) => updateLine(index, 'product_id', event.target.value)}
                       >
-                        <option value="">Choose a product</option>
+                        <option value="">{t('Choose a product')}</option>
                         {data[1].products
                           // A product can appear on one line only.
                           .filter((p) => String(p.id) === line.product_id || !lines.some((other) => other.product_id === String(p.id)))
                           .map((product) => (
                             <option key={product.id} value={product.id}>
-                              {product.name} {product.dosage} ({product.available} available)
+                              {product.name} {product.dosage} ({t('{count} available', { count: product.available })})
                             </option>
                           ))}
                       </select>
@@ -105,7 +106,7 @@ function NewOrderDialog({ onDone, onClose }) {
                       <input
                         className="input input-small input-num"
                         inputMode="numeric"
-                        aria-label={`Quantity on line ${index + 1}`}
+                        aria-label={t('Quantity on line {n}', { n: index + 1 })}
                         value={line.quantity}
                         onChange={(event) => updateLine(index, 'quantity', event.target.value)}
                       />
@@ -114,7 +115,7 @@ function NewOrderDialog({ onDone, onClose }) {
                       <input
                         className="input input-small input-num"
                         inputMode="decimal"
-                        aria-label={`Unit cost on line ${index + 1}`}
+                        aria-label={t('Unit cost on line {n}', { n: index + 1 })}
                         value={line.unit_cost}
                         onChange={(event) => updateLine(index, 'unit_cost', event.target.value)}
                       />
@@ -123,7 +124,7 @@ function NewOrderDialog({ onDone, onClose }) {
                       <button
                         type="button"
                         className="icon-btn"
-                        aria-label={`Remove line ${index + 1}`}
+                        aria-label={t('Remove line {n}', { n: index + 1 })}
                         disabled={lines.length === 1}
                         onClick={() => setLines((current) => current.filter((_, i) => i !== index))}
                       >
@@ -137,16 +138,16 @@ function NewOrderDialog({ onDone, onClose }) {
           </div>
           <div>
             <Button small icon={Plus} onClick={() => setLines((current) => [...current, { product_id: '', quantity: '', unit_cost: '' }])}>
-              Add line
+              {t('Add line')}
             </Button>
           </div>
 
           <div className="modal-actions">
             <Button onClick={onClose} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={saving}>
-              Create draft
+              {t('Create draft')}
             </Button>
           </div>
         </form>
@@ -172,13 +173,13 @@ function ReceiveDialog({ order, onDone, onClose }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (info.some((entry) => !entry.batch_number.trim() || !entry.expiry_date)) {
-      return setFormError('Enter the batch number and expiry date for every line.');
+      return setFormError(t('Enter the batch number and expiry date for every line.'));
     }
     setSaving(true);
     setFormError('');
     try {
       await api.post(`/purchase-orders/${order.id}/receive`, { items: info });
-      dispatch(showToast(`Purchase order #${order.id} received: ${pluralize(order.items.length, 'batch', 'batches')} added to stock`));
+      dispatch(showToast(t('Purchase order #{id} received: {batches} added to stock', { id: order.id, batches: pluralize(order.items.length, 'batch', 'batches') })));
       dispatch(fetchCounts());
       onDone();
     } catch (err) {
@@ -190,21 +191,23 @@ function ReceiveDialog({ order, onDone, onClose }) {
   }
 
   return (
-    <Modal wide title={`Receive purchase order #${order.id}`} onClose={saving ? () => {} : onClose}>
+    <Modal wide title={t('Receive purchase order #{id}', { id: order.id })} onClose={saving ? () => {} : onClose}>
       <form className="stack" onSubmit={handleSubmit} noValidate>
         <p>
-          Receiving adds {pluralize(order.items.length, 'batch', 'batches')} from {order.supplier_name} to stock. This cannot be
-          undone.
+          {t('Receiving adds {batches} from {supplier} to stock. This cannot be undone.', {
+            batches: pluralize(order.items.length, 'batch', 'batches'),
+            supplier: order.supplier_name,
+          })}
         </p>
         {formError && <Alert type="error">{formError}</Alert>}
         <div className="table-wrap">
           <table className="table">
             <thead>
               <tr>
-                <th>Product</th>
-                <th className="num">Quantity</th>
-                <th>Batch number *</th>
-                <th>Expiry date *</th>
+                <th>{t('Product')}</th>
+                <th className="num">{t('Quantity')}</th>
+                <th>{t('Batch number')} *</th>
+                <th>{t('Expiry date')} *</th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +220,7 @@ function ReceiveDialog({ order, onDone, onClose }) {
                   <td>
                     <input
                       className="input input-small"
-                      aria-label={`Batch number for ${item.name}`}
+                      aria-label={t('Batch number for {name}', { name: item.name })}
                       value={info[index].batch_number}
                       onChange={(event) => update(index, 'batch_number', event.target.value)}
                     />
@@ -226,7 +229,7 @@ function ReceiveDialog({ order, onDone, onClose }) {
                     <input
                       className="input input-small"
                       type="date"
-                      aria-label={`Expiry date for ${item.name}`}
+                      aria-label={t('Expiry date for {name}', { name: item.name })}
                       value={info[index].expiry_date}
                       onChange={(event) => update(index, 'expiry_date', event.target.value)}
                     />
@@ -238,10 +241,10 @@ function ReceiveDialog({ order, onDone, onClose }) {
         </div>
         <div className="modal-actions">
           <Button onClick={onClose} disabled={saving}>
-            Go back
+            {t('Go back')}
           </Button>
           <Button type="submit" variant="primary" loading={saving}>
-            Receive delivery
+            {t('Receive delivery')}
           </Button>
         </div>
       </form>
@@ -268,7 +271,7 @@ export default function PurchaseOrders() {
     setSendError('');
     try {
       await api.post(`/purchase-orders/${dialog.order.id}/send`);
-      dispatch(showToast(`Purchase order #${dialog.order.id} marked as sent`));
+      dispatch(showToast(t('Purchase order #{id} marked as sent', { id: dialog.order.id })));
       closeAndReload();
     } catch (err) {
       setSendError(err.message);
@@ -279,17 +282,17 @@ export default function PurchaseOrders() {
 
   const newButton = (variant) => (
     <Button variant={variant} icon={Plus} onClick={() => setDialog({ type: 'new' })}>
-      New purchase order
+      {t('New purchase order')}
     </Button>
   );
 
   return (
     <>
-      <PageHeader title="Purchase orders" action={newButton('primary')} />
+      <PageHeader title={t('Purchase orders')} action={newButton('primary')} />
 
       <div className="toolbar">
         <Button variant="ghost" to="/suppliers">
-          Go to suppliers
+          {t('Go to suppliers')}
         </Button>
         {data && <span className="toolbar-count">{pluralize(orders.length, 'purchase order')}</span>}
       </div>
@@ -302,13 +305,13 @@ export default function PurchaseOrders() {
           { label: 'Total cost', num: true },
           { label: 'Created' },
           { label: 'Status' },
-          { label: 'Actions', header: <span className="visually-hidden">Actions</span> },
+          { label: 'Actions', header: <span className="visually-hidden">{t('Actions')}</span> },
         ]}
         loading={loading}
         error={error}
         onRetry={reload}
         isEmpty={orders.length === 0}
-        emptyMessage="No purchase orders yet. Create one to restock from a supplier."
+        emptyMessage={t('No purchase orders yet. Create one to restock from a supplier.')}
         emptyAction={newButton('secondary')}
       >
         {orders.map((order) => {
@@ -321,7 +324,7 @@ export default function PurchaseOrders() {
               <td className="num">{formatMoney(order.total_cost)}</td>
               <td>
                 {formatDate(order.created_at)}
-                <span className="cell-sub">by {order.created_by_name}</span>
+                <span className="cell-sub">{t('by {name}', { name: order.created_by_name })}</span>
               </td>
               <td>
                 <Badge color={status.color}>{status.label}</Badge>
@@ -330,12 +333,12 @@ export default function PurchaseOrders() {
               <td className="actions">
                 {order.status === 'draft' && (
                   <Button small onClick={() => setDialog({ type: 'send', order })}>
-                    Mark as sent
+                    {t('Mark as sent')}
                   </Button>
                 )}
                 {order.status === 'sent' && (
                   <Button small onClick={() => setDialog({ type: 'receive', order })}>
-                    Receive delivery
+                    {t('Receive delivery')}
                   </Button>
                 )}
               </td>
@@ -348,15 +351,16 @@ export default function PurchaseOrders() {
       {dialog?.type === 'receive' && <ReceiveDialog order={dialog.order} onClose={() => setDialog(null)} onDone={closeAndReload} />}
       {dialog?.type === 'send' && (
         <ConfirmDialog
-          title={`Send purchase order #${dialog.order.id}`}
-          confirmLabel="Mark as sent"
+          title={t('Send purchase order #{id}', { id: dialog.order.id })}
+          confirmLabel={t('Mark as sent')}
           loading={busy}
           error={sendError}
           onConfirm={sendOrder}
           onClose={() => setDialog(null)}
         >
-          This records that the order was sent to {dialog.order.supplier_name}. A sent order can no longer be changed; the next step
-          is to receive the delivery.
+          {t('This records that the order was sent to {supplier}. A sent order can no longer be changed; the next step is to receive the delivery.', {
+            supplier: dialog.order.supplier_name,
+          })}
         </ConfirmDialog>
       )}
     </>

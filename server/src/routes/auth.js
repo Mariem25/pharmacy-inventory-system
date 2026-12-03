@@ -5,6 +5,7 @@ import { pool } from '../db.js';
 import { AppError } from '../errors.js';
 import { v, validate } from '../validate.js';
 import { ALL_ROLES, allow, setLoginCookie, clearLoginCookie } from '../middleware/auth.js';
+import { loginLimiter } from '../services/loginLimiter.js';
 
 export const authRouter = Router();
 
@@ -101,14 +102,32 @@ authRouter.post('/login', async (req, res) => {
     role: v.oneOf(ALL_ROLES, { optional: true }),
   });
 
+  // Rate limit: too many wrong passwords for this email or from this IP
+  // address in the last 15 minutes. Checked BEFORE the password, so a
+  // blocked attacker learns nothing, not even when they guess right.
+  const limit = loginLimiter.check(data.email, req.ip);
+  if (limit.blocked) {
+    const minutes = Math.ceil(limit.retryAfterSeconds / 60);
+    res.set('Retry-After', String(limit.retryAfterSeconds)); // standard HTTP header, in seconds
+    const template =
+      minutes === 1
+        ? 'Too many failed login attempts. Try again in 1 minute.'
+        : 'Too many failed login attempts. Try again in {minutes} minutes.';
+    const error = new AppError(429, 'TOO_MANY_ATTEMPTS', template.replace('{minutes}', minutes));
+    error.messageI18n = { template, vars: { minutes } }; // lets the browser translate it
+    throw error;
+  }
+
   const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [data.email]);
   const user = rows[0];
   // Same message for "no such email" and "wrong password", so nobody can
   // use the login form to find out which emails have an account.
   const passwordMatches = user ? await bcrypt.compare(data.password, user.password_hash) : false;
   if (!passwordMatches) {
+    loginLimiter.recordFailure(data.email, req.ip);
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
   }
+  loginLimiter.recordSuccess(data.email);
   // Right password, wrong door: refused, and no login cookie is set.
   if (data.role && user.role !== data.role) {
     throw new AppError(403, 'WRONG_ROLE', WRONG_ROLE_MESSAGES[data.role]);

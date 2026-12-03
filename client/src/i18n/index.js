@@ -78,7 +78,7 @@ const GENERAL_MESSAGE_BY_CODE = {
   VALIDATION_ERROR: 'Some fields need fixing.',
 };
 
-export function translateServerError(code, message, details = {}, detailsI18n = {}) {
+export function translateServerError(code, message, details = {}, detailsI18n = {}, messageI18n = null) {
   const translatedDetails = {};
   for (const [field, text] of Object.entries(details || {})) {
     const template = detailsI18n?.[field];
@@ -88,7 +88,8 @@ export function translateServerError(code, message, details = {}, detailsI18n = 
 
   const dictionary = DICTIONARIES[current];
   let translatedMessage = message;
-  if (dictionary[message]) translatedMessage = dictionary[message];
+  if (messageI18n?.template) translatedMessage = t(messageI18n.template, messageI18n.vars);
+  else if (dictionary[message]) translatedMessage = dictionary[message];
   else if (GENERAL_MESSAGE_BY_CODE[code]) translatedMessage = t(GENERAL_MESSAGE_BY_CODE[code]);
   return { message: translatedMessage, details: translatedDetails };
 }

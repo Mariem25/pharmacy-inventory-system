@@ -54,7 +54,7 @@ async function request(method, path, { params, body, form } = {}) {
     const code = error?.code || 'SERVER_ERROR';
     const english = error?.message || 'The server did not answer correctly. Check that it is running and try again.';
     // The server writes English; show it in the user's language.
-    const { message, details } = translateServerError(code, english, error?.details, error?.details_i18n);
+    const { message, details } = translateServerError(code, english, error?.details, error?.details_i18n, error?.message_i18n);
     throw new ApiError(response.status, code, message, details);
   }
   return data;

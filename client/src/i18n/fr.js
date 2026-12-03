@@ -733,4 +733,7 @@ export default {
   "This is not a cashier account.": "Ce n'est pas un compte caissier.",
   "This is not a pharmacist account.": "Ce n'est pas un compte pharmacien.",
   "This is not an admin account.": "Ce n'est pas un compte administrateur.",
+  // Login rate limit
+  "Too many failed login attempts. Try again in 1 minute.": "Trop de tentatives de connexion échouées. Réessayez dans 1 minute.",
+  "Too many failed login attempts. Try again in {minutes} minutes.": "Trop de tentatives de connexion échouées. Réessayez dans {minutes} minutes.",
 };

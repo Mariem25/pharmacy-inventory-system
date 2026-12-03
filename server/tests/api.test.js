@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import bcrypt from 'bcrypt';
 import { pool, resetDatabase, createProduct, addBatch, batchQuantity, reservedQuantity } from './helpers.js';
 import { app } from '../src/app.js';
+import { loginLimiter } from '../src/services/loginLimiter.js';
 
 const PASSWORD = 'test-password-1';
 let server;
@@ -63,6 +64,7 @@ async function api(method, path, { cookie, json, form } = {}) {
     status: response.status,
     body: isJson ? await response.json() : null,
     setCookie: response.headers.get('set-cookie'),
+    headers: response.headers,
   };
 }
 
@@ -116,6 +118,53 @@ test('login with a role: a wrong password is still the usual 401, whatever the r
     json: { email: 'cashier@test.example', password: PASSWORD, role: 'superuser' },
   });
   assert.equal(badRole.status, 400);
+});
+
+test('login rate limit: 5 wrong passwords, then 429 even with the right password', async () => {
+  loginLimiter.reset(); // other tests in this file also fail logins from the same address
+  try {
+    const attempt = (password) =>
+      api('POST', '/api/auth/login', { json: { email: 'admin@test.example', password } });
+
+    for (let i = 0; i < 5; i++) {
+      const wrong = await attempt('not-the-password');
+      assert.equal(wrong.status, 401, `attempt ${i + 1}`);
+    }
+
+    // Blocked now, even with the correct password: the password is not even checked.
+    const blocked = await attempt(PASSWORD);
+    assert.equal(blocked.status, 429);
+    assert.equal(blocked.body.error.code, 'TOO_MANY_ATTEMPTS');
+    assert.equal(blocked.body.error.message, 'Too many failed login attempts. Try again in 15 minutes.');
+    assert.deepEqual(blocked.body.error.message_i18n, {
+      template: 'Too many failed login attempts. Try again in {minutes} minutes.',
+      vars: { minutes: 15 },
+    });
+    assert.ok(Number(blocked.headers.get('retry-after')) > 14 * 60);
+    assert.equal(blocked.setCookie, null);
+
+    // Input is validated before the limit is looked at: a malformed request is still a 400.
+    const invalid = await api('POST', '/api/auth/login', { json: { email: 'not an email', password: 'x' } });
+    assert.equal(invalid.status, 400);
+  } finally {
+    loginLimiter.reset(); // do not block the tests that follow
+  }
+});
+
+// (That a success clears the email count is covered by loginLimiter.test.js: over HTTP
+// every request comes from the same address, so the IP count would hide it.)
+test('login rate limit: 4 wrong passwords still allow the right one', async () => {
+  loginLimiter.reset();
+  try {
+    for (let i = 0; i < 4; i++) {
+      const wrong = await api('POST', '/api/auth/login', { json: { email: 'pharmacist@test.example', password: 'nope-nope' } });
+      assert.equal(wrong.status, 401);
+    }
+    const right = await api('POST', '/api/auth/login', { json: { email: 'pharmacist@test.example', password: PASSWORD } });
+    assert.equal(right.status, 200);
+  } finally {
+    loginLimiter.reset();
+  }
 });
 
 test('wrong password and unknown email give the same 401', async () => {

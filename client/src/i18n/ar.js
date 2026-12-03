@@ -701,4 +701,7 @@ export default {
   "This is not a cashier account.": "هذا ليس حساب أمين صندوق.",
   "This is not a pharmacist account.": "هذا ليس حساب صيدلي.",
   "This is not an admin account.": "هذا ليس حساب مدير.",
+  // Login rate limit
+  "Too many failed login attempts. Try again in 1 minute.": "محاولات تسجيل دخول فاشلة كثيرة. أعد المحاولة بعد دقيقة واحدة.",
+  "Too many failed login attempts. Try again in {minutes} minutes.": "محاولات تسجيل دخول فاشلة كثيرة. أعد المحاولة بعد {minutes} دقائق.",
 };

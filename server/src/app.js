@@ -61,7 +61,13 @@ app.use((err, req, res, next) => {
   // Errors we threw on purpose.
   if (err instanceof AppError) {
     return res.status(err.status).json({
-      error: { code: err.code, message: err.message, details: err.details, details_i18n: err.detailsI18n },
+      error: {
+        code: err.code,
+        message: err.message,
+        message_i18n: err.messageI18n, // optional { template, vars } for the browser to translate
+        details: err.details,
+        details_i18n: err.detailsI18n,
+      },
     });
   }
   // Upload problems reported by Multer (for example a picture over 2 MB).

@@ -23,6 +23,7 @@ Messages are in English. For validation errors, `details_i18n` gives each field'
 | 400 | `VALIDATION_ERROR` | Input is wrong. `details` maps each field to what to fix. |
 | 401 | `NOT_LOGGED_IN` | No cookie, or the token is expired or was changed. |
 | 401 | `INVALID_CREDENTIALS` | Wrong email or password (same message for both). |
+| 429 | `TOO_MANY_ATTEMPTS` | 5 wrong passwords for this email or from this IP address in the last 15 minutes. The `Retry-After` header gives the seconds to wait; `message_i18n` carries the translatable sentence. |
 | 403 | `FORBIDDEN` | Logged in, but the role may not do this. |
 | 403 | `WRONG_ROLE` | Login with a role chosen on the login page that is not the account's role. No cookie is set. |
 | 404 | `NOT_FOUND` | The thing does not exist, or belongs to another customer. |

@@ -86,6 +86,38 @@ test('login sets an httpOnly cookie and never returns the password hash', async 
   assert.match(result.setCookie, /SameSite=Lax/i);
 });
 
+test('login with a role: the right role logs in', async () => {
+  const result = await api('POST', '/api/auth/login', {
+    json: { email: 'pharmacist@test.example', password: PASSWORD, role: 'pharmacist' },
+  });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.user.role, 'pharmacist');
+  assert.match(result.setCookie, /token=/);
+});
+
+test('login with a role: a different role is refused with WRONG_ROLE and no cookie', async () => {
+  const result = await api('POST', '/api/auth/login', {
+    json: { email: 'cashier@test.example', password: PASSWORD, role: 'pharmacist' },
+  });
+  assert.equal(result.status, 403);
+  assert.equal(result.body.error.code, 'WRONG_ROLE');
+  assert.equal(result.body.error.message, 'This is not a pharmacist account.');
+  assert.equal(result.setCookie, null); // not logged in
+});
+
+test('login with a role: a wrong password is still the usual 401, whatever the role', async () => {
+  const withRole = await api('POST', '/api/auth/login', {
+    json: { email: 'cashier@test.example', password: 'not-the-password', role: 'pharmacist' },
+  });
+  assert.equal(withRole.status, 401);
+  assert.equal(withRole.body.error.code, 'INVALID_CREDENTIALS');
+  // An unknown role name is a validation error, not a login attempt.
+  const badRole = await api('POST', '/api/auth/login', {
+    json: { email: 'cashier@test.example', password: PASSWORD, role: 'superuser' },
+  });
+  assert.equal(badRole.status, 400);
+});
+
 test('wrong password and unknown email give the same 401', async () => {
   const wrong = await api('POST', '/api/auth/login', {
     json: { email: 'pharmacist@test.example', password: 'not-the-password' },

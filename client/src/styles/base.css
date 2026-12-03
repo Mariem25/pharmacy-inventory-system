@@ -356,6 +356,11 @@ textarea {
   max-width: 400px;
 }
 
+/* Step 1 of the login page (the role grid) needs more room. */
+.auth-card-wide {
+  max-width: 560px;
+}
+
 .auth-card h1 {
   margin-bottom: var(--space-xxs);
 }

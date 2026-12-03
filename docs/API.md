@@ -24,6 +24,7 @@ Messages are in English. For validation errors, `details_i18n` gives each field'
 | 401 | `NOT_LOGGED_IN` | No cookie, or the token is expired or was changed. |
 | 401 | `INVALID_CREDENTIALS` | Wrong email or password (same message for both). |
 | 403 | `FORBIDDEN` | Logged in, but the role may not do this. |
+| 403 | `WRONG_ROLE` | Login with a role chosen on the login page that is not the account's role. No cookie is set. |
 | 404 | `NOT_FOUND` | The thing does not exist, or belongs to another customer. |
 | 409 | `INSUFFICIENT_STOCK` | Not enough available stock to sell, order or reserve. |
 | 409 | `INVALID_TRANSITION` | The order (or purchase order) cannot go to that state from where it is. |
@@ -44,7 +45,7 @@ Messages are in English. For validation errors, `details_i18n` gives each field'
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
 | POST | `/api/auth/register` | public | Create a customer account and log in. Body: `name, email, password, phone, date_of_birth, address` (phone unique, 18 or older), `language?` (`en`, `fr`, `ar`). The role is always `customer`. |
-| POST | `/api/auth/login` | public | Log in. Body: `email, password`. Sets the cookie. |
+| POST | `/api/auth/login` | public | Log in. Body: `email, password, role?`. Sets the cookie. With `role` (the one chosen on the login page), the password is checked first, then an account of another role is refused with 403 `WRONG_ROLE`. |
 | POST | `/api/auth/logout` | public | Clear the cookie. |
 | GET | `/api/auth/me` | All | The logged-in user. Called when the React app starts. |
 | PUT | `/api/auth/profile` | All | Edit own `name`, `phone`, `date_of_birth`, `address` (the last three required for customers, optional for staff). |

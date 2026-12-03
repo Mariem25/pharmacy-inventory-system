@@ -1074,3 +1074,67 @@ a.stat-card:hover {
   align-items: center;
   gap: var(--space-sm);
 }
+
+/* Login, step 1: four role choices in a 2 x 2 grid (one column on a phone) */
+.role-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+}
+
+.role-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  text-align: start;
+  color: var(--charcoal);
+  cursor: pointer;
+  transition: border-color var(--ease), background var(--ease);
+}
+
+.role-choice svg {
+  color: var(--primary);
+}
+
+.role-choice:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.role-choice-label {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .role-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A button that looks like a text link ("Change role") */
+.link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xxs);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--link);
+  font: inherit;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+[dir='rtl'] .link-button svg {
+  transform: scaleX(-1);
+}

@@ -81,11 +81,24 @@ authRouter.post('/register', async (req, res) => {
   res.status(201).json({ user });
 });
 
+// The message when the account exists but is not the role chosen on the login page.
+// One fixed sentence per role, so the browser can translate it.
+const WRONG_ROLE_MESSAGES = {
+  customer: 'This is not a customer account.',
+  cashier: 'This is not a cashier account.',
+  pharmacist: 'This is not a pharmacist account.',
+  admin: 'This is not an admin account.',
+};
+
 // POST /api/auth/login
+// Body: { email, password, role? }. The role is the one chosen on the login
+// page. It is only checked AFTER the password, against the account's real
+// role: it can never give anyone a role their account does not have.
 authRouter.post('/login', async (req, res) => {
   const data = validate(req.body, {
     email: v.email(),
     password: v.string({ max: 72 }),
+    role: v.oneOf(ALL_ROLES, { optional: true }),
   });
 
   const [rows] = await pool.query('SELECT * FROM users WHERE email = ?', [data.email]);
@@ -95,6 +108,10 @@ authRouter.post('/login', async (req, res) => {
   const passwordMatches = user ? await bcrypt.compare(data.password, user.password_hash) : false;
   if (!passwordMatches) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
+  }
+  // Right password, wrong door: refused, and no login cookie is set.
+  if (data.role && user.role !== data.role) {
+    throw new AppError(403, 'WRONG_ROLE', WRONG_ROLE_MESSAGES[data.role]);
   }
 
   setLoginCookie(res, user);

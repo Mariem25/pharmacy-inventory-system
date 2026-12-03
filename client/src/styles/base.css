@@ -396,3 +396,17 @@ textarea {
     font-size: 12px;
   }
 }
+
+/* The pharmacy's mark on the login and register pages, linking to the public home page. */
+.auth-home-link {
+  display: inline-flex;
+  border-radius: var(--radius-md);
+}
+
+.auth-home-link:hover {
+  text-decoration: none;
+}
+
+.auth-home-link .pharmacy-logo-name {
+  font-size: 15px;
+}

@@ -1,0 +1,372 @@
+/* Storefront style (DESIGN.md, "Storefront style"): the customer pages.
+   :is(.storefront, .home) rules also reach the public home page (Home.jsx),
+   which shows the same category tiles outside the customer layout.
+   Every rule here starts with .storefront, the class CustomerLayout puts
+   around its pages, so the staff layout never picks any of it up, even on
+   the pages both share (catalog, product page, pharmacy info). */
+
+.storefront {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-soft);
+}
+
+:is(.storefront, .home) .customer-content {
+  flex: 1;
+  width: 100%;
+}
+
+/* ------------------------------- Identity -------------------------------- */
+.pharmacy-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-mark {
+  flex: none;
+  display: block;
+}
+
+.pharmacy-logo-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  :is(.storefront, .home) .topbar .pharmacy-logo-name {
+    display: none; /* the mark alone on a small phone */
+  }
+}
+
+/* ------------------------------ Typography ------------------------------- */
+:is(.storefront, .home) .page-header h1 {
+  font-size: 30px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.storefront h2 {
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+:is(.storefront, .home) .card h3,
+:is(.storefront, .home) .category-tile h3 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+/* ------------------------------ Category tints --------------------------- */
+:is(.storefront, .home) .tint-mint     { --tint-bg: var(--tint-mint-bg);     --tint-text: var(--tint-mint-text); }
+:is(.storefront, .home) .tint-sky      { --tint-bg: var(--tint-sky-bg);      --tint-text: var(--tint-sky-text); }
+:is(.storefront, .home) .tint-peach    { --tint-bg: var(--tint-peach-bg);    --tint-text: var(--tint-peach-text); }
+:is(.storefront, .home) .tint-lavender { --tint-bg: var(--tint-lavender-bg); --tint-text: var(--tint-lavender-text); }
+:is(.storefront, .home) .tint-yellow   { --tint-bg: var(--tint-yellow-bg);   --tint-text: var(--tint-yellow-text); }
+:is(.storefront, .home) .tint-rose     { --tint-bg: var(--tint-rose-bg);     --tint-text: var(--tint-rose-text); }
+:is(.storefront, .home) .tint-none     { --tint-bg: var(--surface);          --tint-text: var(--slate); }
+
+/* ------------------------------ Hover lift ------------------------------- */
+/* A card or tile that leads somewhere rises 2px; its photo zooms inside its frame. */
+:is(.storefront, .home) .lift {
+  transition: transform var(--ease), box-shadow var(--ease), border-color var(--ease);
+}
+
+:is(.storefront, .home) .lift:hover,
+:is(.storefront, .home) .lift:focus-within {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+  text-decoration: none;
+}
+
+:is(.storefront, .home) .lift .product-image img {
+  transition: transform 200ms ease;
+}
+
+:is(.storefront, .home) .lift:hover .product-image img {
+  transform: scale(1.03);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.storefront, .home) .lift,
+  :is(.storefront, .home) .lift .product-image img {
+    transition: box-shadow var(--ease);
+  }
+  :is(.storefront, .home) .lift:hover,
+  :is(.storefront, .home) .lift:focus-within {
+    transform: none;
+  }
+  :is(.storefront, .home) .lift:hover .product-image img {
+    transform: none;
+  }
+}
+
+/* ------------------------------ Category tiles --------------------------- */
+:is(.storefront, .home) .category-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-md);
+}
+
+:is(.storefront, .home) .category-tile {
+  justify-content: flex-start;
+  gap: var(--space-xs);
+  min-height: 132px;
+  padding: var(--space-lg);
+  background: var(--tint-bg);
+  border-color: transparent;
+}
+
+:is(.storefront, .home) .category-tile:hover {
+  background: var(--tint-bg);
+  border-color: transparent;
+}
+
+:is(.storefront, .home) .category-tile.tint-none {
+  background: var(--canvas);
+  border-color: var(--hairline);
+}
+
+:is(.storefront, .home) .category-tile h3 {
+  margin-top: var(--space-xxs);
+  color: var(--ink);
+}
+
+:is(.storefront, .home) .category-tile .caption {
+  color: var(--slate); /* steel fails on a tint (DESIGN.md) */
+}
+
+.category-tile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  color: var(--tint-text);
+}
+
+:is(.storefront, .home) .category-tile.tint-none .category-tile-icon {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+@media (max-width: 720px) {
+  :is(.storefront, .home) .category-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  :is(.storefront, .home) .category-tile {
+    min-height: 120px;
+    padding: var(--space-md);
+  }
+}
+
+/* ------------------------------ Product photos --------------------------- */
+/* The frame takes the category tint; the box sits whole on a white square. */
+:is(.storefront, .home) .product-image {
+  background: var(--tint-bg, var(--surface));
+  border-color: transparent;
+}
+
+:is(.storefront, .home) .product-image img {
+  background: var(--canvas);
+  border-radius: var(--radius-sm);
+}
+
+:is(.storefront, .home) .product-image-empty {
+  color: var(--tint-text, var(--muted));
+}
+
+/* The placeholder pill grows with the bigger storefront frames. */
+:is(.storefront, .home) .product-image-card.product-image-empty svg {
+  width: 32px;
+  height: 32px;
+}
+
+:is(.storefront, .home) .product-image-large.product-image-empty svg {
+  width: 48px;
+  height: 48px;
+}
+
+:is(.storefront, .home) .product-image-card {
+  aspect-ratio: 1 / 1;
+  padding: var(--space-md);
+  border-radius: var(--radius-md);
+}
+
+:is(.storefront, .home) .product-image-large {
+  max-width: 480px;
+  padding: var(--space-xl);
+  border-radius: var(--radius-lg);
+}
+
+:is(.storefront, .home) .product-image-thumb {
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+}
+
+/* --------------------------------- Catalog ------------------------------- */
+:is(.storefront, .home) .catalog-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-md);
+}
+
+:is(.storefront, .home) .catalog-card {
+  gap: var(--space-xs);
+}
+
+:is(.storefront, .home) .catalog-card .price {
+  font-size: 21px;
+}
+
+@media (max-width: 720px) {
+  :is(.storefront, .home) .catalog-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+  }
+  :is(.storefront, .home) .catalog-card {
+    padding: var(--space-sm);
+  }
+  :is(.storefront, .home) .catalog-card .card-foot {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  :is(.storefront, .home) .catalog-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------ Product page ----------------------------- */
+.product-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+.product-detail-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.product-detail-price {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+@media (max-width: 900px) {
+  .product-detail {
+    grid-template-columns: 1fr;
+    gap: var(--space-lg);
+  }
+}
+
+/* ------------------------ Orders and repeat orders ----------------------- */
+:is(.storefront, .home) .order-card {
+  gap: var(--space-sm);
+}
+
+:is(.storefront, .home) .order-card-head h3 {
+  font-size: 17px;
+}
+
+.order-money {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xxs);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+}
+
+:is(.storefront, .home) .order-money .summary-total {
+  margin-top: var(--space-xxs);
+}
+
+/* ------------------------------ Pharmacy page ---------------------------- */
+.today-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-lg);
+  border-radius: var(--radius-lg);
+  background: var(--tint-bg);
+}
+
+.today-panel-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  color: var(--tint-text);
+}
+
+.today-panel-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.today-panel p {
+  color: var(--slate);
+}
+
+.pharmacy-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .pharmacy-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+:is(.storefront, .home) .map-frame {
+  height: 360px;
+}
+
+/* ----------------------------- Empty states ------------------------------ */
+:is(.storefront, .home) .state {
+  background: var(--canvas);
+  padding: var(--space-xxl) var(--space-lg);
+}
+
+:is(.storefront, .home) .state-illustrated p {
+  max-width: 420px;
+  font-size: 15px;
+  color: var(--slate);
+}
+
+.illustration {
+  display: block;
+  margin-bottom: var(--space-xs);
+}
+
+/* --------------------------------- Footer -------------------------------- */
+:is(.storefront, .home) .site-footer {
+  background: var(--canvas);
+}
+
+:is(.storefront, .home) .site-footer-inner {
+  align-items: center;
+  color: var(--slate);
+}

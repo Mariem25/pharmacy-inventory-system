@@ -25,8 +25,9 @@ export function RequireAuth() {
     );
   }
   if (!user) {
-    // Remember where the user wanted to go, to return there after login.
-    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+    // Remember where the user wanted to go (with ?category=... and the like),
+    // to return there after login.
+    return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />;
   }
   return isStaff(user) ? <StaffLayout /> : <CustomerLayout />;
 }

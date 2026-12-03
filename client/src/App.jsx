@@ -6,6 +6,7 @@ import { fetchMe, clearUser, homeFor, STAFF_ROLES, MANAGER_ROLES } from './store
 import { RequireAuth, RequireRole, GuestOnly } from './components/guards';
 import { Toasts } from './components/Toasts';
 import { LANGUAGES, saveLanguage, setCurrentLanguage } from './i18n';
+import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Catalog from './pages/Catalog';
@@ -31,7 +32,7 @@ import RepeatOrders from './pages/RepeatOrders';
 const CUSTOMER = ['customer'];
 const ADMIN = ['admin'];
 
-// Sends "/" and unknown addresses to the right first page for the role.
+// Sends unknown addresses to the right first page for the role.
 function HomeRedirect() {
   const user = useSelector((state) => state.auth.user);
   return <Navigate to={homeFor(user)} replace />;
@@ -68,6 +69,8 @@ export default function App() {
   return (
     <Fragment key={language}>
       <Routes>
+        {/* Public home page: no login needed. Logged-in users go to their own first page. */}
+        <Route path="/" element={<Home />} />
         <Route path="/login" element={<GuestOnly><Login /></GuestOnly>} />
         <Route path="/register" element={<GuestOnly><Register /></GuestOnly>} />
 

@@ -21,6 +21,7 @@ import { EmptyState, ErrorState } from '../components/States';
 import { formatMoney, pluralize, stockBadge } from '../format';
 import { t } from '../i18n';
 import { ProductImage } from '../components/ProductImage';
+import { ALL_CATEGORIES_STYLE, categoryStyle } from '../categoryStyle';
 
 const PAGE_SIZE = 12;
 
@@ -35,7 +36,7 @@ export function ProductCard({ product, staff, waitingList }) {
   }
 
   return (
-    <article className="card catalog-card">
+    <article className={`card catalog-card ${staff ? '' : 'lift'}`}>
       <Link to={`/products/${product.id}`} tabIndex={-1} aria-hidden="true">
         <ProductImage product={product} size="card" />
       </Link>
@@ -78,6 +79,24 @@ export function ProductCard({ product, staff, waitingList }) {
         )}
       </div>
     </article>
+  );
+}
+
+// One category tile. For customers (storefront) it carries the category's
+// tint and icon and lifts on hover; for staff it stays the plain tile.
+// Also used on the public home page.
+export function CategoryTile({ to, name, count, look, storefront, state }) {
+  const Icon = look.icon;
+  return (
+    <Link to={to} state={state} className={`card category-tile ${storefront ? `lift tint-${look.tint}` : ''}`}>
+      {storefront && (
+        <span className="category-tile-icon" aria-hidden="true">
+          <Icon size={22} />
+        </span>
+      )}
+      <h3>{name}</h3>
+      <span className="caption">{pluralize(count, 'product')}</span>
+    </Link>
   );
 }
 
@@ -167,6 +186,7 @@ export default function Catalog() {
   } else if (products.length === 0) {
     content = (
       <EmptyState
+        illustration={staff ? undefined : search || categoryId ? 'search' : 'shelf'}
         message={search || categoryId ? t('No medicine matches this search.') : t('The catalog is empty. Products added in the inventory appear here.')}
         action={(search || categoryId) && <Button onClick={() => setSearchParams({ category: 'all' })}>{t('Show all medicines')}</Button>}
       />
@@ -195,19 +215,31 @@ export default function Catalog() {
         </div>
       );
     } else if (categoryList.length === 0) {
-      tiles = <EmptyState message={t('There are no categories yet. Products added in the inventory appear here.')} />;
+      tiles = (
+        <EmptyState
+          illustration={staff ? undefined : 'shelf'}
+          message={t('There are no categories yet. Products added in the inventory appear here.')}
+        />
+      );
     } else {
       tiles = (
         <div className="category-grid">
-          <Link to="/products?category=all" className="card category-tile">
-            <h3>{t('All categories')}</h3>
-            <span className="caption">{pluralize(categories.data.total_products, 'product')}</span>
-          </Link>
+          <CategoryTile
+            to="/products?category=all"
+            name={t('All categories')}
+            count={categories.data.total_products}
+            look={ALL_CATEGORIES_STYLE}
+            storefront={!staff}
+          />
           {categoryList.map((category) => (
-            <Link key={category.id} to={`/products?category=${category.id}`} className="card category-tile">
-              <h3>{category.name}</h3>
-              <span className="caption">{pluralize(category.product_count, 'product')}</span>
-            </Link>
+            <CategoryTile
+              key={category.id}
+              to={`/products?category=${category.id}`}
+              name={category.name}
+              count={category.product_count}
+              look={categoryStyle(category)}
+              storefront={!staff}
+            />
           ))}
         </div>
       );

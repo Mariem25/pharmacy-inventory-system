@@ -1,0 +1,195 @@
+/* The public home page (pages/Home.jsx), on top of the tasteskill kit that
+   the page loads from public/assets while it is open.
+   Every rule is scoped to .home or to <html data-type="place">, which only
+   the home page sets, so nothing here reaches another page. */
+
+/* The kit's palette, from DESIGN.md's storefront colours (start.mjs brand):
+   white page, warm off-white surface, near-black ink, the teal accent.
+   Fonts: Inter, as everywhere in the app (DESIGN.md), instead of a pairing
+   from Google Fonts. Radii: DESIGN.md's (8px buttons, 12px cards) instead of
+   the kit's square corners for a place. */
+:root[data-type='place'][data-radius] {
+  --p-bg: #ffffff;
+  --p-surface: #fafaf9;
+  --p-ink: #1a1a1a;
+  --p-muted: #5d5b54;
+  --p-accent: #1b6e6b;
+  --p-accent-ink: #ffffff;
+  --p-action: #1b6e6b;
+  --p-action-ink: #ffffff;
+  --p-inv-bg: #1a1a1a;
+  --p-inv-surface: #272727;
+  --p-inv-ink: #ffffff;
+  --p-inv-muted: #9f9f9f;
+  --p-inv-accent: #ffffff;
+  --p-inv-accent-ink: #1a1a1a;
+  --p-inv-action: #ffffff;
+  --p-inv-action-ink: #1a1a1a;
+  --font-display: Inter, -apple-system, system-ui, 'Segoe UI', sans-serif;
+  --font-text: Inter, -apple-system, system-ui, 'Segoe UI', sans-serif;
+  --display-weight: 600;
+  --display-tracking: -0.02em;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-btn: 8px;
+}
+
+/* The app's own .section margin (components.css) would push each screen off the grid. */
+.home main > .section {
+  margin-bottom: 0;
+}
+
+/* --------------------------------- Hero ---------------------------------- */
+/* The darker teal (DESIGN.md primary-pressed): white body text at 8.1:1. */
+.home .hero.ground-brand {
+  --bg: var(--primary-pressed);
+  background: var(--primary-pressed);
+}
+
+.home-mark {
+  display: inline-block;
+  margin-bottom: var(--s-6);
+}
+
+.home-mark .logo-mark {
+  display: block;
+}
+
+.home-today {
+  margin-top: var(--s-5);
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+/* --------------------------------- Visit --------------------------------- */
+/* The one display-type moment: the street, set large (tasteskill "address"). */
+.home .type-moment {
+  margin: 0;
+  font: var(--display-weight) clamp(36px, 4.4vw, 64px) / 1.06 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.home .type-moment a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.12em;
+  transition: text-decoration-color 200ms ease;
+}
+
+.home .type-moment a:hover,
+.home .type-moment a:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.home-address-rest {
+  margin-top: var(--s-3);
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--muted);
+}
+
+.home-visit {
+  margin-top: var(--s-7);
+  align-items: stretch;
+}
+
+.home .hours {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.home-hours-row {
+  display: contents; /* dt and dd stay in the kit's two-column grid */
+}
+
+.home-duty,
+.home-note {
+  color: var(--muted);
+}
+
+.home-note {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.home-map {
+  min-height: 320px;
+}
+
+.home-map iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+
+@media (max-width: 639px) {
+  .home-map,
+  .home-map iframe {
+    min-height: 220px;
+  }
+  .home-note {
+    display: none; /* each duty day already says "On duty" */
+  }
+  .home .hours {
+    row-gap: 4px;
+  }
+}
+
+/* ------------------------------ Categories ------------------------------- */
+/* Three columns: nine tiles (All + 8 categories) fill three whole rows. */
+.home-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gutter);
+}
+
+.home .category-tile {
+  border-radius: var(--r-lg);
+}
+
+.home .category-tile h3 {
+  font: 600 17px / 1.35 var(--font-text);
+  letter-spacing: 0;
+}
+
+.home .category-tile .caption {
+  font-size: 14px;
+}
+
+/* On a phone: two columns; "All categories" spans both, so eight categories
+   fill four whole rows under it. */
+@media (max-width: 639px) {
+  .home-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+  }
+  .home .category-tile {
+    min-height: 120px;
+    padding: var(--s-4);
+  }
+  .home .category-tile.tint-none {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ------------------------- Loading and error ----------------------------- */
+.home-state {
+  max-width: 640px;
+  margin: var(--space-xxl) auto;
+  padding: var(--space-md);
+}
+
+/* Arabic (right to left): the kit's button arrows point the way the text reads.
+   `scale` is separate from `transform`, so the kit's hover nudge still works. */
+html[dir='rtl'].home :is(.btn--primary, .btn--secondary)::after,
+html[dir='rtl'].home .m-arrow {
+  scale: -1 1;
+}

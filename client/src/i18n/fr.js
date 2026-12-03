@@ -736,4 +736,20 @@ export default {
   // Login rate limit
   "Too many failed login attempts. Try again in 1 minute.": "Trop de tentatives de connexion échouées. Réessayez dans 1 minute.",
   "Too many failed login attempts. Try again in {minutes} minutes.": "Trop de tentatives de connexion échouées. Réessayez dans {minutes} minutes.",
+
+  // ---------------- Change 15: storefront style and public home page ----------------
+  'Hours and address': 'Horaires et adresse',
+  'Log in to see prices and stock, and to order.': 'Connectez-vous pour voir les prix et le stock, et pour commander.',
+  'Map data from OpenStreetMap.': 'Données cartographiques : OpenStreetMap.',
+  'Medicines and care products by category': 'Médicaments et produits de soin par catégorie',
+  'Opening hours and address': "Horaires d'ouverture et adresse",
+  'Order medicines online and collect them at the counter.': 'Commandez vos médicaments en ligne et retirez-les au comptoir.',
+  'Order online, collect at the counter': 'Commandez en ligne, retirez au comptoir',
+  'Pharmacie du Jasmin, catalog': 'Pharmacie du Jasmin, catalogue',
+  'Pharmacie du Jasmin, home page': "Pharmacie du Jasmin, page d'accueil",
+  'Pharmacy': 'Pharmacie',
+  'Reserve medicines online and collect them at the counter. Items without a prescription can also be delivered.': 'Réservez vos médicaments en ligne et retirez-les au comptoir. Les produits sans ordonnance peuvent aussi être livrés.',
+  'Menu': 'Menu',
+  'Skip to content': 'Aller au contenu',
+  'Your account keeps your orders, repeat orders and waiting list in one place.': "Votre compte réunit vos commandes, vos commandes régulières et votre liste d'attente.",
 };

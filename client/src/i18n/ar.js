@@ -704,4 +704,20 @@ export default {
   // Login rate limit
   "Too many failed login attempts. Try again in 1 minute.": "محاولات تسجيل دخول فاشلة كثيرة. أعد المحاولة بعد دقيقة واحدة.",
   "Too many failed login attempts. Try again in {minutes} minutes.": "محاولات تسجيل دخول فاشلة كثيرة. أعد المحاولة بعد {minutes} دقائق.",
+
+  // ---------------- Change 15: storefront style and public home page ----------------
+  'Hours and address': 'المواعيد والعنوان',
+  'Log in to see prices and stock, and to order.': 'سجّل الدخول لرؤية الأسعار والمخزون وللطلب.',
+  'Map data from OpenStreetMap.': 'بيانات الخريطة من OpenStreetMap.',
+  'Medicines and care products by category': 'الأدوية ومنتجات العناية حسب الفئة',
+  'Opening hours and address': 'مواعيد العمل والعنوان',
+  'Order medicines online and collect them at the counter.': 'اطلب أدويتك عبر الإنترنت واستلمها من الصيدلية.',
+  'Order online, collect at the counter': 'اطلب عبر الإنترنت واستلم من الصيدلية',
+  'Pharmacie du Jasmin, catalog': 'صيدلية الياسمين، الكتالوج',
+  'Pharmacie du Jasmin, home page': 'صيدلية الياسمين، الصفحة الرئيسية',
+  'Pharmacy': 'الصيدلية',
+  'Reserve medicines online and collect them at the counter. Items without a prescription can also be delivered.': 'احجز أدويتك عبر الإنترنت واستلمها من الصيدلية. ويمكن أيضًا توصيل المنتجات التي لا تحتاج إلى وصفة طبية.',
+  'Menu': 'القائمة',
+  'Skip to content': 'انتقل إلى المحتوى',
+  'Your account keeps your orders, repeat orders and waiting list in one place.': 'يجمع حسابك طلباتك وطلباتك المتكررة وقائمة الانتظار في مكان واحد.',
 };

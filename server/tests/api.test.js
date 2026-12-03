@@ -183,7 +183,7 @@ test('wrong password and unknown email give the same 401', async () => {
 test('every protected route answers 401 without a login cookie', async () => {
   const routes = [
     ['GET', '/api/products'],
-    ['GET', '/api/categories'],
+    ['GET', '/api/products/1'],
     ['GET', '/api/alerts'],
     ['GET', '/api/dashboard'],
     ['GET', '/api/suppliers'],
@@ -829,6 +829,22 @@ test('repeat orders over HTTP: customers only, validated, own data only', async 
   assert.equal((await api('POST', `/api/recurring-orders/${id}/resume`, { cookie: customerCookie, json: {} })).status, 200);
   assert.equal((await api('POST', `/api/recurring-orders/${id}/cancel`, { cookie: customerCookie, json: {} })).status, 200);
   assert.equal((await api('POST', `/api/recurring-orders/${id}/resume`, { cookie: customerCookie, json: {} })).status, 409);
+});
+
+test('the public home page can read pharmacy info and categories without a login, nothing more', async () => {
+  const pharmacy = await api('GET', '/api/pharmacy');
+  assert.equal(pharmacy.status, 200);
+  assert.equal(pharmacy.body.hours.length, 7);
+  const categories = await api('GET', '/api/categories');
+  assert.equal(categories.status, 200);
+  assert.ok(Array.isArray(categories.body.categories));
+  assert.equal(typeof categories.body.total_products, 'number');
+  // Only names and counts: the products themselves still need a login.
+  for (const category of categories.body.categories) {
+    assert.deepEqual(Object.keys(category).sort(), ['id', 'name', 'product_count']);
+  }
+  assert.equal((await api('GET', '/api/products')).status, 401);
+  assert.equal((await api('PUT', '/api/pharmacy', { json: {} })).status, 401);
 });
 
 test('pharmacy info: everyone can read it, only the admin can change it', async () => {

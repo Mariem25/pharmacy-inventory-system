@@ -1,16 +1,18 @@
 // /api/pharmacy — the pharmacy's public details: contact, map position
-// and weekly opening hours. Everyone logged in can read them; only the
-// admin can change them. They live in the database, not in the code.
+// and weekly opening hours. Anyone can read them, without a login (the
+// public home page shows them); only the admin can change them. They live
+// in the database, not in the code.
 import { Router } from 'express';
 import { pool, withTransaction } from '../db.js';
 import { badRequest } from '../errors.js';
 import { v, validate } from '../validate.js';
-import { ALL_ROLES, ADMIN_ONLY, allow } from '../middleware/auth.js';
+import { ADMIN_ONLY, allow } from '../middleware/auth.js';
 
 export const pharmacyRouter = Router();
 
-// GET /api/pharmacy
-pharmacyRouter.get('/', allow(...ALL_ROLES), async (req, res) => {
+// GET /api/pharmacy — public: what is written on the shop's door (address,
+// phone, hours). Nothing here is about a customer.
+pharmacyRouter.get('/', async (req, res) => {
   // There is always exactly one row, with id 1 (created by schema.sql).
   const [[pharmacy]] = await pool.query(
     'SELECT name, phone, email, address, latitude, longitude, hours_note FROM pharmacy_info WHERE id = 1'

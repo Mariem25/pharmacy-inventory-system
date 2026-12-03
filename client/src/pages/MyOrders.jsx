@@ -57,6 +57,7 @@ export default function MyOrders() {
   } else if (orders.length === 0) {
     content = (
       <EmptyState
+        illustration="orders"
         message={t('You have no orders yet. Orders you place from the cart appear here.')}
         action={<Button to="/products">{t('Browse the catalog')}</Button>}
       />
@@ -70,8 +71,8 @@ export default function MyOrders() {
           // An order can be cancelled until it is collected (PLAN.md, order lifecycle).
           const canCancel = ['pending', 'approved', 'ready'].includes(order.status);
           return (
-            <article key={order.id} className="card stack">
-              <div className="row row-wrap">
+            <article key={order.id} className="card stack order-card">
+              <div className="row row-wrap order-card-head">
                 <h3>{t('Order #{id}', { id: order.id })}</h3>
                 <Badge color={status.color}>{status.label}</Badge>
                 {order.recurring_order_id && <Badge color="gray">{t('Repeat order')}</Badge>}
@@ -116,7 +117,7 @@ export default function MyOrders() {
                   : t('Collected by: {name} · {phone}', { name: order.pickup_name, phone: order.pickup_phone })}
               </p>
 
-              <div>
+              <div className="order-money">
                 <div className="summary-line">
                   <span>{t('Medicines')}</span>
                   <span>{formatMoney(order.total)}</span>
@@ -134,13 +135,13 @@ export default function MyOrders() {
                   </span>
                   <span>{formatMoney(order.deposit_amount)}</span>
                 </div>
+                {order.amount_due !== null && (
+                  <div className="summary-line summary-total">
+                    <span>{isDelivery ? t('To pay on delivery') : t('To pay at pickup')}</span>
+                    <span>{formatMoney(order.amount_due)}</span>
+                  </div>
+                )}
               </div>
-              {order.amount_due !== null && (
-                <div className="summary-line summary-total">
-                  <span>{isDelivery ? t('To pay on delivery') : t('To pay at pickup')}</span>
-                  <span>{formatMoney(order.amount_due)}</span>
-                </div>
-              )}
 
               {canCancel && (
                 <div>

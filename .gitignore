@@ -18,3 +18,7 @@ Thumbs.db
 
 # Local tool settings
 .claude/
+
+# Design checker output (tasteskill), local only
+.taste-skill/
+shots/

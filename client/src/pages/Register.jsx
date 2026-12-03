@@ -6,6 +6,7 @@ import { setUser } from '../store/authSlice';
 import { Alert, Button } from '../components/ui';
 import { TextField, useForm } from '../components/Field';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { PharmacyLogo } from '../components/PharmacyLogo';
 import { t } from '../i18n';
 
 export default function Register() {
@@ -24,7 +25,10 @@ export default function Register() {
   return (
     <div className="auth-page">
       <div className="card card-lg auth-card">
-        <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
+        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
+          <Link to="/" className="auth-home-link" aria-label={t('Pharmacie du Jasmin, home page')}>
+            <PharmacyLogo size={24} />
+          </Link>
           <LanguageSwitcher />
         </div>
         <h1>{t('Create an account')}</h1>

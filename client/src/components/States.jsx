@@ -2,6 +2,7 @@
 // DataTable puts them together so no table can forget one.
 import { CircleAlert, Inbox } from 'lucide-react';
 import { Button } from './ui';
+import { Illustration } from './Illustrations';
 import { t } from '../i18n';
 
 // What failed, and a "Try again" button. Never a blank page.
@@ -16,10 +17,12 @@ export function ErrorState({ error, onRetry, boxed = true }) {
 }
 
 // One sentence saying what would be here, and optionally the action to create it.
-export function EmptyState({ message, action, boxed = true }) {
+// illustration="cart" (storefront pages only) shows a small drawing instead of
+// the icon; see components/Illustrations.jsx.
+export function EmptyState({ message, action, boxed = true, illustration }) {
   return (
-    <div className={`state ${boxed ? 'state-boxed' : ''}`}>
-      <Inbox size={20} aria-hidden="true" />
+    <div className={`state ${boxed ? 'state-boxed' : ''} ${illustration ? 'state-illustrated' : ''}`}>
+      {illustration ? <Illustration name={illustration} /> : <Inbox size={20} aria-hidden="true" />}
       <p>{message}</p>
       {action}
     </div>

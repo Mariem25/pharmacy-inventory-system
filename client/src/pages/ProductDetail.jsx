@@ -42,6 +42,39 @@ export default function ProductDetail() {
   const product = data.product;
   const badge = staff ? stockBadge(product) : product.in_stock ? { label: t('In stock'), color: 'green' } : { label: t('Out of stock'), color: 'red' };
 
+  const badges = (
+    <div className="row row-wrap">
+      <Badge color={badge.color}>{badge.label}</Badge>
+      {product.requires_prescription && <RxBadge />}
+      {staff && !product.is_active && <Badge color="gray">{t('Inactive')}</Badge>}
+    </div>
+  );
+
+  const facts = (
+    <dl className="detail-list">
+      <dt>{t('Active ingredient')}</dt>
+      <dd>{product.active_ingredient}</dd>
+      <dt>{t('Dosage')}</dt>
+      <dd>{product.dosage}</dd>
+      <dt>{t('Form')}</dt>
+      <dd>{product.form}</dd>
+      <dt>{t('Category')}</dt>
+      <dd>{product.category_name}</dd>
+      {staff && (
+        <>
+          <dt>{t('On hand')}</dt>
+          <dd>{product.on_hand}</dd>
+          <dt>{t('Reserved')}</dt>
+          <dd>{product.reserved}</dd>
+          <dt>{t('Available')}</dt>
+          <dd>{product.available}</dd>
+          <dt>{t('Low-stock threshold')}</dt>
+          <dd>{product.low_stock_threshold}</dd>
+        </>
+      )}
+    </dl>
+  );
+
   function handleAdd() {
     dispatch(addToCart(product));
     dispatch(showToast(t('Added to cart: {product}', { product: `${product.name} ${product.dosage}` })));
@@ -53,80 +86,68 @@ export default function ProductDetail() {
         title={`${product.name} ${product.dosage}`}
         breadcrumb={breadcrumb}
         action={
-          staff ? (
-            MANAGER_ROLES.includes(user.role) && (
-              <div className="row">
-                <Button to={`/inventory/${product.id}/edit`}>{t('Edit product')}</Button>
-                <Button variant="primary" to={`/inventory/${product.id}/receive`}>
-                  {t('Receive batch')}
-                </Button>
-              </div>
-            )
-          ) : product.in_stock ? (
-            <Button variant="primary" onClick={handleAdd}>
-              {t('Add to cart')}
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              disabled={waitingList.isWaiting(product.id)}
-              loading={waitingList.joiningId === product.id}
-              onClick={() => waitingList.join(product)}
-            >
-              {t('Notify me when available')}
-            </Button>
+          staff &&
+          MANAGER_ROLES.includes(user.role) && (
+            <div className="row">
+              <Button to={`/inventory/${product.id}/edit`}>{t('Edit product')}</Button>
+              <Button variant="primary" to={`/inventory/${product.id}/receive`}>
+                {t('Receive batch')}
+              </Button>
+            </div>
           )
         }
       />
 
-      <div className="card card-lg stack" style={{ maxWidth: 720 }}>
-        <ProductImage product={product} size="large" />
-        <div className="row row-wrap">
-          <Badge color={badge.color}>{badge.label}</Badge>
-          {product.requires_prescription && <RxBadge />}
-          {staff && !product.is_active && <Badge color="gray">{t('Inactive')}</Badge>}
+      {staff ? (
+        // Staff layout: unchanged (DESIGN.md, Staff style).
+        <div className="card card-lg stack" style={{ maxWidth: 720 }}>
+          <ProductImage product={product} size="large" />
+          {badges}
+          <p className="stat-number">{formatMoney(product.price)}</p>
+          {product.description && <p>{product.description}</p>}
+          {facts}
         </div>
-
-        <p className="stat-number">{formatMoney(product.price)}</p>
-        {product.description && <p>{product.description}</p>}
-
-        <dl className="detail-list">
-          <dt>{t('Active ingredient')}</dt>
-          <dd>{product.active_ingredient}</dd>
-          <dt>{t('Dosage')}</dt>
-          <dd>{product.dosage}</dd>
-          <dt>{t('Form')}</dt>
-          <dd>{product.form}</dd>
-          <dt>{t('Category')}</dt>
-          <dd>{product.category_name}</dd>
-          {staff && (
-            <>
-              <dt>{t('On hand')}</dt>
-              <dd>{product.on_hand}</dd>
-              <dt>{t('Reserved')}</dt>
-              <dd>{product.reserved}</dd>
-              <dt>{t('Available')}</dt>
-              <dd>{product.available}</dd>
-              <dt>{t('Low-stock threshold')}</dt>
-              <dd>{product.low_stock_threshold}</dd>
-            </>
-          )}
-        </dl>
-
-        {product.requires_prescription && !staff && (
-          <Alert type="info">
-            {t('Prescription required. You can order it online; a pharmacist approves the order, and you bring your prescription when you collect.')}
-          </Alert>
-        )}
-        {!staff && !product.in_stock && (
-          <Alert type="info">
-            {waitingList.isWaiting(product.id)
-              ? t('You are on the waiting list. The pharmacy will call you when this medicine is back in stock.')
-              : t('Out of stock. Click "Notify me when available" and the pharmacy will call you when it is back.')}
-          </Alert>
-        )}
-        {!staff && <p className="caption">{t('Reserve online, then pay and collect in the pharmacy.')}</p>}
-      </div>
+      ) : (
+        // Storefront: the big photo on the left, everything else on the right.
+        <div className="product-detail">
+          <ProductImage product={product} size="large" />
+          <div className="product-detail-info">
+            {badges}
+            <p className="product-detail-price">{formatMoney(product.price)}</p>
+            <div>
+              {product.in_stock ? (
+                <Button variant="primary" onClick={handleAdd}>
+                  {t('Add to cart')}
+                </Button>
+              ) : (
+                <Button
+                  variant="primary"
+                  disabled={waitingList.isWaiting(product.id)}
+                  loading={waitingList.joiningId === product.id}
+                  onClick={() => waitingList.join(product)}
+                >
+                  {t('Notify me when available')}
+                </Button>
+              )}
+            </div>
+            {product.description && <p>{product.description}</p>}
+            <section className="card">{facts}</section>
+            {product.requires_prescription && (
+              <Alert type="info">
+                {t('Prescription required. You can order it online; a pharmacist approves the order, and you bring your prescription when you collect.')}
+              </Alert>
+            )}
+            {!product.in_stock && (
+              <Alert type="info">
+                {waitingList.isWaiting(product.id)
+                  ? t('You are on the waiting list. The pharmacy will call you when this medicine is back in stock.')
+                  : t('Out of stock. Click "Notify me when available" and the pharmacy will call you when it is back.')}
+              </Alert>
+            )}
+            <p className="caption">{t('Reserve online, then pay and collect in the pharmacy.')}</p>
+          </div>
+        </div>
+      )}
     </>
   );
 }

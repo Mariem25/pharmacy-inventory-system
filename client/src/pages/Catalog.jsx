@@ -20,6 +20,7 @@ import { Badge, Button, PageHeader, Pagination, RxBadge, SearchInput } from '../
 import { EmptyState, ErrorState } from '../components/States';
 import { formatMoney, pluralize, stockBadge } from '../format';
 import { t } from '../i18n';
+import { ProductImage } from '../components/ProductImage';
 
 const PAGE_SIZE = 12;
 
@@ -35,6 +36,9 @@ export function ProductCard({ product, staff, waitingList }) {
 
   return (
     <article className="card catalog-card">
+      <Link to={`/products/${product.id}`} tabIndex={-1} aria-hidden="true">
+        <ProductImage product={product} size="card" />
+      </Link>
       <div className="row row-wrap">
         <Badge color={badge.color}>{badge.label}</Badge>
         {product.requires_prescription && <RxBadge />}

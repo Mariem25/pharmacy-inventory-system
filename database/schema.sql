@@ -58,6 +58,7 @@ CREATE TABLE products (
   dosage                VARCHAR(50)  NOT NULL,   -- e.g. '500 mg'
   form                  VARCHAR(80)  NOT NULL,   -- e.g. 'Tablet', 'Syrup 125 ml'
   description           TEXT         NULL,
+  image_url             VARCHAR(255) NULL,          -- picture file name, served at /api/product-images/<name>
   category_id           INT UNSIGNED NOT NULL,
   price                 DECIMAL(10, 3) NOT NULL,
   requires_prescription TINYINT(1)   NOT NULL DEFAULT 0,

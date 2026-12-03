@@ -306,3 +306,42 @@ INSERT INTO order_items (order_id, product_id, quantity, unit_price) VALUES
 
 UPDATE products SET quantity_reserved = quantity_reserved + 2 WHERE id = 2;   -- Doliprane 1000 mg, order 11
 UPDATE products SET quantity_reserved = quantity_reserved + 1 WHERE id = 11;  -- Smecta, order 11
+
+-- ---------------------------------------------------------------------
+-- Product pictures. Each product points at a photo file in
+-- database/product-images/ (see the README there). A missing file is not
+-- an error: the app shows a neutral placeholder instead.
+-- ---------------------------------------------------------------------
+UPDATE products SET image_url = CASE id
+  WHEN 1 THEN 'doliprane-500.jpg'
+  WHEN 2 THEN 'doliprane-1000.jpg'
+  WHEN 3 THEN 'efferalgan-500.jpg'
+  WHEN 4 THEN 'advil-200.jpg'
+  WHEN 5 THEN 'aspegic-500.jpg'
+  WHEN 6 THEN 'voltarene-emulgel.jpg'
+  WHEN 7 THEN 'zyrtec-10.jpg'
+  WHEN 8 THEN 'clarityne-10.jpg'
+  WHEN 9 THEN 'rhinathiol.jpg'
+  WHEN 10 THEN 'strepsils-honey-lemon.jpg'
+  WHEN 11 THEN 'smecta.jpg'
+  WHEN 12 THEN 'gaviscon.jpg'
+  WHEN 13 THEN 'spasfon-80.jpg'
+  WHEN 14 THEN 'imodium-2.jpg'
+  WHEN 15 THEN 'vitamine-c-upsa.jpg'
+  WHEN 16 THEN 'magne-b6.jpg'
+  WHEN 17 THEN 'supradyn-energy.jpg'
+  WHEN 18 THEN 'bepanthen.jpg'
+  WHEN 19 THEN 'biafine.jpg'
+  WHEN 20 THEN 'betadine.jpg'
+  WHEN 21 THEN 'augmentin-1g.jpg'
+  WHEN 22 THEN 'clamoxyl-500.jpg'
+  WHEN 23 THEN 'zithromax-250.jpg'
+  WHEN 24 THEN 'amlor-5.jpg'
+  WHEN 25 THEN 'coversyl-5.jpg'
+  WHEN 26 THEN 'tahor-20.jpg'
+  WHEN 27 THEN 'glucophage-850.jpg'
+  WHEN 28 THEN 'ventoline.jpg'
+  WHEN 29 THEN 'inexium-20.jpg'
+  WHEN 30 THEN 'levothyrox-50.jpg'
+  ELSE image_url
+END;

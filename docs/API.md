@@ -28,6 +28,7 @@ Messages are in English. For validation errors, `details_i18n` gives each field'
 | 409 | `INSUFFICIENT_STOCK` | Not enough available stock to sell, order or reserve. |
 | 409 | `INVALID_TRANSITION` | The order (or purchase order) cannot go to that state from where it is. |
 | 402 | `DEPOSIT_REQUIRED` | Checkout without `deposit_confirmed: true`. |
+| 400 | `INVALID_FILE` | The uploaded picture is not a JPG, PNG or WebP, or is over 2 MB. |
 | 409 | `DELIVERY_NOT_ALLOWED` | Delivery chosen for a cart with a prescription-only item. |
 | 409 | `WRONG_FULFILLMENT` | A pickup step on a delivery order, or the reverse. |
 | 409 | `PRESCRIPTION_NOT_CHECKED` | Pickup of an order with a prescription-only item without `prescription_checked: true`. |
@@ -59,6 +60,9 @@ Messages are in English. For validation errors, `details_i18n` gives each field'
 | GET | `/api/products/:id` | All | One product (same fields as above). |
 | POST | `/api/products` | Ph/Ad | Add a product. |
 | PUT | `/api/products/:id` | Ph/Ad | Edit a product (`is_active: true` reactivates it). |
+| POST | `/api/products/:id/image` | Ph/Ad | Upload or replace the photo. `multipart/form-data`, field `image` (JPG, PNG or WebP, max 2 MB). |
+| DELETE | `/api/products/:id/image` | Ph/Ad | Remove the photo. |
+| GET | `/api/product-images/<file>` | public | The photo files themselves (no login: they are pictures of boxes). Products return the address as `image_url`, or `null`. |
 | DELETE | `/api/products/:id` | Ph/Ad | Deactivate a product. The row is kept because old sales point at it. |
 
 ## Batches and stock

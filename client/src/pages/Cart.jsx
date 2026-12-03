@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../components/Modal';
 import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
 import { formatMoney } from '../format';
 import { t } from '../i18n';
+import { ProductImage } from '../components/ProductImage';
 
 // Adds or subtracts amounts in millimes, so 0.1 + 0.2 never gives 0.30000000000000004.
 const addMoney = (...amounts) => amounts.reduce((sum, amount) => sum + Math.round(amount * 1000), 0) / 1000;
@@ -114,11 +115,17 @@ export default function Cart() {
               {items.map((item) => (
                 <tr key={item.product_id}>
                   <td>
-                    <span className="row">
-                      {item.name} {item.dosage}
-                      {item.requires_prescription && <RxBadge />}
-                    </span>
-                    <span className="cell-sub">{item.form}</span>
+                    <div className="product-cell">
+                      {/* The cart stores product_id; ProductImage reads name, dosage and image_url. */}
+                      <ProductImage product={item} size="thumb" />
+                      <div>
+                        <span className="row">
+                          {item.name} {item.dosage}
+                          {item.requires_prescription && <RxBadge />}
+                        </span>
+                        <span className="cell-sub">{item.form}</span>
+                      </div>
+                    </div>
                   </td>
                   <td className="num">{formatMoney(item.price)}</td>
                   <td>

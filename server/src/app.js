@@ -2,6 +2,8 @@
 // (server.js starts it; the tests import it without starting the real port.)
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import multer from 'multer';
+import { config } from './config.js';
 import { AppError } from './errors.js';
 import { authRouter } from './routes/auth.js';
 import { categoriesRouter, productsRouter } from './routes/products.js';
@@ -19,6 +21,14 @@ export const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '100kb' })); // reads JSON request bodies into req.body
 app.use(cookieParser());                   // reads cookies into req.cookies
+
+// Product pictures are public files (photos of medicine boxes), served
+// without a login. Uploaded pictures first, then the seed pictures.
+app.use(
+  '/api/product-images',
+  express.static(config.productImagesDir, { maxAge: '1d' }),
+  express.static(config.seedImagesDir, { maxAge: '1d' })
+);
 
 // Every route lives under /api. The role check is the first thing each
 // route does (see allow() in middleware/auth.js and docs/API.md).
@@ -53,6 +63,12 @@ app.use((err, req, res, next) => {
     return res.status(err.status).json({
       error: { code: err.code, message: err.message, details: err.details, details_i18n: err.detailsI18n },
     });
+  }
+  // Upload problems reported by Multer (for example a picture over 2 MB).
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE' ? 'The picture is too large. The maximum is 2 MB.' : 'The file could not be uploaded.';
+    return res.status(400).json({ error: { code: 'INVALID_FILE', message } });
   }
   // The request body was not valid JSON.
   if (err.type === 'entity.parse.failed') {

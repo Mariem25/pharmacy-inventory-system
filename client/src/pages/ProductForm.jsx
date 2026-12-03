@@ -10,6 +10,7 @@ import { SelectField, TextAreaField, TextField, useForm } from '../components/Fi
 import { ConfirmDialog } from '../components/Modal';
 import { ErrorState, SkeletonBlocks } from '../components/States';
 import { t } from '../i18n';
+import { ProductImage } from '../components/ProductImage';
 
 const EMPTY_PRODUCT = {
   name: '',
@@ -30,6 +31,11 @@ export default function ProductForm() {
   const dispatch = useDispatch();
   const form = useForm(EMPTY_PRODUCT);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  // The picture chosen in this form (uploaded when the product is saved), and its preview.
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [imageError, setImageError] = useState('');
+  const [removeImage, setRemoveImage] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
   const [deactivateError, setDeactivateError] = useState('');
 
@@ -55,14 +61,43 @@ export default function ProductForm() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product]);
 
+  // A quick check in the browser; the server checks the type and size again.
+  function chooseImage(event) {
+    const file = event.target.files[0] || null;
+    setImageError('');
+    if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      return setImageError(t('The picture must be a JPG, PNG or WebP image.'));
+    }
+    if (file && file.size > 2 * 1024 * 1024) {
+      return setImageError(t('The picture is too large. The maximum is 2 MB.'));
+    }
+    setImageFile(file);
+    setRemoveImage(false);
+    setImagePreview(file ? URL.createObjectURL(file) : null);
+  }
+
   const handleSubmit = form.submit(async (values) => {
+    let productId = id;
     if (isEdit) {
       await api.put(`/products/${id}`, values);
-      dispatch(showToast(t('Product saved: {product}', { product: `${values.name} ${values.dosage}` })));
     } else {
-      await api.post('/products', values);
-      dispatch(showToast(t('Product added: {product}. Receive a batch to give it stock.', { product: `${values.name} ${values.dosage}` })));
+      productId = (await api.post('/products', values)).id;
     }
+    // The picture is saved after the product, because a new product needs its id first.
+    if (imageFile) {
+      const data = new FormData();
+      data.append('image', imageFile);
+      await api.postForm(`/products/${productId}/image`, data);
+    } else if (removeImage) {
+      await api.del(`/products/${productId}/image`);
+    }
+    dispatch(
+      showToast(
+        isEdit
+          ? t('Product saved: {product}', { product: `${values.name} ${values.dosage}` })
+          : t('Product added: {product}. Receive a batch to give it stock.', { product: `${values.name} ${values.dosage}` })
+      )
+    );
     navigate('/inventory');
   });
 
@@ -147,6 +182,47 @@ export default function ProductForm() {
           {t('Prescription required (the prescription is checked when the order is collected)')}
         </label>
         <TextAreaField label={t('Description')} help={t('Shown to customers on the product page.')} error={form.errors.description} {...form.field('description')} />
+
+        {/* Picture of the box: the preview shows the new file, or the current picture. */}
+        <div className="field">
+          <span className="field-label">{t('Picture')}</span>
+          <div className="row row-wrap" style={{ alignItems: 'flex-start', gap: 16 }}>
+            <div style={{ width: 160 }}>
+              <ProductImage
+                product={{
+                  name: form.values.name,
+                  dosage: form.values.dosage,
+                  image_url: imagePreview || (removeImage ? null : product?.image_url),
+                }}
+                size="card"
+              />
+            </div>
+            <div className="stack" style={{ gap: 8 }}>
+              <input
+                className={`input ${imageError ? 'has-error' : ''}`}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                aria-label={t('Picture')}
+                onChange={chooseImage}
+                style={{ height: 'auto' }}
+              />
+              {isEdit && product?.image_url && !imageFile && !removeImage && (
+                <div>
+                  <Button small onClick={() => setRemoveImage(true)}>
+                    {t('Remove picture')}
+                  </Button>
+                </div>
+              )}
+              {imageError ? (
+                <span className="field-error" role="alert">
+                  {imageError}
+                </span>
+              ) : (
+                <span className="field-help">{t('A photo of the box. JPG, PNG or WebP, up to 2 MB. Saved with the product.')}</span>
+              )}
+            </div>
+          </div>
+        </div>
 
         <div className="form-actions">
           <Button type="submit" variant="primary" loading={form.submitting}>

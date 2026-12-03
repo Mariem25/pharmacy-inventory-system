@@ -12,7 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request(method, path, { params, body } = {}) {
+async function request(method, path, { params, body, form } = {}) {
   // Build /api/products?search=doli&page=2, leaving out empty values.
   let url = `/api${path}`;
   if (params) {
@@ -24,7 +24,9 @@ async function request(method, path, { params, body } = {}) {
   }
 
   const options = { method, credentials: 'same-origin' }; // sends the login cookie
-  if (body !== undefined) {
+  if (form) {
+    options.body = form; // FormData (file upload): the browser sets the Content-Type itself
+  } else if (body !== undefined) {
     options.headers = { 'Content-Type': 'application/json' };
     options.body = JSON.stringify(body);
   }
@@ -63,4 +65,5 @@ export const api = {
   post: (path, body = {}) => request('POST', path, { body }),
   put: (path, body = {}) => request('PUT', path, { body }),
   del: (path) => request('DELETE', path),
+  postForm: (path, form) => request('POST', path, { form }),
 };

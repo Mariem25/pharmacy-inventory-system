@@ -11,6 +11,7 @@ import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { ErrorState, SkeletonBlocks } from '../components/States';
 import { formatMoney, stockBadge } from '../format';
 import { t } from '../i18n';
+import { ProductImage } from '../components/ProductImage';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -79,6 +80,7 @@ export default function ProductDetail() {
       />
 
       <div className="card card-lg stack" style={{ maxWidth: 720 }}>
+        <ProductImage product={product} size="large" />
         <div className="row row-wrap">
           <Badge color={badge.color}>{badge.label}</Badge>
           {product.requires_prescription && <RxBadge />}

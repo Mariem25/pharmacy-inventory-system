@@ -116,6 +116,10 @@ mysql -u pharmacy_app -p pharmacy < database/schema.sql
 mysql -u pharmacy_app -p pharmacy < database/seed.sql
 ```
 
+## Product pictures
+
+The demo products expect photos of their boxes in `database/product-images/`. The README in that folder lists the file name for each medicine; save a photo under that name and reload the page. Until then a placeholder is shown. Pharmacists can also upload or replace a photo on the product form (*Inventory > Edit*); those uploads go to `server/uploads/products/`, which is not in git.
+
 ## Check the translations
 
 ```bash
@@ -183,7 +187,8 @@ Run `npm run db:reset --prefix server` first so the data matches.
 11. **Delivery** — as the customer, put an over-the-counter medicine in the cart and choose *Delivery*: the 4.000 TND fee appears in the total and the address is prefilled from the profile. Add an *Rx* medicine: delivery becomes unavailable. As staff, order #11 is in the *Out for delivery* tab with its address and fee; *Mark as delivered* shows the cash to take (goods + fee − deposit) and deducts stock FEFO.
 12. **Pharmacy info** — any role: open *Our pharmacy* (top bar or footer for customers, *Pharmacy info* in the staff sidebar): contact details, the OpenStreetMap map, the "Open in Google Maps" link, and the opening hours with Saturday marked on duty. As the admin, click *Edit pharmacy info*, change the Sunday hours or the note, save, and reload the page as a customer.
 13. **Languages** — the demo customer's account is saved in French and the admin's in Arabic (the pharmacist and cashier use English): log in as each and the interface opens in that language (Arabic right to left). Switch with the language menu in the top bar or sidebar; log out and in again and the choice is kept. On the login page a visitor can switch too.
-14. **Admin** — log in as the admin, open *Users*, create a staff account, change a role. Open *Reports*.
+14. **Product pictures** — the catalog cards, product page, cart, point of sale and inventory show a photo of each box. As the pharmacist, open *Inventory > Edit* on a product, choose a new photo (the preview updates), save, and see it in the catalog. *Remove picture* brings back the placeholder.
+15. **Admin** — log in as the admin, open *Users*, create a staff account, change a role. Open *Reports*.
 
 ## Troubleshooting
 

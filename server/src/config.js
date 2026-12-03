@@ -33,6 +33,9 @@ export const config = {
   jwtSecret: required('JWT_SECRET'),
   port: Number(process.env.PORT || 4000),
   isProduction: process.env.NODE_ENV === 'production',
+  // Product pictures: uploaded ones (not in git) and the ones shipped with the seed (in git).
+  productImagesDir: path.join(here, '..', 'uploads', 'products'),
+  seedImagesDir: path.join(here, '..', '..', 'database', 'product-images'),
 };
 
 // The app must never run as MySQL root (project rule).

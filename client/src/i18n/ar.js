@@ -677,4 +677,13 @@ export default {
   'Save pharmacy info': 'حفظ',
   'ascending': 'تصاعدي',
   'descending': 'تنازلي',
+  // Product pictures
+  "Picture": "الصورة",
+  "Remove picture": "حذف الصورة",
+  "No picture for {name}": "لا توجد صورة لـ {name}",
+  "A photo of the box. JPG, PNG or WebP, up to 2 MB. Saved with the product.": "صورة للعلبة. JPG أو PNG أو WebP، بحد أقصى 2 ميغابايت. تُحفظ مع المنتج.",
+  "The picture must be a JPG, PNG or WebP image.": "يجب أن تكون الصورة بصيغة JPG أو PNG أو WebP.",
+  "The picture is too large. The maximum is 2 MB.": "الصورة كبيرة جدًا. الحد الأقصى 2 ميغابايت.",
+  "Choose a picture to upload.": "اختر صورة لرفعها.",
+  "The file could not be uploaded.": "تعذّر رفع الملف.",
 };

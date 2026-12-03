@@ -13,6 +13,7 @@ import { DataTable, EmptyState } from '../components/States';
 import { ConfirmDialog } from '../components/Modal';
 import { formatDate, formatMoney, pluralize, stockBadge } from '../format';
 import { t } from '../i18n';
+import { ProductImage } from '../components/ProductImage';
 
 export default function Pos() {
   const dispatch = useDispatch();
@@ -130,11 +131,16 @@ export default function Pos() {
               return (
                 <tr key={product.id} className="data-row">
                   <td>
-                    <span className="row">
-                      {product.name} {product.dosage}
-                      {product.requires_prescription && <RxBadge />}
-                    </span>
-                    <span className="cell-sub">{product.form}</span>
+                    <div className="product-cell">
+                      <ProductImage product={product} size="thumb" />
+                      <div>
+                        <span className="row">
+                          {product.name} {product.dosage}
+                          {product.requires_prescription && <RxBadge />}
+                        </span>
+                        <span className="cell-sub">{product.form}</span>
+                      </div>
+                    </div>
                   </td>
                   <td>
                     <Badge color={badge.color}>{badge.label}</Badge>

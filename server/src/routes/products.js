@@ -6,6 +6,7 @@ import { v, validate, idParam } from '../validate.js';
 import { ALL_ROLES, PHARMACIST_OR_ADMIN, allow } from '../middleware/auth.js';
 import { ON_HAND_SQL } from '../services/stock.js';
 import { markBackInStock } from '../services/waitingList.js';
+import { uploadProductImage, removeUploadedImage } from '../middleware/productImage.js';
 
 export const categoriesRouter = Router();
 export const productsRouter = Router();
@@ -26,7 +27,7 @@ categoriesRouter.get('/', allow(...ALL_ROLES), async (req, res) => {
 });
 
 const PRODUCT_SELECT = `
-  SELECT p.id, p.name, p.active_ingredient, p.dosage, p.form, p.description,
+  SELECT p.id, p.name, p.active_ingredient, p.dosage, p.form, p.description, p.image_url,
          p.category_id, c.name AS category_name, p.price, p.requires_prescription,
          p.low_stock_threshold, p.quantity_reserved, p.is_active,
          ${ON_HAND_SQL} AS on_hand
@@ -44,6 +45,8 @@ function presentProduct(row, role) {
     dosage: row.dosage,
     form: row.form,
     description: row.description,
+    // The address the browser loads the picture from, or null if there is none.
+    image_url: row.image_url ? `/api/product-images/${row.image_url}` : null,
     category_id: row.category_id,
     category_name: row.category_name,
     price: row.price,
@@ -180,6 +183,33 @@ productsRouter.delete('/:id', allow(...PHARMACIST_OR_ADMIN), async (req, res) =>
   const [result] = await pool.query('UPDATE products SET is_active = 0 WHERE id = ?', [id]);
   if (result.affectedRows === 0) throw notFound('Product');
   res.json({ id, is_active: false });
+});
+
+// POST /api/products/:id/image — upload or replace the product's picture.
+// multipart/form-data with one file in the field "image" (JPG, PNG or WebP, max 2 MB).
+productsRouter.post('/:id/image', allow(...PHARMACIST_OR_ADMIN), uploadProductImage, async (req, res) => {
+  const id = idParam(req.params.id);
+  if (!req.file) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Choose a picture to upload.', { image: 'Choose a picture to upload.' });
+  }
+  const [rows] = await pool.query('SELECT image_url FROM products WHERE id = ?', [id]);
+  if (rows.length === 0) {
+    removeUploadedImage(req.file.filename);
+    throw notFound('Product');
+  }
+  await pool.query('UPDATE products SET image_url = ? WHERE id = ?', [req.file.filename, id]);
+  removeUploadedImage(rows[0].image_url); // the old upload is no longer used
+  res.json({ id, image_url: `/api/product-images/${req.file.filename}` });
+});
+
+// DELETE /api/products/:id/image — remove the picture (the catalog then shows a placeholder).
+productsRouter.delete('/:id/image', allow(...PHARMACIST_OR_ADMIN), async (req, res) => {
+  const id = idParam(req.params.id);
+  const [rows] = await pool.query('SELECT image_url FROM products WHERE id = ?', [id]);
+  if (rows.length === 0) throw notFound('Product');
+  await pool.query('UPDATE products SET image_url = NULL WHERE id = ?', [id]);
+  removeUploadedImage(rows[0].image_url);
+  res.json({ id, image_url: null });
 });
 
 // GET /api/products/:id/batches — the expandable batch rows on the inventory page.

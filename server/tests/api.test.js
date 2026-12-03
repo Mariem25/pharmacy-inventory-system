@@ -336,6 +336,56 @@ test('categories come with the number of active products in each', async () => {
   );
 });
 
+test('product pictures: staff upload, everyone sees, wrong files refused', async () => {
+  const product = await createProduct({ name: 'Pictured product' });
+  const pharmacistCookie = await login('pharmacist');
+  // The smallest valid PNG (1 x 1 pixel).
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const form = (blob, name) => {
+    const data = new FormData();
+    data.append('image', blob, name);
+    return data;
+  };
+
+  // A customer and a cashier cannot upload.
+  const asCustomer = await api('POST', `/api/products/${product}/image`, {
+    cookie: await login('customer'),
+    form: form(new Blob([png], { type: 'image/png' }), 'box.png'),
+  });
+  assert.equal(asCustomer.status, 403);
+  // Not an image: refused.
+  const text = await api('POST', `/api/products/${product}/image`, {
+    cookie: pharmacistCookie,
+    form: form(new Blob(['hello'], { type: 'text/plain' }), 'note.txt'),
+  });
+  assert.equal(text.status, 400);
+  assert.equal(text.body.error.code, 'INVALID_FILE');
+
+  const uploaded = await api('POST', `/api/products/${product}/image`, {
+    cookie: pharmacistCookie,
+    form: form(new Blob([png], { type: 'image/png' }), 'box.png'),
+  });
+  assert.equal(uploaded.status, 200);
+  assert.match(uploaded.body.image_url, /^\/api\/product-images\/product-\d+-[0-9a-f]+\.png$/);
+
+  // Customers get the picture address with the product, and the file is served without a login.
+  const seen = await api('GET', `/api/products/${product}`, { cookie: await login('customer') });
+  assert.equal(seen.body.product.image_url, uploaded.body.image_url);
+  const file = await fetch(baseUrl + uploaded.body.image_url);
+  assert.equal(file.status, 200);
+  assert.equal(file.headers.get('content-type'), 'image/png');
+  await file.arrayBuffer();
+
+  // Removing it: the product has no picture any more and the file is gone.
+  assert.equal((await api('DELETE', `/api/products/${product}/image`, { cookie: pharmacistCookie })).status, 200);
+  const after = await api('GET', `/api/products/${product}`, { cookie: pharmacistCookie });
+  assert.equal(after.body.product.image_url, null);
+  assert.equal((await fetch(baseUrl + uploaded.body.image_url)).status, 404);
+});
+
 test('customers see "in stock" but never exact quantities', async () => {
   const product = await createProduct({ name: 'Visible product' });
   await addBatch(product, 7, 90);

@@ -44,6 +44,7 @@ const cartSlice = createSlice({
           form: product.form,
           price: product.price,
           requires_prescription: product.requires_prescription,
+          image_url: product.image_url,
           quantity: 1,
         });
       }

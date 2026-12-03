@@ -709,4 +709,13 @@ export default {
   'Save pharmacy info': 'Enregistrer',
   'ascending': 'croissant',
   'descending': 'décroissant',
+  // Product pictures
+  "Picture": "Photo",
+  "Remove picture": "Retirer la photo",
+  "No picture for {name}": "Pas de photo pour {name}",
+  "A photo of the box. JPG, PNG or WebP, up to 2 MB. Saved with the product.": "Une photo de la boîte. JPG, PNG ou WebP, 2 Mo maximum. Enregistrée avec le produit.",
+  "The picture must be a JPG, PNG or WebP image.": "La photo doit être une image JPG, PNG ou WebP.",
+  "The picture is too large. The maximum is 2 MB.": "La photo est trop lourde. Le maximum est 2 Mo.",
+  "Choose a picture to upload.": "Choisissez une photo à envoyer.",
+  "The file could not be uploaded.": "Le fichier n'a pas pu être envoyé.",
 };

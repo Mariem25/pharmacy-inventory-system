@@ -9,6 +9,7 @@ import { DataTable, EmptyState, ErrorState, SkeletonBlocks } from '../components
 import { BatchAdjustDialog } from '../components/BatchAdjustDialog';
 import { expiryBadge, formatDate, formatMoney, pluralize, stockBadge } from '../format';
 import { t } from '../i18n';
+import { ProductImage } from '../components/ProductImage';
 
 const PAGE_SIZE = 50;
 
@@ -207,11 +208,16 @@ export default function Inventory() {
                   </button>
                 </td>
                 <td>
-                  <span className="row">
-                    {product.name} {product.dosage}
-                    {product.requires_prescription && <RxBadge />}
-                  </span>
-                  <span className="cell-sub">{product.form}</span>
+                  <div className="product-cell">
+                    <ProductImage product={product} size="thumb" />
+                    <div>
+                      <span className="row">
+                        {product.name} {product.dosage}
+                        {product.requires_prescription && <RxBadge />}
+                      </span>
+                      <span className="cell-sub">{product.form}</span>
+                    </div>
+                  </div>
                 </td>
                 <td>{product.category_name}</td>
                 <td className="num">{product.on_hand}</td>

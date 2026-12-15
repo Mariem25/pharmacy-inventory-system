@@ -1,0 +1,350 @@
+/* The owner area (/owner/...): staff style (DESIGN.md) plus charts, the
+   shift grid, the meeting calendar and the printable reports. */
+
+.period-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-xs);
+}
+.period-filter .input-small {
+  width: auto;
+}
+
+/* Number cards with their change against the previous period */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-md);
+}
+.kpi-card .stat-number {
+  font-size: 24px;
+}
+.change {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+/* Text colors from the badge pairs, so the text keeps 4.5:1 contrast. */
+.change-up {
+  color: var(--badge-green-text);
+}
+.change-down {
+  color: var(--badge-red-text);
+}
+.change-none {
+  color: var(--steel);
+}
+
+/* Charts */
+.owner-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+.owner-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
+}
+@media (max-width: 1100px) {
+  .owner-grid,
+  .owner-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.chart-card {
+  margin: 0;
+  min-width: 0;
+}
+.chart-title {
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: var(--space-sm);
+}
+.chart-tooltip {
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-xs) var(--space-sm);
+  box-shadow: var(--shadow-raised);
+  font-size: 13px;
+}
+.chart-tooltip-value {
+  color: var(--charcoal);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Short lists on the overview */
+.short-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.short-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.short-list li:last-child {
+  border-bottom: none;
+}
+.short-list .num {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* Stars: text, not color alone (the number is always next to them) */
+.stars {
+  color: var(--badge-yellow-text);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.star-input {
+  display: flex;
+  gap: var(--space-xxs);
+}
+.star-input button {
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+  font-size: 18px;
+  color: var(--steel);
+  cursor: pointer;
+}
+.star-input button[aria-pressed='true'] {
+  background: var(--badge-yellow-bg);
+  border-color: var(--badge-yellow-text);
+  color: var(--badge-yellow-text);
+}
+.review-hidden {
+  opacity: 0.6;
+}
+.review-reply {
+  margin-top: var(--space-xs);
+  padding-inline-start: var(--space-sm);
+  border-inline-start: 2px solid var(--primary);
+  color: var(--slate);
+}
+
+/* Weekly shift grid */
+.week-grid th,
+.week-grid td {
+  vertical-align: top;
+}
+.week-grid td.shift-cell {
+  min-width: 110px;
+}
+.shift-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 4px 4px 0;
+}
+.shift-chip button {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  line-height: 1;
+}
+.week-grid .today {
+  background: var(--primary-soft);
+}
+
+/* Meetings calendar */
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.calendar-head {
+  padding: var(--space-xs);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--slate);
+  border-bottom: 1px solid var(--hairline);
+}
+.calendar-day {
+  min-height: 96px;
+  padding: var(--space-xs);
+  border-inline-end: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  font-size: 13px;
+}
+.calendar-week .calendar-day {
+  min-height: 220px;
+}
+.calendar-day.other-month {
+  background: var(--surface-soft);
+  color: var(--steel);
+}
+.calendar-day.today .calendar-date {
+  color: var(--primary);
+  font-weight: 600;
+}
+.calendar-event {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary);
+  text-align: start;
+  font-size: 12px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.calendar-event.cancelled {
+  background: var(--badge-gray-bg);
+  color: var(--slate);
+  text-decoration: line-through;
+}
+
+/* ------------------------------------------------------------------ report */
+.report-sheet {
+  max-width: 900px;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-xl);
+}
+.report-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding-bottom: var(--space-md);
+  border-bottom: 2px solid var(--primary);
+  margin-bottom: var(--space-lg);
+}
+.report-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-weight: 600;
+  color: var(--ink);
+}
+.report-title {
+  font-size: 22px;
+  margin: var(--space-xs) 0 0;
+}
+.report-meta {
+  text-align: end;
+  font-size: 13px;
+  color: var(--slate);
+}
+.report-section {
+  margin-bottom: var(--space-lg);
+  break-inside: avoid-page;
+}
+.report-section h2 {
+  font-size: 16px;
+  margin-bottom: var(--space-sm);
+}
+.report-section .table-wrap {
+  margin-top: var(--space-sm);
+}
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-sm);
+}
+.report-stat {
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-sm);
+}
+.report-stat .stat-number {
+  font-size: 20px;
+}
+
+/* Print: A4, only the report. margin: 0 on the page removes the browser's
+   own header and footer (date, address, page numbers); the sheet gets its
+   own padding instead. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  .sidebar,
+  .no-print,
+  .toast-stack {
+    display: none !important;
+  }
+  .staff-main {
+    margin: 0 !important;
+  }
+  .staff-content {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+  .report-sheet {
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    padding: 14mm 14mm 12mm;
+  }
+  .report-sheet .card,
+  .report-stat {
+    box-shadow: none;
+  }
+  .report-section .hide-in-print {
+    display: none;
+  }
+  .report-sheet .table {
+    font-size: 11px;
+  }
+  .report-sheet .table th,
+  .report-sheet .table td {
+    padding: 4px 6px;
+    height: auto;
+  }
+  thead {
+    display: table-header-group; /* repeat the column titles on each page */
+  }
+  tr {
+    break-inside: avoid;
+  }
+}
+
+/* Sidebar group headings (the admin sees "Owner" and "Pharmacy") */
+.sidebar-nav {
+  overflow-y: auto;
+}
+.nav-group {
+  margin: var(--space-sm) var(--space-sm) var(--space-xxs);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--steel);
+}
+@media (max-width: 1100px) {
+  .nav-group {
+    display: none;
+  }
+}
+
+/* Charts are drawn left to right in every language: Recharts places its
+   SVG labels for a left-to-right page, and in RTL the category names would
+   run over the bars. The text inside each label still shows correctly. */
+.recharts-wrapper {
+  direction: ltr;
+}

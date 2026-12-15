@@ -1,5 +1,5 @@
 // Layout for cashier, pharmacist and admin: fixed sidebar + page content.
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
@@ -16,6 +16,12 @@ import {
   UserRound,
   LogOut,
   Store,
+  Gauge,
+  IdCard,
+  TrendingUp,
+  Star,
+  CalendarClock,
+  FileChartColumn,
 } from 'lucide-react';
 import { logout, STAFF_ROLES, MANAGER_ROLES } from '../store/authSlice';
 import { fetchCounts } from '../store/countsSlice';
@@ -28,7 +34,14 @@ import { t } from '../i18n';
 // only the pages the logged-in role can use. (The server checks the role
 // again on every request; this list is only about what to display.)
 const NAV_ITEMS = [
-  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: STAFF_ROLES },
+  // The owner's own pages (admin), first in the sidebar. i18n-keys: ['Owner', 'Pharmacy']
+  { to: '/owner', label: 'Overview', icon: Gauge, roles: ['admin'], group: 'Owner', end: true },
+  { to: '/owner/employees', label: 'Employees', icon: IdCard, roles: ['admin'], group: 'Owner' },
+  { to: '/owner/sales', label: 'Sales', icon: TrendingUp, roles: ['admin'], group: 'Owner' },
+  { to: '/owner/reviews', label: 'Reviews', icon: Star, roles: ['admin'], group: 'Owner' },
+  { to: '/owner/meetings', label: 'Meetings', icon: CalendarClock, roles: ['admin'], group: 'Owner' },
+  { to: '/owner/reports', label: 'Owner reports', icon: FileChartColumn, roles: ['admin'], group: 'Owner' },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, roles: STAFF_ROLES, group: 'Pharmacy' },
   { to: '/pos', label: 'Point of sale', icon: ShoppingCart, roles: STAFF_ROLES },
   { to: '/orders', label: 'Order queue', icon: ClipboardList, roles: STAFF_ROLES, count: 'orders' },
   { to: '/products', label: 'Catalog', icon: Pill, roles: STAFF_ROLES },
@@ -73,11 +86,15 @@ export function StaffLayout() {
         </div>
 
         <nav className="sidebar-nav" aria-label={t('Main')}>
-          {NAV_ITEMS.filter((item) => item.roles.includes(user.role)).map((item) => {
+          {NAV_ITEMS.filter((item) => item.roles.includes(user.role)).map((item, index, visible) => {
             const number = item.count && badgeNumbers ? badgeNumbers[item.count] : null;
+            // The admin sees two groups: a small heading where a group starts.
+            const showGroup = user.role === 'admin' && item.group && item.group !== visible[index - 1]?.group;
             return (
+              <Fragment key={item.to}>
+              {showGroup && <div className="nav-group">{t(item.group)}</div>}
               <NavLink
-                key={item.to}
+                end={item.end}
                 to={item.to}
                 title={t(item.label)}
                 className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
@@ -87,6 +104,7 @@ export function StaffLayout() {
                 {/* Gray when zero, orange when something is waiting. */}
                 {number !== null && <Badge color={number > 0 ? 'orange' : 'gray'}>{number}</Badge>}
               </NavLink>
+              </Fragment>
             );
           })}
         </nav>

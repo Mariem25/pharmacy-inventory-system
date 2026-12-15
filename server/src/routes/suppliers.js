@@ -144,5 +144,5 @@ purchaseOrdersRouter.post('/:id/receive', async (req, res) => {
     batch_number: v.string({ max: 50 }),
     expiry_date: v.date({ future: true }),
   });
-  res.json(await receivePurchaseOrder(id, batchInfo));
+  res.json(await receivePurchaseOrder(id, batchInfo, req.user.id));
 });

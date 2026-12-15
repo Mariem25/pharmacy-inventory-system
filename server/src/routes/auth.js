@@ -128,6 +128,10 @@ authRouter.post('/login', async (req, res) => {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
   }
   loginLimiter.recordSuccess(data.email);
+  // An employee who left: the password is right, but the account is closed.
+  if (user.employment_status === 'left') {
+    throw new AppError(403, 'ACCOUNT_DEACTIVATED', 'This account has been deactivated.');
+  }
   // Right password, wrong door: refused, and no login cookie is set.
   if (data.role && user.role !== data.role) {
     throw new AppError(403, 'WRONG_ROLE', WRONG_ROLE_MESSAGES[data.role]);

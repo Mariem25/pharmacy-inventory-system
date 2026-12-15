@@ -54,4 +54,5 @@ export const STAFF_ROLES = ['cashier', 'pharmacist', 'admin'];
 export const MANAGER_ROLES = ['pharmacist', 'admin'];
 export const isStaff = (user) => Boolean(user) && STAFF_ROLES.includes(user.role);
 // The first page each role sees after logging in.
-export const homeFor = (user) => (isStaff(user) ? '/dashboard' : '/products');
+// The admin is the pharmacy's owner and lands on the owner overview.
+export const homeFor = (user) => (user?.role === 'admin' ? '/owner' : isStaff(user) ? '/dashboard' : '/products');

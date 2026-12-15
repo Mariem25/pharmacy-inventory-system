@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=1 \"tests/*.test.js\"",
     "db:schema": "node scripts/db-load.js schema",
     "db:seed": "node scripts/db-load.js seed",
+    "seed:generate": "node scripts/generate-seed.js",
     "db:reset": "node scripts/db-load.js schema seed"
   },
   "dependencies": {

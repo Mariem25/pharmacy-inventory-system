@@ -7,6 +7,7 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../config.js';
 import { AppError } from '../errors.js';
+import { pool } from '../db.js';
 
 const COOKIE_NAME = 'token';
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
@@ -36,7 +37,10 @@ export function clearLoginCookie(res) {
 }
 
 // Middleware: the request must carry a valid token. Fills req.user.
-export function requireAuth(req, res, next) {
+// After checking the token, it reads the account from the database (one
+// lookup by primary key): a deactivated employee is refused at once, even
+// with a token that has not expired, and a changed role applies at once.
+export async function requireAuth(req, res, next) {
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) {
     throw new AppError(401, 'NOT_LOGGED_IN', 'Please log in.');
@@ -49,6 +53,14 @@ export function requireAuth(req, res, next) {
   } catch {
     throw new AppError(401, 'NOT_LOGGED_IN', 'Your session has expired. Please log in again.');
   }
+  const [rows] = await pool.query('SELECT role, name, employment_status FROM users WHERE id = ?', [req.user.id]);
+  if (rows.length === 0) throw new AppError(401, 'NOT_LOGGED_IN', 'Please log in.');
+  if (rows[0].employment_status === 'left') {
+    clearLoginCookie(res);
+    throw new AppError(401, 'NOT_LOGGED_IN', 'This account has been deactivated.');
+  }
+  req.user.role = rows[0].role;
+  req.user.name = rows[0].name;
   next();
 }
 

@@ -15,6 +15,11 @@ import { salesRouter } from './routes/sales.js';
 import { ordersRouter } from './routes/orders.js';
 import { usersRouter, reportsRouter } from './routes/admin.js';
 import { pharmacyRouter } from './routes/pharmacy.js';
+import { ownerRouter, meRouter } from './routes/owner.js';
+import { ownerAnalyticsRouter } from './routes/ownerAnalytics.js';
+import { ownerReportsRouter } from './routes/ownerReports.js';
+import { ownerMeetingsRouter, myMeetingsRouter } from './routes/meetings.js';
+import { orderReviewRouter, publicReviewsRouter, ownerReviewsRouter } from './routes/reviews.js';
 import { waitingListRouter } from './routes/waitingList.js';
 import { recurringOrdersRouter } from './routes/recurringOrders.js';
 
@@ -58,7 +63,11 @@ app.use('/api/sales', salesRouter);
 app.use('/api/orders', ordersRouter);
 app.use('/api/users', usersRouter);
 app.use('/api/reports', reportsRouter);
-app.use('/api/pharmacy', pharmacyRouter);
+app.use('/api/pharmacy', pharmacyRouter, publicReviewsRouter);
+// The owner area: every router below checks admin-only itself.
+app.use('/api/owner', ownerRouter, ownerAnalyticsRouter, ownerReportsRouter, ownerMeetingsRouter, ownerReviewsRouter);
+app.use('/api/me', meRouter, myMeetingsRouter);
+app.use('/api/orders', orderReviewRouter);
 app.use('/api/waiting-list', waitingListRouter);
 app.use('/api/recurring-orders', recurringOrdersRouter);
 

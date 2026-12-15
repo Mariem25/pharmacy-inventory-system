@@ -9,6 +9,7 @@ import { Alert, PageHeader } from '../components/ui';
 import { ErrorState } from '../components/States';
 import { formatMoney, pluralize } from '../format';
 import { t } from '../i18n';
+import { MySchedule } from '../components/MySchedule';
 
 // One stat card. With `to`, the whole card is a link to the matching list.
 function StatCard({ title, value, context, to }) {
@@ -68,6 +69,8 @@ export default function Dashboard() {
             <Link to="/alerts#expired">{t('View expired batches')}</Link>
           </Alert>
         )}
+
+        <MySchedule />
 
         <section>
           <h2 style={{ marginBottom: 12 }}>{t('Orders')}</h2>

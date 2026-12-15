@@ -214,7 +214,7 @@ export async function approveOrder(orderId, user) {
       }
     }
 
-    await conn.query('UPDATE orders SET status = ?, approved_by = ? WHERE id = ?', [
+    await conn.query('UPDATE orders SET status = ?, approved_by = ?, approved_at = NOW() WHERE id = ?', [
       'approved',
       user.id,
       orderId,
@@ -243,11 +243,10 @@ export async function rejectOrder(orderId, user, reason) {
     }
     await refundOrderDeposit(conn, order);
 
-    await conn.query('UPDATE orders SET status = ?, rejection_reason = ? WHERE id = ?', [
-      'rejected',
-      cleanReason,
-      orderId,
-    ]);
+    await conn.query(
+      'UPDATE orders SET status = ?, rejection_reason = ?, rejected_by = ?, rejected_at = NOW() WHERE id = ?',
+      ['rejected', cleanReason, user.id, orderId]
+    );
     return { id: orderId, status: 'rejected', deposit_status: 'refunded' };
   });
 }

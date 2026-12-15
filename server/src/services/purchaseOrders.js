@@ -6,7 +6,8 @@ import { markBackInStock } from './waitingList.js';
 // batchInfo: [{ product_id, batch_number, expiry_date }] — one entry per
 // line of the order, typed in by the pharmacist from the delivery note.
 // The quantity and cost come from the purchase order itself.
-export async function receivePurchaseOrder(purchaseOrderId, batchInfo) {
+// receivedBy = the id of the staff member receiving the delivery.
+export async function receivePurchaseOrder(purchaseOrderId, batchInfo, receivedBy = null) {
   return withTransaction(async (conn) => {
     const [orders] = await conn.query('SELECT * FROM purchase_orders WHERE id = ? FOR UPDATE', [purchaseOrderId]);
     const order = orders[0];
@@ -31,9 +32,9 @@ export async function receivePurchaseOrder(purchaseOrderId, batchInfo) {
       }
       try {
         await conn.query(
-          `INSERT INTO batches (product_id, supplier_id, batch_number, quantity_remaining, expiry_date, purchase_cost)
-           VALUES (?, ?, ?, ?, ?, ?)`,
-          [item.product_id, order.supplier_id, info.batch_number, item.quantity, info.expiry_date, item.unit_cost]
+          `INSERT INTO batches (product_id, supplier_id, batch_number, quantity_remaining, expiry_date, purchase_cost, received_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?)`,
+          [item.product_id, order.supplier_id, info.batch_number, item.quantity, info.expiry_date, item.unit_cost, receivedBy]
         );
         // Same as a direct delivery: waiting customers become "to call".
         await markBackInStock(conn, item.product_id);

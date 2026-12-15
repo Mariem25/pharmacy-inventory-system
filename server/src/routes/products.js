@@ -261,9 +261,9 @@ productsRouter.post('/:id/batches', allow(...PHARMACIST_OR_ADMIN), async (req, r
 
   try {
     const [result] = await pool.query(
-      `INSERT INTO batches (product_id, supplier_id, batch_number, quantity_remaining, expiry_date, purchase_cost)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [productId, data.supplier_id, data.batch_number, data.quantity, data.expiry_date, data.purchase_cost]
+      `INSERT INTO batches (product_id, supplier_id, batch_number, quantity_remaining, expiry_date, purchase_cost, received_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [productId, data.supplier_id, data.batch_number, data.quantity, data.expiry_date, data.purchase_cost, req.user.id]
     );
     // Customers who asked "notify me when available" now need a phone call.
     const customersToCall = await markBackInStock(pool, productId);

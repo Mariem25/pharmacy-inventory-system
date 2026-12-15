@@ -9,6 +9,7 @@ import { useApi } from '../hooks/useApi';
 import { Alert, Badge, Button, PageHeader } from '../components/ui';
 import { ErrorState, SkeletonBlocks } from '../components/States';
 import { t } from '../i18n';
+import { PublicReviews } from '../components/Reviews';
 
 // English names; dayName() translates them.
 export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -164,6 +165,7 @@ export default function PharmacyInfo() {
             </div>
             {map}
           </div>
+          <PublicReviews />
         </div>
       </>
     );
@@ -188,6 +190,7 @@ export default function PharmacyInfo() {
         {contact}
         {map}
         {week}
+        <PublicReviews />
       </div>
     </>
   );

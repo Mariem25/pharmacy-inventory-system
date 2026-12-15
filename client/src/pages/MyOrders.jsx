@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
 import { ConfirmDialog } from '../components/Modal';
 import { DEPOSIT_STATUS, formatDateTime, formatMoney, ORDER_STATUS } from '../format';
 import { t } from '../i18n';
+import { OrderReview } from '../components/Reviews';
 
 // One plain sentence per status, so the customer knows what happens next.
 // (English sentences; t() translates them when they are shown.)
@@ -155,6 +156,8 @@ export default function MyOrders() {
                   </Button>
                 </div>
               )}
+
+              <OrderReview order={order} onSaved={reload} />
             </article>
           );
         })}

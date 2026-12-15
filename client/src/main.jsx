@@ -12,6 +12,7 @@ import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
 import './styles/storefront.css'; // customer pages only: every rule is under .storefront
+import './styles/owner.css'; // the owner area and the printable reports
 import './styles/home.css'; // the public home page only: every rule is under .home or html[data-type="place"]
 
 import { store } from './store';

@@ -12,7 +12,8 @@ SET FOREIGN_KEY_CHECKS = 0;
 DROP TABLE IF EXISTS
   recurring_order_items, waiting_list, stock_adjustments, sale_items, sales, order_items, orders,
   purchase_order_items, purchase_orders, batches, products,
-  recurring_orders, suppliers, categories, users, opening_hours, pharmacy_info;
+  recurring_orders, suppliers, categories, shifts, users, opening_hours, pharmacy_info,
+  reviews, meeting_invites, meetings, generated_reports;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- ---------------------------------------------------------------------
@@ -28,10 +29,31 @@ CREATE TABLE users (
   date_of_birth DATE         NULL,              -- required for customers (must be 18 or older)
   address       VARCHAR(255) NULL,              -- required for customers
   language      ENUM('en', 'fr', 'ar') NOT NULL DEFAULT 'en', -- interface language, remembered per user
+  -- Staff only (NULL for customers). Salaries are shown to the admin (owner) only.
+  hire_date         DATE           NULL,
+  monthly_salary    DECIMAL(10, 3) NULL,
+  -- 'left' = deactivated: cannot log in. Accounts are never deleted, so history stays.
+  employment_status ENUM('active', 'on_leave', 'left') NOT NULL DEFAULT 'active',
   created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email),
-  UNIQUE KEY uq_users_phone (phone)             -- NULL is allowed several times (staff without a phone)
+  UNIQUE KEY uq_users_phone (phone),            -- NULL is allowed several times (staff without a phone)
+  KEY idx_users_role_created (role, created_at),
+  CONSTRAINT chk_users_salary CHECK (monthly_salary IS NULL OR monthly_salary >= 0)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- shifts: the weekly schedule. One row per employee, day and shift type.
+-- ---------------------------------------------------------------------
+CREATE TABLE shifts (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id    INT UNSIGNED NOT NULL,
+  shift_date DATE         NOT NULL,
+  shift_type ENUM('morning', 'afternoon', 'night_duty') NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_shifts_person_day_type (user_id, shift_date, shift_type),
+  KEY idx_shifts_date (shift_date),
+  CONSTRAINT fk_shifts_user FOREIGN KEY (user_id) REFERENCES users (id)
 ) ENGINE = InnoDB;
 
 -- ---------------------------------------------------------------------
@@ -101,12 +123,15 @@ CREATE TABLE batches (
   expiry_date        DATE         NOT NULL,
   purchase_cost      DECIMAL(10, 3) NOT NULL,    -- cost of ONE box
   received_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  received_by        INT UNSIGNED NULL,           -- the staff member who received it (NULL for old data)
   PRIMARY KEY (id),
   UNIQUE KEY uq_batches_product_number (product_id, batch_number),
+  KEY idx_batches_received (received_by, received_at),
   KEY idx_batches_product_expiry (product_id, expiry_date),
   KEY idx_batches_expiry (expiry_date),
   CONSTRAINT fk_batches_product  FOREIGN KEY (product_id)  REFERENCES products (id),
   CONSTRAINT fk_batches_supplier FOREIGN KEY (supplier_id) REFERENCES suppliers (id),
+  CONSTRAINT fk_batches_receiver FOREIGN KEY (received_by) REFERENCES users (id),
   CONSTRAINT chk_batches_quantity CHECK (quantity_remaining >= 0),
   CONSTRAINT chk_batches_cost     CHECK (purchase_cost >= 0)
 ) ENGINE = InnoDB;
@@ -207,13 +232,19 @@ CREATE TABLE orders (
   prescription_checked_by INT UNSIGNED NULL,
   rejection_reason       VARCHAR(500) NULL,
   approved_by            INT UNSIGNED NULL,
+  approved_at            DATETIME     NULL,       -- for the average approval time
+  rejected_by            INT UNSIGNED NULL,
+  rejected_at            DATETIME     NULL,
   created_at             DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   completed_at           DATETIME     NULL,
   PRIMARY KEY (id),
   KEY idx_orders_status_created (status, created_at),
   KEY idx_orders_customer (customer_id, created_at),
+  KEY idx_orders_created (created_at),
+  KEY idx_orders_approved (approved_by, approved_at),
   CONSTRAINT fk_orders_customer FOREIGN KEY (customer_id) REFERENCES users (id),
   CONSTRAINT fk_orders_approver FOREIGN KEY (approved_by) REFERENCES users (id),
+  CONSTRAINT fk_orders_rejecter FOREIGN KEY (rejected_by) REFERENCES users (id),
   CONSTRAINT fk_orders_rx_checker FOREIGN KEY (prescription_checked_by) REFERENCES users (id),
   CONSTRAINT fk_orders_recurring FOREIGN KEY (recurring_order_id) REFERENCES recurring_orders (id),
   CONSTRAINT chk_orders_deposit CHECK (deposit_amount >= 0),
@@ -254,6 +285,7 @@ CREATE TABLE sales (
   PRIMARY KEY (id),
   UNIQUE KEY uq_sales_order (order_id),
   KEY idx_sales_created (created_at),
+  KEY idx_sales_cashier_created (cashier_id, created_at),
   CONSTRAINT fk_sales_order   FOREIGN KEY (order_id)   REFERENCES orders (id),
   CONSTRAINT fk_sales_cashier FOREIGN KEY (cashier_id) REFERENCES users (id),
   CONSTRAINT chk_sales_total CHECK (total >= 0),
@@ -294,6 +326,7 @@ CREATE TABLE stock_adjustments (
   created_at      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_adjustments_batch (batch_id),
+  KEY idx_adjustments_created (created_at),
   CONSTRAINT fk_adjustments_batch FOREIGN KEY (batch_id) REFERENCES batches (id),
   CONSTRAINT fk_adjustments_user  FOREIGN KEY (user_id)  REFERENCES users (id),
   CONSTRAINT chk_adjustments_change CHECK (quantity_change <> 0)
@@ -366,3 +399,75 @@ INSERT INTO opening_hours (day_of_week, is_open, opens_at, closes_at, is_on_duty
   (1, 1, '08:00', '19:00', 0), (2, 1, '08:00', '19:00', 0), (3, 1, '08:00', '19:00', 0),
   (4, 1, '08:00', '19:00', 0), (5, 1, '08:00', '19:00', 0), (6, 1, '08:00', '13:00', 0),
   (7, 0, NULL, NULL, 0);
+
+-- ---------------------------------------------------------------------
+-- reviews: one per completed or delivered order, written by its customer.
+-- The owner can reply in public or hide an abusive review (never delete).
+-- ---------------------------------------------------------------------
+CREATE TABLE reviews (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_id    INT UNSIGNED NOT NULL,
+  customer_id INT UNSIGNED NOT NULL,
+  rating      TINYINT      NOT NULL,
+  comment     VARCHAR(1000) NULL,
+  reply       VARCHAR(1000) NULL,          -- the owner's public reply
+  replied_at  DATETIME     NULL,
+  is_hidden   TINYINT(1)   NOT NULL DEFAULT 0,
+  created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_reviews_order (order_id),  -- once per order, enforced by the database
+  KEY idx_reviews_created (created_at),
+  CONSTRAINT fk_reviews_order    FOREIGN KEY (order_id)    REFERENCES orders (id),
+  CONSTRAINT fk_reviews_customer FOREIGN KEY (customer_id) REFERENCES users (id),
+  CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- meetings scheduled by the owner, and who is invited.
+-- ---------------------------------------------------------------------
+CREATE TABLE meetings (
+  id               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  title            VARCHAR(150) NOT NULL,
+  starts_at        DATETIME     NOT NULL,
+  duration_minutes SMALLINT     NOT NULL,
+  location         VARCHAR(255) NOT NULL,   -- a room, or an online link
+  agenda           TEXT         NULL,
+  notes            TEXT         NULL,       -- written by the owner after the meeting
+  status           ENUM('scheduled', 'cancelled') NOT NULL DEFAULT 'scheduled',
+  created_by       INT UNSIGNED NOT NULL,
+  created_at       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_meetings_starts (starts_at),
+  CONSTRAINT fk_meetings_creator FOREIGN KEY (created_by) REFERENCES users (id),
+  CONSTRAINT chk_meetings_duration CHECK (duration_minutes BETWEEN 5 AND 600)
+) ENGINE = InnoDB;
+
+CREATE TABLE meeting_invites (
+  meeting_id   INT UNSIGNED NOT NULL,
+  user_id      INT UNSIGNED NOT NULL,
+  response     ENUM('pending', 'attending', 'declined') NOT NULL DEFAULT 'pending',
+  responded_at DATETIME     NULL,
+  PRIMARY KEY (meeting_id, user_id),
+  KEY idx_invites_user (user_id),
+  CONSTRAINT fk_invites_meeting FOREIGN KEY (meeting_id) REFERENCES meetings (id) ON DELETE CASCADE,
+  CONSTRAINT fk_invites_user    FOREIGN KEY (user_id)    REFERENCES users (id)
+) ENGINE = InnoDB;
+
+-- ---------------------------------------------------------------------
+-- generated_reports: every report the owner generated. The numbers are kept
+-- as they were at generation time (a JSON snapshot), so reopening a report
+-- shows exactly what was printed, even if old data is corrected later.
+-- ---------------------------------------------------------------------
+CREATE TABLE generated_reports (
+  id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  report_type  ENUM('sales', 'stock', 'employees', 'customers', 'deliveries', 'reviews') NOT NULL,
+  period_type  ENUM('weekly', 'monthly') NOT NULL,
+  period_start DATE         NOT NULL,
+  period_end   DATE         NOT NULL,
+  data         JSON         NOT NULL,
+  generated_by INT UNSIGNED NOT NULL,
+  generated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_reports_generated (generated_at),
+  CONSTRAINT fk_reports_user FOREIGN KEY (generated_by) REFERENCES users (id)
+) ENGINE = InnoDB;

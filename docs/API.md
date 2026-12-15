@@ -161,3 +161,64 @@ Receiving a batch (`POST /api/products/:id/batches` or a purchase order) turns t
 | GET | `/api/reports/sales` | Ph/Ad | Sales count and total per period. Query: `group` (`day` or `week`), `days` (default 30). |
 | GET | `/api/reports/top-products` | Ph/Ad | The 10 best-selling products by boxes sold. Query: `days`. |
 | GET | `/api/reports/expiring-value` | Ph/Ad | Purchase value of stock expiring within 30 days and of expired stock, with the batches. |
+
+## Owner area (Change 17)
+
+All `/api/owner/...` routes are **admin only** (the admin is the owner); every other role gets 403. Salaries appear only here.
+
+**Period filter.** Every owner page accepts `period` = `this_week`, `this_month` (default), `last_month`, `last_3_months` or `custom` with `from` and `to` (`YYYY-MM-DD`, at most 731 days). Answers include `period` (`from`, `to`, `days`) and the previous period of the same length (`prev_from`, `prev_to`). A change is a percentage, or `null` when the previous value was 0.
+
+**Definitions.** Revenue = value of the goods sold (`sales.total`), in store and online; delivery fees are counted apart. Gross margin = Σ quantity × (unit price − purchase cost of the batch the box came from). Average basket = revenue ÷ sales. Channel: a sale without an order is *in store*, otherwise the order's *pickup* or *delivery*. Stock value = boxes on the shelf × purchase cost, today. Forfeited deposits = deposits of orders that became *not collected* in the period.
+
+### Overview and sales
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/owner/overview` | Key numbers with the previous period and the change (`kpis`), stock value and value expiring in 30 days, revenue per day (per week above 62 days), revenue by category and by channel, top 5 and 5 slowest products, low-stock and expiring alerts, next meetings. |
+| GET | `/api/owner/sales` | Revenue and margin over time, by category, product, payment method, channel and employee; busiest weekdays (0 = Monday) and hours. |
+| GET | `/api/owner/sales/list` | The sales of the period, 25 a page. Filters: `channel`, `payment_method`, `cashier_id`, `page`. |
+| GET | `/api/owner/sales/:id` | One sale: its lines with the batch each box came from (number, expiry, purchase cost, margin). |
+
+### Employees and shifts
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/owner/employees` | Staff accounts with phone, hire date, status (`active`, `on_leave`, `left`) and monthly salary. |
+| POST | `/api/owner/employees` | Hire: `name, email, password, role` (cashier, pharmacist, admin), `phone, hire_date, monthly_salary?, employment_status?`. 409 `EMAIL_TAKEN` / `PHONE_TAKEN`. |
+| GET | `/api/owner/employees/:id` | One employee. |
+| PUT | `/api/owner/employees/:id` | Edit the same fields (no password). Status `left` deactivates the account: its open session gets 401 and login answers 403 `ACCOUNT_DEACTIVATED`. Accounts are never deleted. The owner cannot change their own role or status (409 `CANNOT_CHANGE_OWN_ROLE`). |
+| GET | `/api/owner/employees/:id/performance` | For the period and the previous one: sales, revenue, average basket (cashiers); orders approved and rejected, average approval time in minutes, batches received, write-offs and their value (pharmacists); shifts worked. |
+| GET | `/api/owner/shifts?week=YYYY-MM-DD` | The shifts of the week starting that Monday, and the staff list. |
+| POST | `/api/owner/shifts` | `user_id, shift_date, shift_type` (`morning` 08:00–14:00, `afternoon` 14:00–20:00, `night_duty` 20:00–08:00). 409 `SHIFT_EXISTS`, 409 `EMPLOYEE_LEFT`. |
+| DELETE | `/api/owner/shifts/:id` | Remove a shift. |
+| GET | `/api/me/shifts` | **Staff**: your own shifts for the next 14 days. |
+
+### Reviews
+
+| Method | Path | Roles | Purpose |
+|---|---|---|---|
+| POST | `/api/orders/:id/review` | customer | `rating` (1–5), `comment?` (1000 characters). Only your own order (404 otherwise), only once it is completed or delivered (409 `NOT_REVIEWABLE`), only once (409 `ALREADY_REVIEWED`). |
+| GET | `/api/pharmacy/reviews` | All | Average and count of visible reviews, and the 6 latest with a comment. The author is shown as first name and initial. |
+| GET | `/api/owner/reviews` | admin | Average, count and hidden count with the previous period, stars 5→1, average per month (last 12 months), the list. Filters: `rating`, `channel`. |
+| PUT | `/api/owner/reviews/:id/reply` | admin | `reply` (public, shown under the review; empty removes it). |
+| PUT | `/api/owner/reviews/:id/hidden` | admin | `hidden` true/false. A hidden review is left out of every average and of the public list. |
+
+### Meetings
+
+| Method | Path | Roles | Purpose |
+|---|---|---|---|
+| GET | `/api/owner/meetings?from&to` | admin | Meetings between two dates with the invites and answers. |
+| POST | `/api/owner/meetings` | admin | `title, date, time` (HH:MM), `duration_minutes` (5–600), `location?` (place or online link), `agenda?`, `invited_ids` (current staff only). |
+| PUT | `/api/owner/meetings/:id` | admin | Same body. People still invited keep their answer. |
+| POST | `/api/owner/meetings/:id/cancel` | admin | 409 if already cancelled. |
+| PUT | `/api/owner/meetings/:id/notes` | admin | `notes`, only once the meeting has started (409 `MEETING_NOT_HELD`). |
+| GET | `/api/me/meetings` | Staff | Your upcoming meetings and your answer. |
+| PUT | `/api/me/meetings/:id/response` | Staff | `response`: `attending` or `declined`. 404 if not invited, 409 `MEETING_CLOSED` if past or cancelled. |
+
+### Printable reports
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/owner/reports` | The reports generated so far: type, period, date, who generated it. |
+| POST | `/api/owner/reports` | `report_type` (`sales`, `stock`, `employees`, `customers`, `deliveries`, `reviews`), `period_type` (`weekly` with a Monday, `monthly` with the 1st), `period_start`. The server computes the report and stores it as a JSON snapshot; 201 with its id. |
+| GET | `/api/owner/reports/:id` | A stored report, exactly as generated (it does not change if the data changes later). Sections hold numbers with their keys, tables with column keys and rows, and the chart to draw; the page translates the keys. |

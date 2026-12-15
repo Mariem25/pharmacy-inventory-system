@@ -34,10 +34,12 @@ async function loadOrders(whereSql, params) {
             o.deposit_amount, o.deposit_status, o.ready_at, o.recurring_order_id,
             o.fulfillment, o.delivery_address, o.delivery_fee, o.out_for_delivery_at,
             o.ready_at + INTERVAL ? HOUR AS pickup_deadline,
-            o.prescription_checked_at, a.name AS approved_by_name
+            o.prescription_checked_at, a.name AS approved_by_name,
+            r.rating AS review_rating, r.comment AS review_comment, r.reply AS review_reply
        FROM orders o
        JOIN users c ON c.id = o.customer_id
        LEFT JOIN users a ON a.id = o.approved_by
+       LEFT JOIN reviews r ON r.order_id = o.id
        ${whereSql}
       ORDER BY o.created_at DESC, o.id DESC
       LIMIT 200`,

@@ -1,5 +1,5 @@
 // All the routes of the app, and who may open each one (PLAN.md, "Pages").
-import { Fragment, useEffect } from 'react';
+import { Fragment, Suspense, lazy, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchMe, clearUser, homeFor, STAFF_ROLES, MANAGER_ROLES } from './store/authSlice';
@@ -28,6 +28,19 @@ import Users from './pages/Users';
 import PharmacyInfo from './pages/PharmacyInfo';
 import PharmacySettings from './pages/PharmacySettings';
 import RepeatOrders from './pages/RepeatOrders';
+import { SkeletonBlocks } from './components/States';
+
+// The owner area is loaded only when the owner opens it (lazy), so the chart
+// library never reaches the customers' and cashiers' browsers.
+const OwnerOverview = lazy(() => import('./pages/owner/Overview'));
+const OwnerEmployees = lazy(() => import('./pages/owner/Employees'));
+const OwnerEmployeeDetail = lazy(() => import('./pages/owner/EmployeeDetail'));
+const OwnerSchedule = lazy(() => import('./pages/owner/Schedule'));
+const OwnerSales = lazy(() => import('./pages/owner/Sales'));
+const OwnerReviews = lazy(() => import('./pages/owner/Reviews'));
+const OwnerMeetings = lazy(() => import('./pages/owner/Meetings'));
+const OwnerReports = lazy(() => import('./pages/owner/OwnerReports'));
+const OwnerReportView = lazy(() => import('./pages/owner/ReportView'));
 
 const CUSTOMER = ['customer'];
 const ADMIN = ['admin'];
@@ -64,6 +77,8 @@ export default function App() {
 
   // Shorthand: a page that only some roles may open.
   const only = (roles, page) => <RequireRole roles={roles}>{page}</RequireRole>;
+  // An owner page: admin only, with a placeholder while its code downloads.
+  const owner = (page) => only(ADMIN, <Suspense fallback={<SkeletonBlocks count={4} />}>{page}</Suspense>);
 
   // key={language}: switching language rebuilds the pages, so all their texts change at once.
   return (
@@ -101,6 +116,17 @@ export default function App() {
           <Route path="/suppliers" element={only(MANAGER_ROLES, <Suppliers />)} />
           <Route path="/purchase-orders" element={only(MANAGER_ROLES, <PurchaseOrders />)} />
           <Route path="/reports" element={only(MANAGER_ROLES, <Reports />)} />
+
+          {/* Owner area (admin) */}
+          <Route path="/owner" element={owner(<OwnerOverview />)} />
+          <Route path="/owner/employees" element={owner(<OwnerEmployees />)} />
+          <Route path="/owner/employees/:id" element={owner(<OwnerEmployeeDetail />)} />
+          <Route path="/owner/schedule" element={owner(<OwnerSchedule />)} />
+          <Route path="/owner/sales" element={owner(<OwnerSales />)} />
+          <Route path="/owner/reviews" element={owner(<OwnerReviews />)} />
+          <Route path="/owner/meetings" element={owner(<OwnerMeetings />)} />
+          <Route path="/owner/reports" element={owner(<OwnerReports />)} />
+          <Route path="/owner/reports/:id" element={owner(<OwnerReportView />)} />
 
           {/* Admin */}
           <Route path="/admin/users" element={only(ADMIN, <Users />)} />

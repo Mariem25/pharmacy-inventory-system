@@ -720,4 +720,6 @@ export default {
   'Menu': 'القائمة',
   'Skip to content': 'انتقل إلى المحتوى',
   'Your account keeps your orders, repeat orders and waiting list in one place.': 'يجمع حسابك طلباتك وطلباتك المتكررة وقائمة الانتظار في مكان واحد.',
+  // Upload checks
+  "The file is not a real JPG, PNG or WebP image.": "الملف ليس صورة JPG أو PNG أو WebP حقيقية.",
 };

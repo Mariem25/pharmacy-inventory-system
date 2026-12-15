@@ -6,7 +6,12 @@ import { v, validate, idParam } from '../validate.js';
 import { ALL_ROLES, PHARMACIST_OR_ADMIN, allow } from '../middleware/auth.js';
 import { ON_HAND_SQL } from '../services/stock.js';
 import { markBackInStock } from '../services/waitingList.js';
-import { uploadProductImage, removeUploadedImage } from '../middleware/productImage.js';
+import {
+  findProductForUpload,
+  uploadProductImage,
+  checkImageContent,
+  removeUploadedImage,
+} from '../middleware/productImage.js';
 
 export const categoriesRouter = Router();
 export const productsRouter = Router();
@@ -189,20 +194,24 @@ productsRouter.delete('/:id', allow(...PHARMACIST_OR_ADMIN), async (req, res) =>
 
 // POST /api/products/:id/image — upload or replace the product's picture.
 // multipart/form-data with one file in the field "image" (JPG, PNG or WebP, max 2 MB).
-productsRouter.post('/:id/image', allow(...PHARMACIST_OR_ADMIN), uploadProductImage, async (req, res) => {
-  const id = idParam(req.params.id);
+// Order matters: the product is found BEFORE Multer writes anything, and the
+// file's first bytes are checked after (see middleware/productImage.js).
+productsRouter.post(
+  '/:id/image',
+  allow(...PHARMACIST_OR_ADMIN),
+  findProductForUpload,
+  uploadProductImage,
+  checkImageContent,
+  async (req, res) => {
+  const id = req.product.id;
   if (!req.file) {
     throw new AppError(400, 'VALIDATION_ERROR', 'Choose a picture to upload.', { image: 'Choose a picture to upload.' });
   }
-  const [rows] = await pool.query('SELECT image_url FROM products WHERE id = ?', [id]);
-  if (rows.length === 0) {
-    removeUploadedImage(req.file.filename);
-    throw notFound('Product');
-  }
   await pool.query('UPDATE products SET image_url = ? WHERE id = ?', [req.file.filename, id]);
-  removeUploadedImage(rows[0].image_url); // the old upload is no longer used
+  removeUploadedImage(req.product.image_url); // the old upload is no longer used
   res.json({ id, image_url: `/api/product-images/${req.file.filename}` });
-});
+  }
+);
 
 // DELETE /api/products/:id/image — remove the picture (the catalog then shows a placeholder).
 productsRouter.delete('/:id/image', allow(...PHARMACIST_OR_ADMIN), async (req, res) => {

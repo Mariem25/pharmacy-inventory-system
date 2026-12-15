@@ -752,4 +752,6 @@ export default {
   'Menu': 'Menu',
   'Skip to content': 'Aller au contenu',
   'Your account keeps your orders, repeat orders and waiting list in one place.': "Votre compte réunit vos commandes, vos commandes régulières et votre liste d'attente.",
+  // Upload checks
+  "The file is not a real JPG, PNG or WebP image.": "Le fichier n'est pas une vraie image JPG, PNG ou WebP.",
 };

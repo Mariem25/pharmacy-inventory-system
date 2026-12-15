@@ -2,6 +2,8 @@
 // (server.js starts it; the tests import it without starting the real port.)
 import express from 'express';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import { CSP_DIRECTIVES } from './security.js';
 import multer from 'multer';
 import { config } from './config.js';
 import { AppError } from './errors.js';
@@ -19,6 +21,18 @@ import { recurringOrdersRouter } from './routes/recurringOrders.js';
 export const app = express();
 
 app.disable('x-powered-by');
+
+// Security headers on every response (helmet): no MIME-type guessing,
+// no framing by other sites, a strict referrer policy, and the
+// Content-Security-Policy from security.js.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      useDefaults: false, // exactly the list in security.js, nothing hidden
+      directives: CSP_DIRECTIVES,
+    },
+  })
+);
 app.use(express.json({ limit: '100kb' })); // reads JSON request bodies into req.body
 app.use(cookieParser());                   // reads cookies into req.cookies
 

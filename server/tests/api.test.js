@@ -7,6 +7,9 @@ import bcrypt from 'bcrypt';
 import { pool, resetDatabase, createProduct, addBatch, batchQuantity, reservedQuantity } from './helpers.js';
 import { app } from '../src/app.js';
 import { loginLimiter } from '../src/services/loginLimiter.js';
+import fs from 'node:fs';
+import { config } from '../src/config.js';
+import { matchesSignature } from '../src/middleware/productImage.js';
 
 const PASSWORD = 'test-password-1';
 let server;
@@ -465,6 +468,76 @@ test('product pictures: staff upload, everyone sees, wrong files refused', async
   const after = await api('GET', `/api/products/${product}`, { cookie: pharmacistCookie });
   assert.equal(after.body.product.image_url, null);
   assert.equal((await fetch(baseUrl + uploaded.body.image_url)).status, 404);
+});
+
+test('picture upload: the product id is checked before any file is written', async () => {
+  const cookie = await login('pharmacist');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+    'base64'
+  );
+  const send = (id) => {
+    const data = new FormData();
+    data.append('image', new Blob([png], { type: 'image/png' }), 'box.png');
+    return api('POST', `/api/products/${id}/image`, { cookie, form: data });
+  };
+  const filesBefore = fs.readdirSync(config.productImagesDir).length;
+
+  // A path in the id: "../../x" once decoded. Refused before Multer runs.
+  const traversal = await send('..%2F..%2Fx');
+  assert.equal(traversal.status, 400);
+  assert.equal(traversal.body.error.code, 'VALIDATION_ERROR');
+  // Not a whole number, zero, and a product that does not exist.
+  assert.equal((await send('1.5')).status, 400);
+  assert.equal((await send('0')).status, 400);
+  assert.equal((await send('999999')).status, 404);
+
+  // None of these requests left a file behind, here or one folder up.
+  assert.equal(fs.readdirSync(config.productImagesDir).length, filesBefore);
+  assert.ok(!fs.existsSync(new URL('../uploads/x', import.meta.url)));
+});
+
+test('picture upload: a file whose bytes are not really an image is refused and deleted', async () => {
+  const product = await createProduct({ name: 'Signature check' });
+  const cookie = await login('pharmacist');
+  const filesBefore = fs.readdirSync(config.productImagesDir).length;
+
+  // Declared as a PNG, but it is a script.
+  const data = new FormData();
+  data.append('image', new Blob(['<script>alert(1)</script>'], { type: 'image/png' }), 'evil.png');
+  const result = await api('POST', `/api/products/${product}/image`, { cookie, form: data });
+  assert.equal(result.status, 400);
+  assert.equal(result.body.error.code, 'INVALID_FILE');
+  assert.equal(fs.readdirSync(config.productImagesDir).length, filesBefore); // deleted again
+
+  const [[saved]] = await pool.query('SELECT image_url FROM products WHERE id = ?', [product]);
+  assert.equal(saved.image_url, null);
+});
+
+test('image signatures: JPEG, PNG and WebP are recognised, a mismatch is not', () => {
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const webp = Buffer.from('RIFF\0\0\0\0WEBP', 'binary');
+  assert.equal(matchesSignature('image/jpeg', jpeg), true);
+  assert.equal(matchesSignature('image/png', png), true);
+  assert.equal(matchesSignature('image/webp', webp), true);
+  // The right bytes under the wrong type, and text, are refused.
+  assert.equal(matchesSignature('image/png', jpeg), false);
+  assert.equal(matchesSignature('image/jpeg', Buffer.from('hello world!')), false);
+  assert.equal(matchesSignature('image/webp', Buffer.from('RIFF\0\0\0\0WAVE', 'binary')), false);
+  assert.equal(matchesSignature('text/html', png), false);
+});
+
+test('security headers: Content-Security-Policy and helmet defaults on every response', async () => {
+  const response = await fetch(`${baseUrl}/api/categories`);
+  await response.arrayBuffer();
+  const csp = response.headers.get('content-security-policy');
+  assert.match(csp, /default-src 'self'/);
+  assert.match(csp, /script-src 'self'(;|$)/); // no inline or outside scripts
+  assert.match(csp, /frame-src https:\/\/www\.openstreetmap\.org/); // the map still works
+  assert.match(csp, /img-src 'self' data: blob:/);
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(response.headers.get('x-powered-by'), null);
 });
 
 test('customers see "in stock" but never exact quantities', async () => {

@@ -16,10 +16,10 @@ import {
   mergeAndSortItems,
 } from './stock.js';
 
-// A ready order must be collected within this many hours (PLAN.md, rule 6).
+// A ready order must be collected within this many hours (rule 6).
 export const PICKUP_WINDOW_HOURS = 48;
 
-// Delivery fee added to a delivery order (PLAN.md, rule 8).
+// Delivery fee added to a delivery order (rule 8).
 export const DELIVERY_FEE = 4.0;
 
 // ---------------------------------------------------------------------

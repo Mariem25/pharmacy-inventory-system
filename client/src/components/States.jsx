@@ -1,4 +1,4 @@
-// The three states every list has (DESIGN.md): loading, empty, error.
+// The three states every list has: loading, empty, error.
 // DataTable puts them together so no table can forget one.
 import { CircleAlert, Inbox } from 'lucide-react';
 import { Button } from './ui';

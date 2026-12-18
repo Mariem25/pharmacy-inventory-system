@@ -56,7 +56,7 @@ export default function PharmacyInfo() {
       <PageHeader title={pharmacy.name} action={editButton} />
 
       <div className="stack" style={{ maxWidth: 880 }}>
-        {/* Customers: the shop's facts as a row (Parapharmacie.tn, DESIGN.md "Storefront style"). */}
+        {/* Customers: the shop's facts as a row (Parapharmacie.tn, storefront style). */}
         {user.role === 'customer' && (
           <ServiceFacts
             label={t('Contact')}

@@ -35,7 +35,7 @@ export default function Overview() {
       {header}
       <div className="stack">
         {/* Four figures lead; the revenue chart is the page's main picture;
-            the other figures follow as one compact list (DESIGN.md, "Owner pages"). */}
+            the other figures follow as one compact list. */}
         <section aria-label={t('Key numbers')} className="kpi-grid kpi-grid-lead">
           {kpi('revenue', 'money')}
           {kpi('sales_count')}

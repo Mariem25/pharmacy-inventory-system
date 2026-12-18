@@ -1,4 +1,4 @@
-// All the routes of the app, and who may open each one (PLAN.md, "Pages").
+// All the routes of the app, and who may open each one.
 import { Fragment, Suspense, lazy, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';

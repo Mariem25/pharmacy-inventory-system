@@ -11,10 +11,7 @@ What makes it more than an online store: medicines are stocked in **batches** wi
 - **Nader Nakhlia**: sales and customer orders
 - **Youssef Ben Amara**: owner dashboard, employees and reports
 
-- `PLAN.md` — the project plan
-- `DESIGN.md` — the UI design system
 - `docs/API.md` — every API route with its roles
-- `docs/DECISIONS.md` — each design choice: what, why, and what was rejected
 
 ## Stack
 
@@ -31,7 +28,7 @@ What makes it more than an online store: medicines are stocked in **batches** wi
 database/   setup.sql, schema.sql, seed.sql
 server/     Express API (src/), tests (tests/), scripts (scripts/)
 client/     React app (src/)
-docs/       API.md, DECISIONS.md
+docs/       API.md, IMAGE_SOURCES.md
 ```
 
 ## Prerequisites
@@ -135,11 +132,11 @@ npm run seed:generate --prefix server
 npm run db:reset --prefix server
 ```
 
-The same day always gives the same file (fixed random seed); `-- --today=2026-12-15` picks another reference day. How the stock is kept consistent is in docs/DECISIONS.md (Change 18), and `tests/seed.test.js` checks it.
+The same day always gives the same file (fixed random seed); `-- --today=2026-12-15` picks another reference day. `tests/seed.test.js` checks that the stock stays consistent.
 
 ## Product pictures
 
-Every demo product has a picture in `database/product-images/`: a plain label with its name, dosage and form (we have no photos of the real boxes). `npm run images:generate` (in `server/`) writes them again; the README in that folder gives the file name rule. Pharmacists and admins upload a real photo on the product form (*Inventory > Edit*); it replaces the label at once and is stored in `server/uploads/products/`, which is not in git. A product with no picture, or whose file is missing, shows a neutral placeholder.
+Every demo product has a picture in `database/product-images/`: a real photo of the box for 78 products (`real/`, sources in `docs/IMAGE_SOURCES.md`, removed after grading with `npm run images:remove --prefix server`), and a plain label with its name, dosage and form for the others. `npm run images:generate` (in `server/`) writes the labels again; the README in that folder gives the file name rule. Pharmacists and admins upload a real photo on the product form (*Inventory > Edit*); it replaces the label at once and is stored in `server/uploads/products/`, which is not in git. A product with no picture, or whose file is missing, shows a neutral placeholder.
 
 ## Check the translations
 
@@ -155,7 +152,7 @@ Lists every interface sentence (and every server message shown to users) missing
 npm test --prefix server
 ```
 
-48 tests run against the separate `pharmacy_test` database (your demo data is not touched). They cover FEFO, reservations, the order state machine, and the API's role checks, including the worked examples in `PLAN.md`:
+48 tests run against the separate `pharmacy_test` database (your demo data is not touched). They cover FEFO, reservations, the order state machine, and the API's role checks, including these worked examples:
 
 - selling 50 from batches of 40 and 100 leaves 0 and 90;
 - two orders competing for the last box: the second is refused at approval.

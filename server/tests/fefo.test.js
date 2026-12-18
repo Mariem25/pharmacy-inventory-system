@@ -19,7 +19,7 @@ after(() => pool.end());
 
 const sell = (items) => createSale({ cashierId: cashier.id, items, paymentMethod: 'cash' });
 
-test('PLAN example: selling 50 from batches of 40 and 100 leaves 0 and 90', async () => {
+test('example: selling 50 from batches of 40 and 100 leaves 0 and 90', async () => {
   const product = await createProduct({ price: 2.15 });
   const batchA = await addBatch(product, 40, 87); // expires first
   const batchB = await addBatch(product, 100, 290);
@@ -113,7 +113,7 @@ test('a sale that fails on its second product rolls back the first one too', asy
   assert.equal(await countRows('sale_items'), linesBefore);
 });
 
-test('PLAN example: on hand 90, reserved 88 -> selling 5 is refused, selling 2 works', async () => {
+test('example: on hand 90, reserved 88 -> selling 5 is refused, selling 2 works', async () => {
   const product = await createProduct();
   const batch = await addBatch(product, 90, 120);
   await setReserved(product, 88);

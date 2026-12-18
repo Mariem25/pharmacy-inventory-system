@@ -157,11 +157,11 @@ export function KpiList({ title, rows }) {
 }
 
 // ------------------------------------------------------------ charts
-// One series per chart, in the primary teal (DESIGN.md, 6.0:1 on white).
+// One series per chart, in the primary teal (6.0:1 on white).
 // Thin marks, 4px rounded bar tops, hairline grid, a tooltip on hover, and
 // no animation so the chart is complete when the page is printed.
 
-// One accent per chart (DESIGN.md, "Charts"): a line in teal; in a bar chart
+// One accent per chart: a line in teal; in a bar chart
 // the largest bar in teal and the others in a neutral grey (3.0:1 on white).
 const COLORS = { primary: '#1b6e6b', neutral: '#8c9693', hairline: '#e1e5e3', slate: '#545c59' };
 const AXIS = { stroke: COLORS.hairline, tick: { fill: COLORS.slate, fontSize: 12 }, tickLine: false };

@@ -1,4 +1,4 @@
-/* Design tokens: every color, size and radius from DESIGN.md, as CSS
+/* Design tokens: every color, size and radius of the app, as CSS
    variables. Components use only these names, never raw values. */
 :root {
   /* Accent: primary actions, focus and the active nav item only */
@@ -9,7 +9,7 @@
   --link: #0075de;
 
   /* Surfaces: a near-neutral grey with a trace of the pharmacy green, so
-     white shelves and printed labels feel at home (DESIGN.md, "Colour") */
+     white shelves and printed labels feel at home */
   --canvas: #ffffff;
   --surface: #f4f6f5;
   --surface-soft: #f9faf9;
@@ -61,7 +61,7 @@
   --shadow-raised: rgba(15, 15, 15, 0.04) 0px 1px 2px 0px;
   --shadow-overlay: rgba(15, 15, 15, 0.16) 0px 16px 48px -8px;
 
-  /* Storefront style only (DESIGN.md, "Storefront style"): customer pages */
+  /* Storefront style only: customer pages */
   --store-strip: #0f4a47;
   --store-surface: #f4f7f6;
   --store-available: #1e7b34;

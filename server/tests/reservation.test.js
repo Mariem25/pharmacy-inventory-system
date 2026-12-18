@@ -52,7 +52,7 @@ test('checkout checks availability but reserves nothing', async () => {
   assert.equal(await reservedQuantity(product), 0);
 });
 
-test('checkout refuses more than is available (PLAN example: 2 available, 5 asked)', async () => {
+test('checkout refuses more than is available (example: 2 available, 5 asked)', async () => {
   const product = await createProduct();
   await addBatch(product, 90, 90);
   await pool.query('UPDATE products SET quantity_reserved = 88 WHERE id = ?', [product]);
@@ -89,7 +89,7 @@ test('approval reserves the stock', async () => {
   assert.equal(await batchQuantity(batch), 10); // batches are untouched until pickup
 });
 
-test('PLAN example: two orders compete for the last box, the second is refused at approval', async () => {
+test('example: two orders compete for the last box, the second is refused at approval', async () => {
   const product = await createProduct();
   await addBatch(product, 1, 90); // one box left
 

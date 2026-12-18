@@ -12,7 +12,7 @@ import { pool } from '../db.js';
 const COOKIE_NAME = 'token';
 const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
 
-// Role groups used by the routes (they mirror the table in PLAN.md).
+// Role groups used by the routes (see docs/API.md for who may call what).
 export const ALL_ROLES = ['customer', 'cashier', 'pharmacist', 'admin'];
 export const STAFF = ['cashier', 'pharmacist', 'admin'];
 export const PHARMACIST_OR_ADMIN = ['pharmacist', 'admin'];

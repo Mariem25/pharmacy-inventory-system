@@ -1,5 +1,5 @@
-// Each category's accent colour and icon on the customer pages
-// (DESIGN.md, "Storefront style"). One table, so a category looks the same
+// Each category's accent colour and icon on the customer pages.
+// One table, so a category looks the same
 // on its tile, in the category bar, on a product card and on the product page.
 import { Activity, Citrus, Droplet, HeartPulse, LayoutGrid, Pill, Soup, Thermometer, Wind } from 'lucide-react';
 

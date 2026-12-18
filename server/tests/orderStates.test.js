@@ -5,7 +5,7 @@ import { assertTransition, ORDER_STATES } from '../src/services/orderStates.js';
 
 const ROLES = ['customer', 'cashier', 'pharmacist', 'admin'];
 
-// The complete list from PLAN.md, written out by hand on purpose: the test
+// The complete list of allowed moves, written out by hand on purpose: the test
 // must not reuse the table it is checking.
 const ALLOWED = [
   ['pending', 'approved', ['pharmacist', 'admin']],
@@ -17,7 +17,7 @@ const ALLOWED = [
   ['ready', 'cancelled', ['customer', 'cashier', 'pharmacist', 'admin']],
   // Only the server itself (role "system") closes an uncollected order: no person may.
   ['ready', 'not_collected', []],
-  // Delivery orders (PLAN.md rule 8).
+  // Delivery orders (rule 8).
   ['ready', 'out_for_delivery', ['cashier', 'pharmacist', 'admin']],
   ['out_for_delivery', 'delivered', ['cashier', 'pharmacist', 'admin']],
   ['out_for_delivery', 'cancelled', ['cashier', 'pharmacist', 'admin']],

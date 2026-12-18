@@ -1,5 +1,4 @@
-/* Storefront style: the customer pages only (DESIGN.md, "Storefront style";
-   research in docs/STOREFRONT_BRIEF.md). Every rule starts with .storefront,
+/* Storefront style: the customer pages only. Every rule starts with .storefront,
    which CustomerLayout puts around its pages, so staff and owner pages never
    see these rules, even on the catalog or product page they share. */
 

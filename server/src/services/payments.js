@@ -15,7 +15,7 @@ import { toMillimes, toDinars } from '../money.js';
 
 export const PAYMENT_MODE = 'demo';
 
-// Every online order needs this refundable deposit (PLAN.md, rule 6).
+// Every online order needs this refundable deposit (rule 6).
 export const DEPOSIT_AMOUNT = 4.0;
 
 // The deposit for an order: 4.000 TND, but never more than the order is worth.

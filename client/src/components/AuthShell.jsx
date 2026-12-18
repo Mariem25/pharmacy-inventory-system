@@ -1,5 +1,5 @@
 // The frame of the public pages (login, register): the form on the start
-// side, the pharmacy panel on the end side (DESIGN.md, "Public pages").
+// side, the pharmacy panel on the end side.
 //
 // The panel says what the app does, in facts the app keeps, and shows one
 // object from the pharmacy's world: a pickup slip, drawn in code with lines

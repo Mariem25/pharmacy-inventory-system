@@ -2,7 +2,7 @@
 // Used by the Overview and Sales pages and by the generated reports, so a
 // number means exactly the same thing everywhere.
 //
-// Definitions (also in docs/DECISIONS.md, Change 17):
+// Definitions:
 // - Revenue: the value of the goods sold (sales.total). Delivery fees are
 //   counted apart, because they pay for the delivery, not for medicine.
 // - Gross margin: for every sold line, (sale price - purchase cost of the

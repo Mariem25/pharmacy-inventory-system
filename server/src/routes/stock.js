@@ -10,7 +10,7 @@ export const batchesRouter = Router();
 export const alertsRouter = Router();
 export const dashboardRouter = Router();
 
-// "Expiring soon" means within this many days (PLAN.md).
+// "Expiring soon" means within this many days.
 const EXPIRY_WARNING_DAYS = 30;
 
 // POST /api/batches/:id/adjust — write off or correct a batch.

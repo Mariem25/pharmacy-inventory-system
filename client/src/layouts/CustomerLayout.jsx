@@ -1,4 +1,4 @@
-// Layout for customers (DESIGN.md, "Storefront style"): a service strip, the
+// Layout for customers (the storefront style): a service strip, the
 // header (name, search, links), a category bar, then the centered content.
 // The .storefront class scopes every storefront rule to these pages, so the
 // same catalog or product page inside the staff layout keeps the staff style.

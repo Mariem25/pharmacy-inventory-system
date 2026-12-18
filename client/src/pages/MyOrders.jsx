@@ -69,7 +69,7 @@ export default function MyOrders() {
         {orders.map((order) => {
           const status = ORDER_STATUS[order.status];
           const isDelivery = order.fulfillment === 'delivery';
-          // An order can be cancelled until it is collected (PLAN.md, order lifecycle).
+          // An order can be cancelled until it is collected (order lifecycle).
           const canCancel = ['pending', 'approved', 'ready'].includes(order.status);
           return (
             <article key={order.id} className="card stack">

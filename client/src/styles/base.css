@@ -45,7 +45,7 @@ p {
   line-height: 1.4;
 }
 
-/* One stroke for every line icon (lucide), at every size (DESIGN.md, "Icons") */
+/* One stroke for every line icon (lucide), at every size */
 .lucide {
   stroke-width: 1.75;
 }
@@ -76,7 +76,7 @@ p {
 }
 
 /* The signature: lot numbers, expiry dates and codes set like the stamp on a
-   box (DESIGN.md, "Signature"). */
+   box (the app's signature). */
 .stamp,
 .stamp-cell {
   font-family: var(--font-mono);
@@ -149,7 +149,7 @@ textarea {
 
 .label-upper {
   /* The name is kept for the many pages that use it; the label itself is
-     sentence case now (DESIGN.md, "Type"). */
+     sentence case now. */
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4;

@@ -1,4 +1,4 @@
-// The order state machine (PLAN.md, rule 4).
+// The order state machine (rule 4).
 //
 // TRANSITIONS[from][to] = the roles allowed to make that move.
 // A move that is not written here does not exist, so "pending straight to

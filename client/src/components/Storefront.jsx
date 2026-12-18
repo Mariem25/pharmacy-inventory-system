@@ -1,4 +1,4 @@
-// Small pieces used only on the customer pages (DESIGN.md, "Storefront style").
+// Small pieces used only on the customer pages (the storefront style).
 import { Store, Truck, Wallet } from 'lucide-react';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';

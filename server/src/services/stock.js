@@ -1,6 +1,6 @@
 // Stock rules shared by the point of sale and by order pickup.
 //
-// Vocabulary (PLAN.md, rules 1 to 3):
+// Vocabulary (rules 1 to 3):
 //   on hand   = boxes in batches that are NOT expired
 //   reserved  = boxes held for approved pickup orders (products.quantity_reserved)
 //   available = on hand - reserved

@@ -1,6 +1,6 @@
 // /products/:id — one product: description, price, prescription badge.
-// Customers get the storefront layout (picture, buy box, key facts; DESIGN.md,
-// "Storefront style"); staff keep the staff card with the stock numbers.
+// Customers get the storefront layout (picture, buy box, key facts);
+// staff keep the staff card with the stock numbers.
 import { useParams } from 'react-router-dom';
 import { Check, Store, Truck } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';

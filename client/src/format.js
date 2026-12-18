@@ -26,10 +26,10 @@ export function formatNumber(value, decimals = 0) {
 }
 
 // 3697.05 -> "3,697.050 TND" in English, "3 697,050 TND" in French
-// (the dinar has three decimals; one format in the whole app, DESIGN.md).
+// (the dinar has three decimals; one format in the whole app).
 export const formatMoney = (amount) => t('{amount} TND', { amount: moneyFormat(getCurrentLanguage()).format(Number(amount)) });
 
-// "2027-02-10 14:30:00" -> "2027-02-10" (DESIGN.md: one date format everywhere)
+// "2027-02-10 14:30:00" -> "2027-02-10" (one date format everywhere)
 export const formatDate = (value) => (value ? String(value).slice(0, 10) : '—');
 
 // "2027-02-10 14:30:00" -> "2027-02-10 14:30"
@@ -55,7 +55,7 @@ function labelled(entries) {
   return result;
 }
 
-// Order status -> badge text and color (DESIGN.md, status badges table).
+// Order status -> badge text and color.
 export const ORDER_STATUS = labelled({
   pending: ['Pending', 'yellow'],
   approved: ['Approved', 'blue'],

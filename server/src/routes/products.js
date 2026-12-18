@@ -40,7 +40,7 @@ const PRODUCT_SELECT = `
     JOIN categories c ON c.id = p.category_id`;
 
 // Decides what each role may see. Customers get "in stock: yes/no" only;
-// PLAN.md says exact quantities are not shown to them.
+// exact quantities are not shown to them.
 function presentProduct(row, role) {
   const available = Math.max(0, row.on_hand - row.quantity_reserved);
   const product = {

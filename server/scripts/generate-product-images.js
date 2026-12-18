@@ -14,7 +14,7 @@ import { PRODUCTS, productImageName } from './seed-data.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(here, '..', '..', 'database', 'product-images');
 
-// Colours from DESIGN.md (tokens.css).
+// Colours from client/src/styles/tokens.css.
 const SURFACE = '#f6f5f4';
 const HAIRLINE = '#c8c4be';
 const PRIMARY = '#1b6e6b';

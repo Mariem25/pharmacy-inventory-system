@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 
-// IBM Plex (DESIGN.md, "Type"): Plex Sans for Latin text, Plex Sans Arabic
+// IBM Plex: Plex Sans for Latin text, Plex Sans Arabic
 // drawn to match it for Arabic, Plex Mono for lots, expiry dates and codes.
 // Served from our own build, nothing is loaded from Google.
 import '@fontsource/ibm-plex-sans/latin-400.css';

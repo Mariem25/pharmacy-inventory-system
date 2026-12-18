@@ -26,7 +26,7 @@ import { categoryAccent, ALL_CATEGORIES_ICON } from '../categoryAccent';
 
 const PAGE_SIZE = 12;
 
-// The customer's product card (DESIGN.md, "Storefront style"): the DocMorris
+// The customer's product card (storefront style): the DocMorris
 // grid card with the Parapharmacie.tn full-width button. Staff keep ProductCard.
 // showCategory: false inside one category, where every card would repeat it.
 export function StoreProductCard({ product, waitingList, showCategory = true }) {
@@ -250,7 +250,7 @@ export default function Catalog() {
     } else if (categoryList.length === 0) {
       tiles = <EmptyState message={t('There are no categories yet. Products added in the inventory appear here.')} />;
     } else if (!staff) {
-      // Customers: tiles in the category's accent with its icon (DESIGN.md, "Storefront style").
+      // Customers: tiles in the category's accent with its icon.
       tiles = (
         <div className="store-tiles">
           <Link to="/products?category=all" className="store-tile tile-all">

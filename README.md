@@ -31,12 +31,6 @@ client/     React app (src/)
 docs/       API.md, IMAGE_SOURCES.md
 ```
 
-## Prerequisites
-
-- **Node.js** LTS (20 or newer) — `node --version`
-- **MySQL 8**, running — on Windows the service is usually called `MySQL80`
-- **Git**
-
 ## Setup (once)
 
 All commands start from the project folder.

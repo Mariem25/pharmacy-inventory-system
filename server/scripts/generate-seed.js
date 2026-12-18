@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as data from './seed-data.js';
+import { seedPicture } from './real-photos.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT_FILE = path.join(here, '..', '..', 'database', 'seed.sql');
@@ -822,9 +823,9 @@ for (const [id, qty] of [...reservedAll].sort((a, b) => a[0] - b[0])) {
 }
 line();
 
-section('Product pictures (files in database/product-images/, written by npm run images:generate).');
+section('Product pictures: a real photo (real/product-<id>.webp, see docs/IMAGE_SOURCES.md) when there is one, otherwise the neutral label (npm run images:generate).');
 line('UPDATE products SET image_url = CASE id');
-data.PRODUCTS.forEach(([name, , dosage], i) => line(`  WHEN ${i + 1} THEN '${data.productImageName(name, dosage)}'`));
+data.PRODUCTS.forEach((_, i) => line(`  WHEN ${i + 1} THEN '${seedPicture(i + 1)}'`));
 line('  ELSE image_url\nEND;');
 
 fs.writeFileSync(OUT_FILE, `${out.join('\n')}\n`);

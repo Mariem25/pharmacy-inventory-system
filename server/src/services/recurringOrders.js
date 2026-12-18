@@ -130,7 +130,7 @@ export async function listRecurringOrders(customerId) {
   if (orders.length === 0) return [];
   const [items] = await pool.query(
     `SELECT ri.recurring_order_id, ri.product_id, ri.quantity,
-            p.name, p.dosage, p.price, p.requires_prescription, p.is_active
+            p.name, p.dosage, p.price, p.requires_prescription, p.is_active, p.image_url
        FROM recurring_order_items ri
        JOIN products p ON p.id = ri.product_id
       WHERE ri.recurring_order_id IN (?)
@@ -140,7 +140,13 @@ export async function listRecurringOrders(customerId) {
   for (const order of orders) {
     order.items = items
       .filter((item) => item.recurring_order_id === order.id)
-      .map((item) => ({ ...item, requires_prescription: item.requires_prescription === 1, is_active: item.is_active === 1 }));
+      .map((item) => ({
+        ...item,
+        requires_prescription: item.requires_prescription === 1,
+        is_active: item.is_active === 1,
+        // The picture's address, as GET /api/products gives it (thumbnails on the page).
+        image_url: item.image_url ? `/api/product-images/${item.image_url}` : null,
+      }));
   }
   return orders;
 }

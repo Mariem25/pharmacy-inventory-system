@@ -10,6 +10,7 @@ import { selectCartItems } from '../store/cartSlice';
 import { showToast } from '../store/toastSlice';
 import { Alert, Badge, Button, PageHeader, RxBadge } from '../components/ui';
 import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
+import { ProductImage } from '../components/ProductImage';
 import { ConfirmDialog, Modal } from '../components/Modal';
 import { formatDate, formatMoney } from '../format';
 import { t } from '../i18n';
@@ -264,17 +265,18 @@ export default function RepeatOrders() {
                 {order.status === 'active' && <span className="caption">{t('Next order on {date}', { date: formatDate(order.next_run_date) })}</span>}
               </div>
 
-              <div>
+              <ul className="order-lines">
                 {order.items.map((item) => (
-                  <div key={item.product_id} className="summary-line">
-                    <span>
+                  <li key={item.product_id} className="order-line">
+                    <ProductImage product={item} size="thumb" />
+                    <span className="order-line-name">
                       {item.quantity} × {item.name} {item.dosage} {item.requires_prescription && <RxBadge />}{' '}
                       {!item.is_active && <Badge color="gray">{t('No longer sold')}</Badge>}
                     </span>
-                    <span>{formatMoney((item.quantity * Math.round(item.price * 1000)) / 1000)}</span>
-                  </div>
+                    <span className="order-line-price">{formatMoney((item.quantity * Math.round(item.price * 1000)) / 1000)}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
               <div className="summary-line summary-total">
                 <span>{t("Each order, at today's prices")}</span>
                 <span>{formatMoney(total)}</span>

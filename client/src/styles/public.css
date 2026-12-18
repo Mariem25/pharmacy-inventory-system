@@ -1,0 +1,261 @@
+/* Public pages: login (role choice and form) and register (DESIGN.md,
+   "Public pages"). The form on the start side, the pharmacy panel on the
+   end side; on a phone the panel follows the form. */
+
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100%;
+  background: var(--canvas);
+}
+
+/* ------------------------------------------------------------------ */
+/* Start side: logo, language, then the form                            */
+/* ------------------------------------------------------------------ */
+.auth-main {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg) var(--space-xl);
+}
+
+.auth-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.auth-body {
+  width: 100%;
+  max-width: 400px;
+  margin: auto;
+  padding-block: var(--space-xxl);
+}
+
+.auth-body-wide {
+  max-width: 520px;
+}
+
+.auth-body h1 {
+  font-size: 28px;
+  line-height: 1.2;
+  margin-bottom: var(--space-xs);
+}
+
+.auth-body .auth-title {
+  margin-bottom: var(--space-lg);
+}
+
+.auth-lead {
+  margin-bottom: var(--space-lg);
+  color: var(--slate);
+}
+
+.auth-body .form {
+  gap: var(--space-md);
+}
+
+.auth-back {
+  margin-bottom: var(--space-md);
+}
+
+/* Login, step 1: four doors, 2 x 2 (one column on a phone) */
+.role-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-sm);
+}
+
+.role-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-xs);
+  padding: var(--space-md);
+  background: var(--canvas);
+  border: 1px solid var(--hairline-strong);
+  border-radius: var(--radius-lg);
+  text-align: start;
+  color: var(--charcoal);
+  cursor: pointer;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+
+.role-choice:hover {
+  border-color: var(--primary);
+  background: var(--surface-soft);
+}
+
+.role-choice:active {
+  transform: scale(0.98);
+}
+
+.role-choice-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--space-xxs);
+  border-radius: 50%;
+  background: var(--mint-bg);
+  color: var(--mint-text);
+}
+
+.role-choice-label {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.role-choice .caption {
+  color: var(--slate);
+}
+
+/* ------------------------------------------------------------------ */
+/* End side: the pharmacy panel                                         */
+/* ------------------------------------------------------------------ */
+.auth-panel {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  min-height: 560px;
+  display: flex;
+  align-items: center;
+  padding: var(--space-xxl);
+  background: var(--panel);
+  color: var(--panel-text);
+}
+
+.auth-panel-inner {
+  width: 100%;
+  max-width: 440px;
+  margin-inline: auto;
+}
+
+.auth-panel-title {
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--panel-text);
+  text-wrap: balance;
+}
+
+.auth-facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin: var(--space-lg) 0 var(--space-xl);
+  padding: 0;
+  list-style: none;
+  color: var(--panel-soft);
+}
+
+.auth-facts li {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.auth-facts svg {
+  flex: none;
+  margin-top: 2px;
+  color: #8fd1c3;
+}
+
+/* The pickup slip: a white paper ticket with the box-label band on top */
+.slip {
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  border-top: 8px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: var(--canvas);
+  color: var(--charcoal);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+}
+
+.slip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px dashed var(--hairline-strong);
+}
+
+.slip-title {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.slip-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.slip-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--space-sm);
+  padding-block: var(--space-sm);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.slip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  min-width: 0;
+  color: var(--ink);
+}
+
+.slip-price {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.slip-line .stamp {
+  grid-column: 1 / -1;
+}
+
+.slip-total {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding-top: var(--space-sm);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------------------ */
+/* Narrower windows                                                     */
+/* ------------------------------------------------------------------ */
+@media (max-width: 960px) {
+  .auth-shell {
+    grid-template-columns: 1fr;
+  }
+  .auth-panel {
+    position: static;
+    height: auto;
+    min-height: 0;
+    padding: var(--space-xl) var(--space-lg);
+  }
+  .auth-body {
+    padding-block: var(--space-xl);
+  }
+}
+
+@media (max-width: 600px) {
+  .auth-main {
+    padding: var(--space-md);
+  }
+  .auth-body h1 {
+    font-size: 24px;
+  }
+  .auth-panel-title {
+    font-size: 24px;
+  }
+  .role-grid {
+    grid-template-columns: 1fr;
+  }
+}

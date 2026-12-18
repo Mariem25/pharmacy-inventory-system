@@ -4,13 +4,23 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 
-// Inter, the font from DESIGN.md, in the three weights the design uses.
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
+// IBM Plex (DESIGN.md, "Type"): Plex Sans for Latin text, Plex Sans Arabic
+// drawn to match it for Arabic, Plex Mono for lots, expiry dates and codes.
+// Served from our own build, nothing is loaded from Google.
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-sans/latin-ext-400.css';
+import '@fontsource/ibm-plex-sans/latin-ext-500.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/components.css';
+import './styles/public.css'; // login and register
 import './styles/storefront.css'; // customer pages only: every rule is under .storefront (CustomerLayout)
 import './styles/owner.css'; // the owner area and the printable reports
 

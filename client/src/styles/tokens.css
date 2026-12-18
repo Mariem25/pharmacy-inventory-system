@@ -8,19 +8,20 @@
   --on-primary: #ffffff;
   --link: #0075de;
 
-  /* Surfaces */
+  /* Surfaces: a near-neutral grey with a trace of the pharmacy green, so
+     white shelves and printed labels feel at home (DESIGN.md, "Colour") */
   --canvas: #ffffff;
-  --surface: #f6f5f4;
-  --surface-soft: #fafaf9;
-  --hairline: #e5e3df;
-  --hairline-strong: #c8c4be;
+  --surface: #f4f6f5;
+  --surface-soft: #f9faf9;
+  --hairline: #e1e5e3;
+  --hairline-strong: #c3cac7;
 
-  /* Text */
-  --ink: #1a1a1a;
-  --charcoal: #37352f;
-  --slate: #5d5b54;
-  --steel: #787671;
-  --muted: #a4a097;
+  /* Text: three roles (ink and charcoal for text, slate secondary, steel meta) */
+  --ink: #161a19;
+  --charcoal: #2f3533;
+  --slate: #545c59;
+  --steel: #666f6c;
+  --muted: #9aa29f;
 
   /* Semantic solids: icons, borders and dots only, never text on white */
   --success: #1aae39;
@@ -74,6 +75,13 @@
   --mint-text: #145b4f;
   --mint-dot: #1f8a75;
 
-  --font: Inter, -apple-system, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif;
-  --ease: 160ms ease;
+  /* Public pages (login, register): the pharmacy panel */
+  --panel: #0f4a47;
+  --panel-text: #ffffff;
+  --panel-soft: #cfe3df;
+
+  --font: 'IBM Plex Sans', 'IBM Plex Sans Arabic', system-ui, 'Segoe UI', Arial, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Arabic', ui-monospace, Consolas, monospace;
+  /* One easing curve for every transition */
+  --ease: 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }

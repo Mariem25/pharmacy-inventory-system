@@ -687,7 +687,7 @@ export default {
   "Choose a picture to upload.": "اختر صورة لرفعها.",
   "The file could not be uploaded.": "تعذّر رفع الملف.",
   // Login: choosing a role
-  "Pharmacie du Jasmin. Choose how you use the pharmacy.": "Pharmacie du Jasmin. اختر طريقة استخدامك للصيدلية.",
+  'Choose how you use the pharmacy.': 'اختر طريقة استخدامك للصيدلية.',
   "Order medicines online and collect them in the pharmacy.": "اطلب الأدوية عبر الإنترنت واستلمها من الصيدلية.",
   "Sell at the counter and hand over ready orders.": "البيع على الشباك وتسليم الطلبات الجاهزة.",
   "Approve orders, manage stock, batches and suppliers.": "قبول الطلبات وإدارة المخزون والدفعات والمورّدين.",
@@ -707,6 +707,12 @@ export default {
 
   // Sidebar group (owner area)
   'Pharmacy': 'الصيدلية',
+  // Public pages (login, register)
+  "Order online, collect at the counter": "اطلب عبر الإنترنت واستلم من الصيدلية",
+  "Prescription medicines wait for a pharmacist’s approval before they are packed.": "تنتظر الأدوية التي تحتاج وصفة طبية موافقة الصيدلي قبل تجهيزها.",
+  "Items without a prescription can be delivered, cash on delivery.": "يمكن توصيل المنتجات التي لا تحتاج وصفة، والدفع عند الاستلام.",
+  "Every box is sold from the batch that expires first.": "تُباع كل علبة من التشغيلة التي تنتهي صلاحيتها أولًا.",
+  "Lot {lot} · EXP {date}": "التشغيلة {lot} · صالح حتى {date}",
   // Storefront style (customer pages)
   "Add {product} to the cart": "أضف {product} إلى السلة",
   "Call us about an order": "اتصل بنا بخصوص طلب",

@@ -14,7 +14,7 @@ import { api } from '../api/client';
 import { setUser, homeFor } from '../store/authSlice';
 import { Alert, Button } from '../components/ui';
 import { TextField, useForm } from '../components/Field';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { AuthShell } from '../components/AuthShell';
 import { t } from '../i18n';
 
 // The four doors. Texts are English and translated with t() when shown.
@@ -103,71 +103,62 @@ export default function Login() {
   });
 
   return (
-    <div className="auth-page">
-      <div className={`card card-lg auth-card ${role ? '' : 'auth-card-wide'}`}>
-        <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
-          <LanguageSwitcher />
-        </div>
+    <AuthShell wide={!role}>
+      {!role ? (
+        // ------------------------- Step 1: who are you? -------------------------
+        <>
+          <h1>{t('Log in')}</h1>
+          <p className="auth-lead">{t('Choose how you use the pharmacy.')}</p>
+          <div className="role-grid">
+            {Object.entries(ROLES).map(([key, { icon: Icon, label, description }]) => (
+              <button key={key} type="button" className="role-choice" onClick={() => chooseRole(key)}>
+                <span className="role-choice-icon" aria-hidden="true">
+                  <Icon size={20} />
+                </span>
+                <span className="role-choice-label">{t(label)}</span>
+                <span className="caption">{t(description)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        // ------------------------- Step 2: email and password -------------------------
+        <>
+          <button type="button" className="link-button auth-back" onClick={() => setRole(null)}>
+            <ArrowLeft size={16} aria-hidden="true" className="icon-directional" />
+            {t('Change role')}
+          </button>
+          <h1 className="auth-title">{t(ROLES[role].title)}</h1>
+          <form className="form" onSubmit={handleSubmit} noValidate>
+            {form.error && <Alert type="error">{form.error}</Alert>}
+            <TextField label={t('Email')} type="email" autoComplete="email" required error={form.errors.email} {...form.field('email')} />
+            <TextField
+              label={t('Password')}
+              type="password"
+              autoComplete="current-password"
+              required
+              error={form.errors.password}
+              {...form.field('password')}
+            />
+            <Button type="submit" variant="primary" block loading={form.submitting}>
+              {t('Log in')}
+            </Button>
 
-        {!role ? (
-          // ------------------------- Step 1: who are you? -------------------------
-          <>
-            <h1>{t('Log in')}</h1>
-            <p className="text-secondary" style={{ marginBottom: 16 }}>
-              {t('Pharmacie du Jasmin. Choose how you use the pharmacy.')}
-            </p>
-            <div className="role-grid">
-              {Object.entries(ROLES).map(([key, { icon: Icon, label, description }]) => (
-                <button key={key} type="button" className="role-choice" onClick={() => chooseRole(key)}>
-                  <Icon size={24} aria-hidden="true" />
-                  <span className="role-choice-label">{t(label)}</span>
-                  <span className="caption">{t(description)}</span>
-                </button>
-              ))}
-            </div>
-          </>
-        ) : (
-          // ------------------------- Step 2: email and password -------------------------
-          <>
-            <button type="button" className="link-button" onClick={() => setRole(null)}>
-              <ArrowLeft size={16} aria-hidden="true" />
-              {t('Change role')}
-            </button>
-            <h1 style={{ marginTop: 8 }}>{t(ROLES[role].title)}</h1>
-            <p className="text-secondary" style={{ marginBottom: 16 }}>
-              Pharmacie du Jasmin
-            </p>
-            <form className="form" onSubmit={handleSubmit} noValidate>
-              {form.error && <Alert type="error">{form.error}</Alert>}
-              <TextField label={t('Email')} type="email" autoComplete="email" required error={form.errors.email} {...form.field('email')} />
-              <TextField
-                label={t('Password')}
-                type="password"
-                autoComplete="current-password"
-                required
-                error={form.errors.password}
-                {...form.field('password')}
-              />
-              <Button type="submit" variant="primary" block loading={form.submitting}>
-                {t('Log in')}
-              </Button>
+            {/* Registration is for customers only; staff accounts are created by the admin. */}
+            {role === 'customer' && (
+              <p className="caption">
+                {t('New customer?')} <Link to="/register">{t('Create an account')}</Link>
+              </p>
+            )}
 
-              {/* Registration is for customers only; staff accounts are created by the admin. */}
-              {role === 'customer' && (
-                <p className="caption">
-                  {t('New customer?')} <Link to="/register">{t('Create an account')}</Link>
-                </p>
-              )}
-
-              {import.meta.env.DEV && (
-                <p className="caption">
-                  {t('Development only. Demo account: {email}, password {password}', { email: DEMO_EMAILS[role], password: 'Pharma2026!' })}
-                </p>
-              )}
-            </form>
-          </>
-        )}
-      </div>
-    </div>
+            {import.meta.env.DEV && (
+              <p className="caption">
+                {t('Development only. Demo account: {email}, password {password}', { email: DEMO_EMAILS[role], password: 'Pharma2026!' })}
+              </p>
+            )}
+          </form>
+        </>
+      )}
+    </AuthShell>
   );
 }

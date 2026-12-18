@@ -310,10 +310,8 @@ textarea.input {
   background: var(--surface);
   border-bottom: 1px solid var(--hairline);
   text-align: start;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--slate);
   white-space: nowrap;
 }
@@ -1073,49 +1071,6 @@ a.stat-card:hover {
   display: flex;
   align-items: center;
   gap: var(--space-sm);
-}
-
-/* Login, step 1: four role choices in a 2 x 2 grid (one column on a phone) */
-.role-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-sm);
-}
-
-.role-choice {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-xs);
-  padding: var(--space-md);
-  background: var(--canvas);
-  border: 1px solid var(--hairline-strong);
-  border-radius: var(--radius-lg);
-  text-align: start;
-  color: var(--charcoal);
-  cursor: pointer;
-  transition: border-color var(--ease), background var(--ease);
-}
-
-.role-choice svg {
-  color: var(--primary);
-}
-
-.role-choice:hover {
-  border-color: var(--primary);
-  background: var(--primary-soft);
-}
-
-.role-choice-label {
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-@media (max-width: 480px) {
-  .role-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* A button that looks like a text link ("Change role") */

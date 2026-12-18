@@ -1,9 +1,25 @@
 // One way to show money, dates and statuses everywhere in the app.
 // Every label goes through t(), so it appears in the user's language.
-import { t } from './i18n';
+import { getCurrentLanguage, t } from './i18n';
 
-// 27.5 -> "27.500 TND" (the dinar has three decimals)
-export const formatMoney = (amount) => t('{amount} TND', { amount: Number(amount).toFixed(3) });
+// The number style of each language, always with Western digits (0-9), as in
+// Tunisia: 3,697.050 (English), 3 697,050 (French), 3.697,050 (Arabic).
+const NUMBER_LOCALES = { en: 'en-US', fr: 'fr-FR', ar: 'ar-TN-u-nu-latn' };
+const moneyFormats = {};
+
+function moneyFormat(language) {
+  if (!moneyFormats[language]) {
+    moneyFormats[language] = new Intl.NumberFormat(NUMBER_LOCALES[language] || 'en-US', {
+      minimumFractionDigits: 3,
+      maximumFractionDigits: 3,
+    });
+  }
+  return moneyFormats[language];
+}
+
+// 3697.05 -> "3,697.050 TND" in English, "3 697,050 TND" in French
+// (the dinar has three decimals; one format in the whole app, DESIGN.md).
+export const formatMoney = (amount) => t('{amount} TND', { amount: moneyFormat(getCurrentLanguage()).format(Number(amount)) });
 
 // "2027-02-10 14:30:00" -> "2027-02-10" (DESIGN.md: one date format everywhere)
 export const formatDate = (value) => (value ? String(value).slice(0, 10) : '—');
@@ -92,3 +108,7 @@ export function stockBadge(product) {
 // "08:00–19:30" kept left to right inside Arabic text (Unicode isolate marks),
 // so a right-to-left sentence does not show it as "19:30–08:00".
 export const timeRange = (from, to) => `\u2066${from}–${to}\u2069`;
+
+// A code, lot number or date kept left to right inside a sentence that may be
+// Arabic: ltr('2027-06-23') never shows as 23-06-2027.
+export const ltr = (value) => `\u2066${value}\u2069`;

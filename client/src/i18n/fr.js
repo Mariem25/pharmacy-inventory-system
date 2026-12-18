@@ -719,7 +719,7 @@ export default {
   "Choose a picture to upload.": "Choisissez une photo à envoyer.",
   "The file could not be uploaded.": "Le fichier n'a pas pu être envoyé.",
   // Login: choosing a role
-  "Pharmacie du Jasmin. Choose how you use the pharmacy.": "Pharmacie du Jasmin. Choisissez comment vous utilisez la pharmacie.",
+  'Choose how you use the pharmacy.': 'Choisissez comment vous utilisez la pharmacie.',
   "Order medicines online and collect them in the pharmacy.": "Commandez vos médicaments en ligne et retirez-les en pharmacie.",
   "Sell at the counter and hand over ready orders.": "Vendre au comptoir et remettre les commandes prêtes.",
   "Approve orders, manage stock, batches and suppliers.": "Valider les commandes, gérer le stock, les lots et les fournisseurs.",
@@ -739,6 +739,12 @@ export default {
 
   // Sidebar group (owner area)
   'Pharmacy': 'Pharmacie',
+  // Public pages (login, register)
+  "Order online, collect at the counter": "Commandez en ligne, retirez au comptoir",
+  "Prescription medicines wait for a pharmacist’s approval before they are packed.": "Les médicaments sur ordonnance attendent la validation d’un pharmacien avant d’être préparés.",
+  "Items without a prescription can be delivered, cash on delivery.": "Les produits sans ordonnance peuvent être livrés, paiement à la livraison.",
+  "Every box is sold from the batch that expires first.": "Chaque boîte vendue vient du lot qui expire en premier.",
+  "Lot {lot} · EXP {date}": "Lot {lot} · EXP {date}",
   // Storefront style (customer pages)
   "Add {product} to the cart": "Ajouter {product} au panier",
   "Call us about an order": "Appelez-nous pour une commande",

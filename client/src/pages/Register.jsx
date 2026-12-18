@@ -5,7 +5,7 @@ import { api } from '../api/client';
 import { setUser } from '../store/authSlice';
 import { Alert, Button } from '../components/ui';
 import { TextField, useForm } from '../components/Field';
-import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { AuthShell } from '../components/AuthShell';
 import { t } from '../i18n';
 
 export default function Register() {
@@ -22,15 +22,9 @@ export default function Register() {
   });
 
   return (
-    <div className="auth-page">
-      <div className="card card-lg auth-card">
-        <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
-          <LanguageSwitcher />
-        </div>
+    <AuthShell>
         <h1>{t('Create an account')}</h1>
-        <p className="text-secondary" style={{ marginBottom: 16 }}>
-          {t('Order online, pay and collect in the pharmacy.')}
-        </p>
+        <p className="auth-lead">{t('Order online, pay and collect in the pharmacy.')}</p>
         <form className="form" onSubmit={handleSubmit} noValidate>
           {form.error && <Alert type="error">{form.error}</Alert>}
           <TextField label={t('Full name')} autoComplete="name" required error={form.errors.name} {...form.field('name')} />
@@ -77,7 +71,6 @@ export default function Register() {
             {t('Already have an account?')} <Link to="/login">{t('Log in')}</Link>
           </p>
         </form>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

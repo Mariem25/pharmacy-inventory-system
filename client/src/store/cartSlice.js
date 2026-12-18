@@ -45,9 +45,6 @@ const cartSlice = createSlice({
           price: product.price,
           requires_prescription: product.requires_prescription,
           image_url: product.image_url,
-          // Only for the photo frame's tint in the cart (DESIGN.md, Storefront style).
-          category_id: product.category_id,
-          category_name: product.category_name,
           quantity: 1,
         });
       }

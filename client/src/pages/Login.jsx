@@ -15,7 +15,6 @@ import { setUser, homeFor } from '../store/authSlice';
 import { Alert, Button } from '../components/ui';
 import { TextField, useForm } from '../components/Field';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
-import { PharmacyLogo } from '../components/PharmacyLogo';
 import { t } from '../i18n';
 
 // The four doors. Texts are English and translated with t() when shown.
@@ -106,10 +105,7 @@ export default function Login() {
   return (
     <div className="auth-page">
       <div className={`card card-lg auth-card ${role ? '' : 'auth-card-wide'}`}>
-        <div className="row" style={{ justifyContent: 'space-between', marginBottom: 16 }}>
-          <Link to="/" className="auth-home-link" aria-label={t('Pharmacie du Jasmin, home page')}>
-            <PharmacyLogo size={24} />
-          </Link>
+        <div className="row" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
           <LanguageSwitcher />
         </div>
 

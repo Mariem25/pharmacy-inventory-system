@@ -65,8 +65,7 @@ export async function requireAuth(req, res, next) {
 }
 
 // Middleware factory: allow('pharmacist', 'admin') lets only those roles through.
-// EVERY route starts with allow(...), except register, login, logout and two
-// public reads for the home page: GET /api/pharmacy and GET /api/categories.
+// EVERY route except register, login and logout starts with allow(...).
 export function allow(...roles) {
   const checkRole = (req, res, next) => {
     if (!roles.includes(req.user.role)) {

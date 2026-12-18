@@ -57,7 +57,7 @@ Messages are in English. For validation errors, `details_i18n` gives each field'
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| GET | `/api/categories` | public | Categories with `product_count` (active products), plus `total_products`. Used by the category tiles (also on the public home page), the filter and the product form. Names and counts only. |
+| GET | `/api/categories` | All | Categories with `product_count` (active products), plus `total_products`. Used by the category tiles, the filter and the product form. |
 | GET | `/api/products` | All | Search and list. Query: `search, category_id, page, page_size, include_inactive`. Customers get `in_stock` only; staff also get `on_hand, reserved, available`. |
 | GET | `/api/products/:id` | All | One product (same fields as above). |
 | POST | `/api/products` | Ph/Ad | Add a product. |
@@ -151,7 +151,7 @@ Receiving a batch (`POST /api/products/:id/batches` or a purchase order) turns t
 
 | Method | Path | Roles | Purpose |
 |---|---|---|---|
-| GET | `/api/pharmacy` | public | Shown on the public home page and `/pharmacy`. `pharmacy` (name, phone, email, address, latitude, longitude, hours_note) and `hours` (7 days: is_open, opens_at, closes_at, is_on_duty; 1 = Monday). |
+| GET | `/api/pharmacy` | All | `pharmacy` (name, phone, email, address, latitude, longitude, hours_note) and `hours` (7 days: is_open, opens_at, closes_at, is_on_duty; 1 = Monday). |
 | PUT | `/api/pharmacy` | admin | Save all of it at once. Coordinates must be valid, each open day needs `closes_at` after `opens_at`, and all 7 days must be sent. |
 
 ## Reports

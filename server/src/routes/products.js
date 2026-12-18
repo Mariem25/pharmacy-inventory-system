@@ -19,9 +19,7 @@ export const productsRouter = Router();
 // GET /api/categories — for the category tiles, the catalog filter and the
 // product form. product_count counts the active products of each category
 // (what a customer would see); total_products is the "All categories" tile.
-// Public, without a login: the public home page shows the tiles. Only
-// names and counts; prices, stock and products still need a login.
-categoriesRouter.get('/', async (req, res) => {
+categoriesRouter.get('/', allow(...ALL_ROLES), async (req, res) => {
   const [rows] = await pool.query(
     `SELECT c.id, c.name, COUNT(p.id) AS product_count
        FROM categories c

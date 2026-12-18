@@ -1,6 +1,4 @@
 // Layout for customers: top bar (logo, search, cart, account) + centered content.
-// The .storefront class switches on the storefront style (DESIGN.md) for every
-// page shown inside it, and only for those.
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -10,7 +8,6 @@ import { selectCartCount } from '../store/cartSlice';
 import { Badge, SearchInput } from '../components/ui';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { t } from '../i18n';
-import { PharmacyLogo } from '../components/PharmacyLogo';
 
 export function CustomerLayout() {
   const user = useSelector((state) => state.auth.user);
@@ -39,11 +36,11 @@ export function CustomerLayout() {
   const linkClass = ({ isActive }) => `topbar-link ${isActive ? 'active' : ''}`;
 
   return (
-    <div className="storefront">
+    <>
       <header className="topbar">
         <div className="topbar-inner">
-          <Link to="/products" className="topbar-logo" aria-label={t('Pharmacie du Jasmin, catalog')}>
-            <PharmacyLogo />
+          <Link to="/products" className="topbar-logo">
+            Pharmacie du Jasmin
           </Link>
 
           <form className="topbar-search" onSubmit={handleSearch} role="search">
@@ -87,10 +84,10 @@ export function CustomerLayout() {
 
       <footer className="site-footer">
         <div className="site-footer-inner">
-          <PharmacyLogo size={24} />
+          <span>Pharmacie du Jasmin</span>
           <Link to="/pharmacy">{t('Address, map and opening hours')}</Link>
         </div>
       </footer>
-    </div>
+    </>
   );
 }

@@ -237,6 +237,22 @@
   font-weight: 600;
   color: var(--ink);
 }
+/* The pharmacy's mark at the top of a printed report (components/PharmacyLogo.jsx). */
+.pharmacy-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo-mark {
+  flex: none;
+  display: block;
+}
+.pharmacy-logo-name {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
 .report-title {
   font-size: 22px;
   margin: var(--space-xs) 0 0;

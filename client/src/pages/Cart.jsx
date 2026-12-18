@@ -86,7 +86,6 @@ export default function Cart() {
       <>
         <PageHeader title={t('Cart')} />
         <EmptyState
-          illustration="cart"
           message={t('Your cart is empty. Add medicines from the catalog to place an order.')}
           action={<Button to="/products">{t('Browse the catalog')}</Button>}
         />

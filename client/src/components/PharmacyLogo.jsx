@@ -1,4 +1,4 @@
-// The pharmacy's mark (DESIGN.md, Storefront style, "Identity"): a teal
+// The pharmacy's mark, printed at the top of the owner reports: a teal
 // square with a white cross and a small five-petal jasmine flower at its
 // centre. Drawn here, so it is ours: not the logo of a real pharmacy.
 //
@@ -8,12 +8,11 @@
 
 export const PHARMACY_NAME = 'Pharmacie du Jasmin';
 
-// inverse: white square and teal cross, for a teal background (the home page's first screen).
-export function LogoMark({ size = 28, inverse = false }) {
+export function LogoMark({ size = 28 }) {
   // Five petals around the centre, 72 degrees apart.
   const petals = [0, 72, 144, 216, 288];
-  const square = inverse ? '#ffffff' : 'var(--primary)';
-  const cross = inverse ? 'var(--primary)' : '#ffffff';
+  const square = 'var(--primary)';
+  const cross = '#ffffff';
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
       <rect width="32" height="32" rx="8" fill={square} />

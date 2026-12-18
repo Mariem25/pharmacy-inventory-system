@@ -41,21 +41,6 @@
   --badge-gray-bg: #f0eeec;
   --badge-gray-text: #37352f;
 
-  /* Storefront style only: category tints (background / text), all 6.8:1 or more */
-  --tint-mint-bg: #e0f2e9;
-  --tint-mint-text: #1d5c42;
-  --tint-sky-bg: #e1eefb;
-  --tint-sky-text: #1b4d7a;
-  --tint-peach-bg: #fdeadc;
-  --tint-peach-text: #7a3510;
-  --tint-lavender-bg: #ece8f8;
-  --tint-lavender-text: #4a3a80;
-  --tint-yellow-bg: #fbf2cc;
-  --tint-yellow-text: #664400;
-  --tint-rose-bg: #fce4e9;
-  --tint-rose-text: #8c2440;
-  --shadow-lift: rgba(15, 15, 15, 0.08) 0px 6px 16px -4px;
-
   /* Spacing (4px base) */
   --space-xxs: 4px;
   --space-xs: 8px;

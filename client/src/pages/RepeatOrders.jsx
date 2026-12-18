@@ -245,7 +245,6 @@ export default function RepeatOrders() {
   } else if (repeatOrders.length === 0) {
     content = (
       <EmptyState
-        illustration="repeat"
         message={t('No repeat orders yet. Set one up for medicines you take regularly, and an order is placed for you each time.')}
         action={newButton('secondary')}
       />
@@ -257,15 +256,15 @@ export default function RepeatOrders() {
           const status = STATUS[order.status];
           const total = order.items.reduce((sum, item) => sum + item.quantity * Math.round(item.price * 1000), 0) / 1000;
           return (
-            <article key={order.id} className="card stack order-card">
-              <div className="row row-wrap order-card-head">
+            <article key={order.id} className="card stack">
+              <div className="row row-wrap">
                 <h3>{t(FREQUENCY_LABELS[order.frequency])}</h3>
                 <Badge color={status.color}>{t(status.label)}</Badge>
                 <span className="spacer" />
                 {order.status === 'active' && <span className="caption">{t('Next order on {date}', { date: formatDate(order.next_run_date) })}</span>}
               </div>
 
-              <div className="order-money">
+              <div>
                 {order.items.map((item) => (
                   <div key={item.product_id} className="summary-line">
                     <span>
@@ -275,10 +274,10 @@ export default function RepeatOrders() {
                     <span>{formatMoney((item.quantity * Math.round(item.price * 1000)) / 1000)}</span>
                   </div>
                 ))}
-                <div className="summary-line summary-total">
-                  <span>{t("Each order, at today's prices")}</span>
-                  <span>{formatMoney(total)}</span>
-                </div>
+              </div>
+              <div className="summary-line summary-total">
+                <span>{t("Each order, at today's prices")}</span>
+                <span>{formatMoney(total)}</span>
               </div>
               <p className="caption">
                 {t('Collected by: {name} · {phone}', { name: order.pickup_name, phone: order.pickup_phone })}

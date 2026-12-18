@@ -739,6 +739,9 @@ export default {
 
   // Sidebar group (owner area)
   'Pharmacy': 'Pharmacie',
+  // Owner overview
+  "{from} to {to}": "du {from} au {to}",
+  "Other figures": "Autres chiffres",
   // Public pages (login, register)
   "Order online, collect at the counter": "Commandez en ligne, retirez au comptoir",
   "Prescription medicines wait for a pharmacist’s approval before they are packed.": "Les médicaments sur ordonnance attendent la validation d’un pharmacien avant d’être préparés.",

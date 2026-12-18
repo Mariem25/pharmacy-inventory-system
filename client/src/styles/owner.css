@@ -14,11 +14,76 @@
 /* Number cards with their change against the previous period */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--space-md);
+}
+/* Six figures: two even rows of three, never five and one */
+.kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .kpi-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* The lead row of the overview: four figures, one row, a little bigger */
+.kpi-grid-lead .stat-number {
+  font-size: 32px;
+}
+/* The other figures: label and value on one line, two columns of rows */
+.kpi-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-xl);
+  margin: 0;
+}
+.kpi-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.kpi-row dt {
+  color: var(--slate);
+}
+.kpi-row dd {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 2px var(--space-sm);
+  margin: 0;
+  text-align: end;
+}
+.kpi-row-value {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .kpi-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* On a phone each figure stacks: its name, then its value and change */
+@media (max-width: 600px) {
+  .kpi-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-xxs);
+  }
+  .kpi-row dd {
+    justify-content: flex-start;
+    text-align: start;
+  }
 }
 .kpi-card .stat-number {
   font-size: 24px;
+  white-space: nowrap;
 }
 .change {
   font-size: 13px;
@@ -57,7 +122,7 @@
   min-width: 0;
 }
 .chart-title {
-  font-weight: 600;
+  font-weight: 500;
   color: var(--ink);
   margin-bottom: var(--space-sm);
 }
@@ -99,7 +164,6 @@
 /* Stars: text, not color alone (the number is always next to them) */
 .stars {
   color: var(--badge-yellow-text);
-  letter-spacing: 1px;
   white-space: nowrap;
 }
 .star-input {
@@ -240,12 +304,20 @@
 /* The pharmacy's mark at the top of a printed report (components/PharmacyLogo.jsx). */
 .report-title {
   font-size: 22px;
-  margin: var(--space-xs) 0 0;
+  margin: var(--space-sm) 0 var(--space-xxs);
+}
+.report-period {
+  color: var(--slate);
+}
+.report-period .stamp {
+  font-size: 13px;
+  color: var(--ink);
 }
 .report-meta {
   text-align: end;
   font-size: 13px;
   color: var(--slate);
+  font-variant-numeric: tabular-nums;
 }
 .report-section {
   margin-bottom: var(--space-lg);
@@ -260,7 +332,7 @@
 }
 .report-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   gap: var(--space-sm);
 }
 .report-stat {
@@ -317,11 +389,35 @@
     padding: 4px 6px;
     height: auto;
   }
+  /* A wide table must fit the A4 width: no scroll box, headers may wrap. */
+  .report-sheet .table-wrap {
+    overflow: visible;
+  }
+  .report-sheet .table {
+    width: 100%;
+  }
+  .report-sheet .table th {
+    white-space: normal;
+    vertical-align: bottom;
+  }
   thead {
     display: table-header-group; /* repeat the column titles on each page */
   }
   tr {
     break-inside: avoid;
+  }
+  /* Black-and-white printers: the letterhead rule and the changes print in
+     ink; a change keeps its + or - sign, so it still reads without colour. */
+  .report-head {
+    border-bottom-color: #000;
+  }
+  .report-sheet .change-up,
+  .report-sheet .change-down {
+    color: var(--ink);
+  }
+  .report-sheet .chart-card {
+    border: none;
+    padding: 0;
   }
 }
 

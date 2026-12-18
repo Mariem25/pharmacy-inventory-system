@@ -17,6 +17,14 @@ function moneyFormat(language) {
   return moneyFormats[language];
 }
 
+// Plain numbers in the same style: formatNumber(1234.5, 1) -> "1,234.5" (English),
+// "1 234,5" (French), "1.234,5" (Arabic). `decimals` is the most shown.
+export function formatNumber(value, decimals = 0) {
+  return new Intl.NumberFormat(NUMBER_LOCALES[getCurrentLanguage()] || 'en-US', {
+    maximumFractionDigits: decimals,
+  }).format(Number(value));
+}
+
 // 3697.05 -> "3,697.050 TND" in English, "3 697,050 TND" in French
 // (the dinar has three decimals; one format in the whole app, DESIGN.md).
 export const formatMoney = (amount) => t('{amount} TND', { amount: moneyFormat(getCurrentLanguage()).format(Number(amount)) });

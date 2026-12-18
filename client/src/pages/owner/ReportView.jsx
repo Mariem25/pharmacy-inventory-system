@@ -9,7 +9,7 @@ import { useApi } from '../../hooks/useApi';
 import { Button } from '../../components/ui';
 import { ErrorState, SkeletonBlocks } from '../../components/States';
 import { PharmacyLogo } from '../../components/PharmacyLogo';
-import { DEPOSIT_STATUS, ORDER_STATUS, formatDate, formatMoney } from '../../format';
+import { DEPOSIT_STATUS, ORDER_STATUS, formatDate, formatMoney, ltr } from '../../format';
 import { t } from '../../i18n';
 import { BarChartCard, Change, LineChartCard, downloadCsv, formatValue, shortDate } from '../../owner/kit';
 import { channelLabel, keyLabel, paymentLabel, reportLabel } from '../../owner/labels';
@@ -58,12 +58,16 @@ export default function ReportView() {
           <div>
             <div className="report-brand"><PharmacyLogo /></div>
             <h1 className="report-title">{reportLabel(report.report_type)}</h1>
-            <div>
-              {report.period_type === 'weekly' ? t('Weekly') : t('Monthly')}: {formatDate(report.period_start)} → {formatDate(report.period_end)}
+            <div className="report-period">
+              {report.period_type === 'weekly' ? t('Weekly') : t('Monthly')}
+              {' · '}
+              <span className="stamp">
+                {t('{from} to {to}', { from: ltr(formatDate(report.period_start)), to: ltr(formatDate(report.period_end)) })}
+              </span>
             </div>
           </div>
           <div className="report-meta">
-            <div>{t('Generated {date}', { date: report.generated_at })}</div>
+            <div>{t('Generated {date}', { date: ltr(report.generated_at) })}</div>
             <div>{t('By {name}', { name: report.generated_by })}</div>
           </div>
         </header>

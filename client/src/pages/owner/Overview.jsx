@@ -7,7 +7,7 @@ import { PageHeader } from '../../components/ui';
 import { ErrorState, SkeletonBlocks } from '../../components/States';
 import { formatMoney, pluralize } from '../../format';
 import { t } from '../../i18n';
-import { usePeriod, PeriodFilter, KpiCard, LineChartCard, BarChartCard, shortDate } from '../../owner/kit';
+import { usePeriod, PeriodFilter, KpiCard, KpiList, LineChartCard, BarChartCard, shortDate } from '../../owner/kit';
 import { channelLabel, keyLabel } from '../../owner/labels';
 
 export default function Overview() {
@@ -34,7 +34,9 @@ export default function Overview() {
     <>
       {header}
       <div className="stack">
-        <section aria-label={t('Key numbers')} className="kpi-grid">
+        {/* Four figures lead; the revenue chart is the page's main picture;
+            the other figures follow as one compact list (DESIGN.md, "Owner pages"). */}
+        <section aria-label={t('Key numbers')} className="kpi-grid kpi-grid-lead">
           {kpi('revenue', 'money')}
           {kpi('sales_count')}
           {kpi('average_basket', 'money')}
@@ -45,24 +47,6 @@ export default function Overview() {
             change={changes.gross_margin}
             context={now.margin_percent !== null ? t('{percent}% of revenue', { percent: now.margin_percent }) : null}
           />
-          {kpi('online_orders')}
-          {kpi('deliveries')}
-          {kpi('new_customers')}
-          {kpi('forfeited_deposits', 'money')}
-          <KpiCard
-            label={keyLabel('average_rating')}
-            value={now.average_rating}
-            format="rating"
-            change={changes.average_rating}
-            context={pluralize(now.review_count, 'review')}
-          />
-          <KpiCard label={keyLabel('stock_value')} value={stock.stock_value} format="money" context={t('At purchase cost, today')} />
-          <KpiCard
-            label={keyLabel('expiring_value')}
-            value={stock.expiring_value}
-            format="money"
-            context={t('Stock that expires within 30 days')}
-          />
         </section>
 
         <LineChartCard
@@ -71,6 +55,39 @@ export default function Overview() {
           x="date"
           y="revenue"
           xFormat={shortDate}
+          height={320}
+        />
+
+        <KpiList
+          title={t('Other figures')}
+          rows={[
+            { key: 'online_orders', label: keyLabel('online_orders'), value: now.online_orders, change: changes.online_orders },
+            { key: 'deliveries', label: keyLabel('deliveries'), value: now.deliveries, change: changes.deliveries },
+            { key: 'new_customers', label: keyLabel('new_customers'), value: now.new_customers, change: changes.new_customers },
+            {
+              key: 'forfeited_deposits',
+              label: keyLabel('forfeited_deposits'),
+              value: now.forfeited_deposits,
+              format: 'money',
+              change: changes.forfeited_deposits,
+            },
+            {
+              key: 'average_rating',
+              label: keyLabel('average_rating'),
+              value: now.average_rating,
+              format: 'rating',
+              change: changes.average_rating,
+              context: pluralize(now.review_count, 'review'),
+            },
+            { key: 'stock_value', label: keyLabel('stock_value'), value: stock.stock_value, format: 'money', context: t('At purchase cost, today') },
+            {
+              key: 'expiring_value',
+              label: keyLabel('expiring_value'),
+              value: stock.expiring_value,
+              format: 'money',
+              context: t('Stock that expires within 30 days'),
+            },
+          ]}
         />
 
         <div className="owner-grid">
@@ -109,7 +126,12 @@ export default function Overview() {
             link={{ to: '/alerts#expiring', label: t('{count} in total', { count: data.alerts.expiring_count }) }}
             items={data.alerts.expiring}
             empty={t('No batch expires within 30 days.')}
-            render={(b) => [`${b.label} · ${b.batch_number}`, t('{days} days', { days: b.days_left })]}
+            render={(b) => [
+              <>
+                {b.label} <span className="stamp">{b.batch_number}</span>
+              </>,
+              t('{days} days', { days: b.days_left }),
+            ]}
           />
           <ShortList
             title={t('Next meetings')}

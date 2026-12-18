@@ -707,6 +707,9 @@ export default {
 
   // Sidebar group (owner area)
   'Pharmacy': 'الصيدلية',
+  // Owner overview
+  "{from} to {to}": "من {from} إلى {to}",
+  "Other figures": "أرقام أخرى",
   // Public pages (login, register)
   "Order online, collect at the counter": "اطلب عبر الإنترنت واستلم من الصيدلية",
   "Prescription medicines wait for a pharmacist’s approval before they are packed.": "تنتظر الأدوية التي تحتاج وصفة طبية موافقة الصيدلي قبل تجهيزها.",

@@ -34,7 +34,7 @@ export default function Sales() {
     <>
       {header}
       <div className="stack">
-        <section className="kpi-grid" aria-label={t('Key numbers')}>
+        <section className="kpi-grid kpi-grid-3" aria-label={t('Key numbers')}>
           <KpiCard label={keyLabel('revenue')} value={now.revenue} format="money" change={changes.revenue} />
           <KpiCard label={keyLabel('gross_margin')} value={now.gross_margin} format="money" change={changes.gross_margin} />
           <KpiCard label={keyLabel('margin_percent')} value={now.margin_percent} format="percent" />
@@ -212,8 +212,8 @@ function SaleDetail({ id, onClose }) {
             {sale.lines.map((line) => (
               <tr key={line.id}>
                 <td>{line.name} {line.dosage}</td>
-                <td className="nowrap">{line.batch_number}</td>
-                <td className="nowrap">{formatDate(line.expiry_date)}</td>
+                <td className="stamp-cell">{line.batch_number}</td>
+                <td className="stamp-cell">{formatDate(line.expiry_date)}</td>
                 <td className="num">{line.quantity}</td>
                 <td className="num">{formatMoney(line.unit_price)}</td>
                 <td className="num">{formatMoney(line.purchase_cost)}</td>

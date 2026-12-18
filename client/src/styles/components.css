@@ -44,6 +44,13 @@
   flex-wrap: wrap;
 }
 
+/* Used alone, a wrapping row of small items (meta lines, filters, checkboxes) */
+.row-wrap:not(.row) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs) var(--space-sm);
+}
+
 .spacer {
   flex: 1;
 }

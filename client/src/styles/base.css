@@ -45,6 +45,11 @@ p {
   line-height: 1.4;
 }
 
+/* One stroke for every line icon (lucide), at every size (DESIGN.md, "Icons") */
+.lucide {
+  stroke-width: 1.75;
+}
+
 /* The pharmacy's mark and name (PharmacyLogo.jsx): public pages, the staff
    sidebar, the customer header and the printed reports. */
 .pharmacy-logo {
@@ -72,13 +77,20 @@ p {
 
 /* The signature: lot numbers, expiry dates and codes set like the stamp on a
    box (DESIGN.md, "Signature"). */
-.stamp {
+.stamp,
+.stamp-cell {
   font-family: var(--font-mono);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--slate);
   unicode-bidi: isolate;
   white-space: nowrap;
+}
+
+/* In a table the stamp is the value itself, so it reads at table size */
+.stamp-cell {
+  font-size: 13px;
+  color: var(--ink);
 }
 
 h1 {
@@ -185,15 +197,24 @@ textarea {
 }
 
 .sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   padding: var(--space-xxs) var(--space-xs) var(--space-md);
-  font-size: 16px;
+}
+
+.sidebar-brand-text {
+  min-width: 0;
+  font-size: 15px;
   font-weight: 600;
+  line-height: 1.3;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .sidebar-brand small {
   display: block;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 400;
   color: var(--steel);
 }
@@ -222,7 +243,7 @@ textarea {
 }
 
 .nav-item:hover {
-  background: var(--hairline);
+  background: rgba(22, 26, 25, 0.05);
   text-decoration: none;
 }
 
@@ -279,7 +300,7 @@ textarea {
     width: 60px;
     padding: var(--space-md) var(--space-xs);
   }
-  .sidebar-brand,
+  .sidebar-brand-text,
   .sidebar .nav-label,
   .sidebar-user-name,
   .nav-item .badge {
@@ -288,6 +309,10 @@ textarea {
   .nav-item {
     justify-content: center;
     padding: 0;
+  }
+  .sidebar-brand {
+    justify-content: center;
+    padding-inline: 0;
   }
   .staff-main {
     margin-inline-start: 60px;

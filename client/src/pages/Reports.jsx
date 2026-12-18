@@ -136,8 +136,8 @@ export default function Reports() {
               <td>
                 {batch.name} {batch.dosage}
               </td>
-              <td>{batch.batch_number}</td>
-              <td className="nowrap">{formatDate(batch.expiry_date)}</td>
+              <td className="stamp-cell">{batch.batch_number}</td>
+              <td className="stamp-cell">{formatDate(batch.expiry_date)}</td>
               <td>{batch.is_expired ? <Badge color="red">{t('Expired')}</Badge> : <Badge color="orange">{t('Expiring soon')}</Badge>}</td>
               <td className="num">{batch.quantity_remaining}</td>
               <td className="num">{formatMoney(batch.purchase_cost)}</td>

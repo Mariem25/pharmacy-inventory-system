@@ -323,12 +323,12 @@ export default function PurchaseOrders() {
               <td>{lineSummary(order)}</td>
               <td className="num">{formatMoney(order.total_cost)}</td>
               <td>
-                {formatDate(order.created_at)}
+                <span className="nowrap">{formatDate(order.created_at)}</span>
                 <span className="cell-sub">{t('by {name}', { name: order.created_by_name })}</span>
               </td>
               <td>
                 <Badge color={status.color}>{status.label}</Badge>
-                {order.received_at && <span className="cell-sub">{formatDate(order.received_at)}</span>}
+                {order.received_at && <span className="cell-sub nowrap">{formatDate(order.received_at)}</span>}
               </td>
               <td className="actions">
                 {order.status === 'draft' && (

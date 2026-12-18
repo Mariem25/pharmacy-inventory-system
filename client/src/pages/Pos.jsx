@@ -258,8 +258,8 @@ export default function Pos() {
                         <td>
                           {item.product_name} {item.dosage}
                         </td>
-                        <td>{item.batch_number}</td>
-                        <td className="nowrap">{formatDate(item.expiry_date)}</td>
+                        <td className="stamp-cell">{item.batch_number}</td>
+                        <td className="stamp-cell">{formatDate(item.expiry_date)}</td>
                         <td className="num">{item.quantity}</td>
                       </tr>
                     ))}

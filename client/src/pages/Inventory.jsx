@@ -64,9 +64,9 @@ function BatchRows({ product, onStockChanged }) {
               const badge = batch.quantity_remaining === 0 ? { label: t('Empty'), color: 'gray' } : expiryBadge(batch.days_left);
               return (
                 <tr key={batch.id}>
-                  <td>{batch.batch_number}</td>
+                  <td className="stamp-cell">{batch.batch_number}</td>
                   <td>{batch.supplier_name}</td>
-                  <td className="nowrap">{formatDate(batch.expiry_date)}</td>
+                  <td className="stamp-cell">{formatDate(batch.expiry_date)}</td>
                   <td>{badge ? <Badge color={badge.color}>{badge.label}</Badge> : <Badge color="green">{t('OK')}</Badge>}</td>
                   <td className="num">{batch.quantity_remaining}</td>
                   <td className="num">{formatMoney(batch.purchase_cost)}</td>

@@ -109,11 +109,6 @@ html:has(.storefront) {
   color: var(--ink);
 }
 
-/* One stroke for every icon on the customer pages (DESIGN.md, "Icons") */
-.storefront .lucide {
-  stroke-width: 1.75;
-}
-
 .storefront .store-logo:hover {
   text-decoration: none;
 }

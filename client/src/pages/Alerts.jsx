@@ -174,8 +174,8 @@ export default function Alerts() {
                 <td>
                   {batch.name} {batch.dosage}
                 </td>
-                <td>{batch.batch_number}</td>
-                <td className="nowrap">{formatDate(batch.expiry_date)}</td>
+                <td className="stamp-cell">{batch.batch_number}</td>
+                <td className="stamp-cell">{formatDate(batch.expiry_date)}</td>
                 <td>
                   <Badge color={badge.color}>{badge.label}</Badge>
                 </td>
@@ -214,8 +214,8 @@ export default function Alerts() {
               <td>
                 {batch.name} {batch.dosage}
               </td>
-              <td>{batch.batch_number}</td>
-              <td className="nowrap">{formatDate(batch.expiry_date)}</td>
+              <td className="stamp-cell">{batch.batch_number}</td>
+              <td className="stamp-cell">{formatDate(batch.expiry_date)}</td>
               <td>
                 <Badge color="red">{t('Expired')}</Badge>
               </td>

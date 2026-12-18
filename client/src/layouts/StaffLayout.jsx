@@ -28,6 +28,7 @@ import { fetchCounts } from '../store/countsSlice';
 import { Badge } from '../components/ui';
 import { ROLE_LABELS } from '../format';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { LogoMark } from '../components/PharmacyLogo';
 import { t } from '../i18n';
 
 // Every staff page, with the roles that may open it (labels in English, translated with t() below). The sidebar shows
@@ -81,8 +82,11 @@ export function StaffLayout() {
     <div className="staff-layout">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          Pharmacie du Jasmin
-          <small>{t('Staff')}</small>
+          <LogoMark size={28} />
+          <span className="sidebar-brand-text">
+            Pharmacie du Jasmin
+            <small>{t('Staff')}</small>
+          </span>
         </div>
 
         <nav className="sidebar-nav" aria-label={t('Main')}>
@@ -99,7 +103,7 @@ export function StaffLayout() {
                 title={t(item.label)}
                 className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
               >
-                <item.icon size={20} aria-hidden="true" />
+                <item.icon size={18} aria-hidden="true" />
                 <span className="nav-label">{t(item.label)}</span>
                 {/* Gray when zero, orange when something is waiting. */}
                 {number !== null && <Badge color={number > 0 ? 'orange' : 'gray'}>{number}</Badge>}
@@ -118,7 +122,7 @@ export function StaffLayout() {
             {ROLE_LABELS[user.role]}
           </div>
           <button className="nav-item" style={{ width: '100%', border: 'none', background: 'none', cursor: 'pointer' }} onClick={handleLogout} title={t('Log out')}>
-            <LogOut size={20} aria-hidden="true" />
+            <LogOut size={18} aria-hidden="true" />
             <span className="nav-label" style={{ textAlign: 'start' }}>{t('Log out')}</span>
           </button>
         </div>

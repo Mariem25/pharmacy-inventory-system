@@ -13,6 +13,7 @@ import { selectCartCount } from '../store/cartSlice';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { CategoryDot } from '../components/Storefront';
 import { timeRange } from '../format';
+import { PharmacyLogo } from '../components/PharmacyLogo';
 import { t } from '../i18n';
 
 // JavaScript counts days from Sunday = 0; the database from Monday = 1.
@@ -87,7 +88,7 @@ export function CustomerLayout() {
       <header className="store-header">
         <div className="store-header-inner">
           <Link to="/products" className="store-logo">
-            Pharmacie du Jasmin
+            <PharmacyLogo size={32} />
           </Link>
 
           <form className="store-search" onSubmit={handleSearch} role="search">

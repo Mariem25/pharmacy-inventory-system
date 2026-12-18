@@ -28,7 +28,8 @@ const PAGE_SIZE = 12;
 
 // The customer's product card (DESIGN.md, "Storefront style"): the DocMorris
 // grid card with the Parapharmacie.tn full-width button. Staff keep ProductCard.
-export function StoreProductCard({ product, waitingList }) {
+// showCategory: false inside one category, where every card would repeat it.
+export function StoreProductCard({ product, waitingList, showCategory = true }) {
   const dispatch = useDispatch();
   const name = `${product.name} ${product.dosage}`;
 
@@ -51,7 +52,7 @@ export function StoreProductCard({ product, waitingList }) {
         <Link to={`/products/${product.id}`}>{name}</Link>
       </h2>
       <p className="store-card-meta">{product.form}</p>
-      <CategoryLabel category={{ id: product.category_id, name: product.category_name }} />
+      {showCategory && <CategoryLabel category={{ id: product.category_id, name: product.category_name }} />}
       <div className="store-card-buy">
         <span className={`avail ${product.in_stock ? 'avail-in' : 'avail-out'}`}>{product.in_stock ? t('In stock') : t('Out of stock')}</span>
         <span className="store-price">{formatMoney(product.price)}</span>
@@ -226,7 +227,7 @@ export default function Catalog() {
           staff ? (
             <ProductCard key={product.id} product={product} staff waitingList={waitingList} />
           ) : (
-            <StoreProductCard key={product.id} product={product} waitingList={waitingList} />
+            <StoreProductCard key={product.id} product={product} waitingList={waitingList} showCategory={!categoryId} />
           )
         )}
       </div>

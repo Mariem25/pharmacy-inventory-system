@@ -92,6 +92,10 @@ export default function ProductDetail() {
                 </Alert>
               )}
               <div className="buy-box-action">
+                {/* On a phone this bar stays at the bottom of the screen, so it repeats the price. */}
+                <span className="buy-box-action-price" aria-hidden="true">
+                  {formatMoney(product.price)}
+                </span>
                 {product.in_stock ? (
                   <Button variant="primary" block onClick={handleAdd}>
                     {t('Add to cart')}

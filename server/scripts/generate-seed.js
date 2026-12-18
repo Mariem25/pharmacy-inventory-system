@@ -822,9 +822,9 @@ for (const [id, qty] of [...reservedAll].sort((a, b) => a[0] - b[0])) {
 }
 line();
 
-section('Product pictures for the 30 original products (files in database/product-images/).');
+section('Product pictures (files in database/product-images/, written by npm run images:generate).');
 line('UPDATE products SET image_url = CASE id');
-data.PRODUCT_IMAGES.forEach((file, i) => line(`  WHEN ${i + 1} THEN '${file}'`));
+data.PRODUCTS.forEach(([name, , dosage], i) => line(`  WHEN ${i + 1} THEN '${data.productImageName(name, dosage)}'`));
 line('  ELSE image_url\nEND;');
 
 fs.writeFileSync(OUT_FILE, `${out.join('\n')}\n`);

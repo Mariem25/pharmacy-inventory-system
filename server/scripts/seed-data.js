@@ -29,7 +29,8 @@ export const SUPPLIERS = [
 // [name, active ingredient, dosage, form, category, price, Rx (1/0), description,
 //  popularity (boxes per open day, roughly), season]
 // season: cold | fever | allergy | sun | null (see seasonFactor in generate-seed.js)
-// The first 30 are the original demo products (ids 1-30, photos in database/product-images).
+// The first 30 are the original demo products (ids 1-30). Every product has a
+// picture in database/product-images/ (see productImageName below).
 export const PRODUCTS = [
   ['Doliprane', 'Paracetamol', '500 mg', 'Tablet, box of 16', 1, 2.15, 0, 'Relieves mild to moderate pain and lowers fever.', 5, 'fever'],
   ['Doliprane', 'Paracetamol', '1000 mg', 'Tablet, box of 8', 1, 2.85, 0, 'Relieves pain and lowers fever in adults.', 3.5, 'fever'],
@@ -198,14 +199,19 @@ export const DEMO_BATCHES = [
 // put on a waiting list by the generator.
 export const DEMO_PROTECTED_PRODUCTS = [4, 8, 14, 18, 23, 26];
 
-export const PRODUCT_IMAGES = [
-  'doliprane-500.jpg', 'doliprane-1000.jpg', 'efferalgan-500.jpg', 'advil-200.jpg', 'aspegic-500.jpg',
-  'voltarene-emulgel.jpg', 'zyrtec-10.jpg', 'clarityne-10.jpg', 'rhinathiol.jpg', 'strepsils-honey-lemon.jpg',
-  'smecta.jpg', 'gaviscon.jpg', 'spasfon-80.jpg', 'imodium-2.jpg', 'vitamine-c-upsa.jpg',
-  'magne-b6.jpg', 'supradyn-energy.jpg', 'bepanthen.jpg', 'biafine.jpg', 'betadine.jpg',
-  'augmentin-1g.jpg', 'clamoxyl-500.jpg', 'zithromax-250.jpg', 'amlor-5.jpg', 'coversyl-5.jpg',
-  'tahor-20.jpg', 'glucophage-850.jpg', 'ventoline.jpg', 'inexium-20.jpg', 'levothyrox-50.jpg',
-];
+// The picture file of a product in database/product-images/: its name and
+// dosage in lowercase ASCII, e.g. "Doliprane", "500 mg" -> doliprane-500-mg.svg.
+// generate-product-images.js writes the files, generate-seed.js links them.
+export function productImageName(name, dosage) {
+  const slug = `${name} ${dosage}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // é -> e
+    .replace(/µ/g, 'u')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return `${slug}.svg`;
+}
 
 // Staff. The first four accounts are the demo accounts (README.md).
 // hire = days ago; left = days ago (status 'left'); leave = [from, to] in days

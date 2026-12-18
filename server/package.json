@@ -11,6 +11,7 @@
     "db:schema": "node scripts/db-load.js schema",
     "db:seed": "node scripts/db-load.js seed",
     "seed:generate": "node scripts/generate-seed.js",
+    "images:generate": "node scripts/generate-product-images.js",
     "db:reset": "node scripts/db-load.js schema seed"
   },
   "dependencies": {

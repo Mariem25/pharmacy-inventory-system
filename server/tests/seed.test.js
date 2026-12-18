@@ -5,6 +5,9 @@ import assert from 'node:assert/strict';
 import { pool } from './helpers.js';
 import { runSqlFile } from '../scripts/sql-runner.js';
 import { config } from '../src/config.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { app } from '../src/app.js';
 
 before(async () => {
   assert.match(config.db.database, /test/);
@@ -126,4 +129,25 @@ test('the README demo scenarios still hold', async () => {
   const [demo] = await pool.query("SELECT email, role, employment_status FROM users WHERE id <= 4 ORDER BY id");
   assert.deepEqual(demo.map((u) => u.role), ['admin', 'pharmacist', 'cashier', 'customer']);
   assert.ok(demo.every((u) => u.employment_status === 'active'));
+});
+
+test('every product has a picture file, and the server sends it as an image', async () => {
+  const [products] = await pool.query('SELECT id, image_url FROM products ORDER BY id');
+  for (const product of products) {
+    assert.ok(product.image_url, `product ${product.id} has no picture`);
+    assert.ok(fs.existsSync(path.join(config.seedImagesDir, product.image_url)), `missing file ${product.image_url}`);
+  }
+
+  // One seed picture through the real app, at the address the catalog uses.
+  const server = await new Promise((resolve) => {
+    const s = app.listen(0, () => resolve(s));
+  });
+  try {
+    const response = await fetch(`http://localhost:${server.address().port}/api/product-images/${products[0].image_url}`);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get('content-type'), /^image\//);
+    await response.arrayBuffer();
+  } finally {
+    await new Promise((resolve) => server.close(resolve));
+  }
 });

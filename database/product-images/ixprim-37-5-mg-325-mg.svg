@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img">
+<title>Ixprim 37.5 mg / 325 mg</title>
+<rect width="600" height="600" fill="#f6f5f4"/>
+<rect x="50.5" y="90.5" width="499" height="439" rx="10" fill="#ffffff" stroke="#c8c4be"/>
+<rect x="51" y="91" width="498" height="18" rx="9" fill="#1b6e6b"/>
+<rect x="51" y="100" width="498" height="9" fill="#1b6e6b"/>
+<g font-family="Inter, 'Segoe UI', Arial, sans-serif" text-anchor="middle">
+<text x="300" y="250" font-size="50" font-weight="700" fill="#1a1a1a">Ixprim</text>
+<text x="300" y="312" font-size="34" fill="#1a1a1a">37.5 mg / 325 mg</text>
+<text x="300" y="364" font-size="24" fill="#5d5b54">Coated tablet, box of 20</text>
+<text x="300" y="500" font-size="22" font-weight="600" fill="#1b6e6b">Rx</text>
+</g>
+</svg>

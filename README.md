@@ -132,7 +132,7 @@ The same day always gives the same file (fixed random seed); `-- --today=2026-12
 
 ## Product pictures
 
-The demo products expect photos of their boxes in `database/product-images/`. The README in that folder lists the file name for each medicine; save a photo under that name and reload the page. Until then a placeholder is shown. Pharmacists can also upload or replace a photo on the product form (*Inventory > Edit*); those uploads go to `server/uploads/products/`, which is not in git.
+Every demo product has a picture in `database/product-images/`: a plain label with its name, dosage and form (we have no photos of the real boxes). `npm run images:generate` (in `server/`) writes them again; the README in that folder gives the file name rule. Pharmacists and admins upload a real photo on the product form (*Inventory > Edit*); it replaces the label at once and is stored in `server/uploads/products/`, which is not in git. A product with no picture, or whose file is missing, shows a neutral placeholder.
 
 ## Check the translations
 

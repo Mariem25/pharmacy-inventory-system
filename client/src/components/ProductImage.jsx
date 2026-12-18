@@ -13,7 +13,10 @@ import { t } from '../i18n';
 import { categoryStyle } from '../categoryStyle';
 
 export function ProductImage({ product, size = 'card' }) {
-  const [failed, setFailed] = useState(false);
+  // The address that failed to load, not a yes/no: when the picture changes
+  // (a new upload, or a file chosen on the product form) it is tried again.
+  const [failedSrc, setFailedSrc] = useState(null);
+  const failed = failedSrc !== null && failedSrc === product.image_url;
   const name = `${product.name} ${product.dosage}`;
   const { tint } = categoryStyle({ id: product.category_id, name: product.category_name });
   const frame = `product-image product-image-${size} tint-${tint}`;
@@ -27,7 +30,7 @@ export function ProductImage({ product, size = 'card' }) {
   }
   return (
     <div className={frame}>
-      <img src={product.image_url} alt={name} loading="lazy" onError={() => setFailed(true)} />
+      <img src={product.image_url} alt={name} loading="lazy" onError={() => setFailedSrc(product.image_url)} />
     </div>
   );
 }

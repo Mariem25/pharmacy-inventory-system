@@ -4,6 +4,13 @@ A web app that runs an independent pharmacy's stock and sales, with a pickup-ord
 
 What makes it more than an online store: medicines are stocked in **batches** with expiry dates, sales take the batch that **expires first** (FEFO), customer orders **reserve** stock, every order waits for a **pharmacist's approval**, and prescriptions are **checked at pickup**.
 
+## Team
+
+- **Mariem Abidi**: catalogue, stock, suppliers and purchase orders
+- **Nesrine Ismaili**: accounts, security, app foundation and meetings
+- **Nader Nakhlia**: sales and customer orders
+- **Youssef Ben Amara**: owner dashboard, employees and reports
+
 - `PLAN.md` — the project plan
 - `DESIGN.md` — the UI design system
 - `docs/API.md` — every API route with its roles

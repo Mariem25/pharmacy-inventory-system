@@ -1,5 +1,8 @@
 // /products/:id — one product: description, price, prescription badge.
+// Customers get the storefront layout (picture, buy box, key facts; DESIGN.md,
+// "Storefront style"); staff keep the staff card with the stock numbers.
 import { useParams } from 'react-router-dom';
+import { Check, Store, Truck } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
@@ -12,6 +15,7 @@ import { ErrorState, SkeletonBlocks } from '../components/States';
 import { formatMoney, stockBadge } from '../format';
 import { t } from '../i18n';
 import { ProductImage } from '../components/ProductImage';
+import { CategoryDot } from '../components/Storefront';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -45,6 +49,106 @@ export default function ProductDetail() {
   function handleAdd() {
     dispatch(addToCart(product));
     dispatch(showToast(t('Added to cart: {product}', { product: `${product.name} ${product.dosage}` })));
+  }
+
+  if (!staff) {
+    const waiting = waitingList.isWaiting(product.id);
+    const category = { id: product.category_id, name: product.category_name };
+    return (
+      <div className="store-product-page">
+        <PageHeader title={`${product.name} ${product.dosage}`} breadcrumb={breadcrumb}>
+          <div className="store-chips">
+            <span className="store-chip">
+              <CategoryDot category={category} />
+              {product.category_name}
+            </span>
+            {product.requires_prescription && <RxBadge />}
+          </div>
+        </PageHeader>
+
+        <div className="store-product">
+          <ProductImage product={product} size="large" />
+
+          <div className="stack">
+            <section className="buy-box" aria-label={t('Price and availability')}>
+              <span className={`avail ${product.in_stock ? 'avail-in' : 'avail-out'}`}>
+                {product.in_stock ? t('In stock') : t('Out of stock')}
+              </span>
+              <p className="buy-box-price">{formatMoney(product.price)}</p>
+              {product.description && <p>{product.description}</p>}
+              <p className="buy-box-note">
+                {product.requires_prescription ? <Store size={16} aria-hidden="true" /> : <Truck size={16} aria-hidden="true" />}
+                <span>
+                  {product.requires_prescription
+                    ? t('Pickup at the counter only. A pharmacist approves the order, and you bring your prescription when you collect.')
+                    : t('Pickup at the counter, or delivery with cash on delivery.')}
+                </span>
+              </p>
+              {!product.in_stock && (
+                <Alert type="info">
+                  {waiting
+                    ? t('You are on the waiting list. The pharmacy will call you when this medicine is back in stock.')
+                    : t('Out of stock. Click "Notify me when available" and the pharmacy will call you when it is back.')}
+                </Alert>
+              )}
+              <div className="buy-box-action">
+                {product.in_stock ? (
+                  <Button variant="primary" block onClick={handleAdd}>
+                    {t('Add to cart')}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    block
+                    disabled={waiting}
+                    loading={waitingList.joiningId === product.id}
+                    onClick={() => waitingList.join(product)}
+                  >
+                    {t('Notify me when available')}
+                  </Button>
+                )}
+              </div>
+            </section>
+
+            <section className="key-facts" aria-labelledby="key-facts-title">
+              <h2 id="key-facts-title">{t('Key facts')}</h2>
+              <ul>
+                <li>
+                  <Check size={16} aria-hidden="true" />
+                  <span>
+                    <span className="key-facts-label">{t('Active ingredient')}:</span> {product.active_ingredient}
+                  </span>
+                </li>
+                <li>
+                  <Check size={16} aria-hidden="true" />
+                  <span>
+                    <span className="key-facts-label">{t('Dosage')}:</span> {product.dosage}
+                  </span>
+                </li>
+                <li>
+                  <Check size={16} aria-hidden="true" />
+                  <span>
+                    <span className="key-facts-label">{t('Form')}:</span> {product.form}
+                  </span>
+                </li>
+                <li>
+                  <Check size={16} aria-hidden="true" />
+                  <span>
+                    <span className="key-facts-label">{t('Category')}:</span> {product.category_name}
+                  </span>
+                </li>
+                {product.requires_prescription && (
+                  <li>
+                    <Check size={16} aria-hidden="true" />
+                    <strong>{t('Bring your prescription when you collect.')}</strong>
+                  </li>
+                )}
+              </ul>
+            </section>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (

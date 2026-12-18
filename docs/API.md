@@ -90,7 +90,7 @@ Messages are in English. For validation errors, `details_i18n` gives each field'
 |---|---|---|---|
 | GET | `/api/orders/checkout-info` | customer | The rules the cart displays: `deposit_amount`, `delivery_fee`, `pickup_window_hours`, `payment_mode` (`demo`). |
 | POST | `/api/orders` | customer | Checkout. Body: `items: [{ product_id, quantity }]`, `pickup_name`, `pickup_phone` (who will collect or receive), `fulfillment` (`pickup` or `delivery`, default pickup), `delivery_address` (required for delivery), `deposit_confirmed` (the click on "Pay deposit (demo)"; no card data). Takes the deposit. Checks availability, reserves nothing. No prescription is uploaded. |
-| GET | `/api/orders/mine` | customer | The customer's own orders with status and rejection reason. |
+| GET | `/api/orders/mine` | customer | The customer's own orders with status and rejection reason. Each item has `image_url`: the picture's address, as in `GET /api/products`, or `null`. |
 | GET | `/api/orders` | Staff | The order queue. Query: `status`. |
 | GET | `/api/orders/:id` | All | One order. A customer can only open their own. |
 | POST | `/api/orders/:id/approve` | Ph/Ad | Pending → Approved. Re-checks stock and reserves it atomically. |

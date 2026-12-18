@@ -643,7 +643,12 @@ test('a prescription order over HTTP: order, approve, ready, prescription checke
 
   // The customer sees the final state in "my orders".
   const mine = await api('GET', '/api/orders/mine', { cookie: customerCookie });
-  assert.equal(mine.body.orders.find((o) => o.id === orderId).status, 'completed');
+  const finished = mine.body.orders.find((o) => o.id === orderId);
+  assert.equal(finished.status, 'completed');
+  // Each line carries the picture's address (or null), for the thumbnails in "My orders".
+  for (const item of finished.items) {
+    assert.ok(item.image_url === null || item.image_url.startsWith('/api/product-images/'));
+  }
 });
 
 test('delivery over HTTP: address required, fee shown, delivered by staff', async () => {

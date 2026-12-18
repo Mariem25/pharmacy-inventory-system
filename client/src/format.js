@@ -88,3 +88,7 @@ export function stockBadge(product) {
   if (product.available < product.low_stock_threshold) return { label: t('Low stock'), color: 'orange' };
   return { label: t('In stock'), color: 'green' };
 }
+
+// "08:00–19:30" kept left to right inside Arabic text (Unicode isolate marks),
+// so a right-to-left sentence does not show it as "19:30–08:00".
+export const timeRange = (from, to) => `\u2066${from}–${to}\u2069`;

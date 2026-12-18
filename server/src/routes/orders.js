@@ -48,7 +48,7 @@ async function loadOrders(whereSql, params) {
   if (orders.length === 0) return [];
 
   const [items] = await pool.query(
-    `SELECT oi.order_id, oi.product_id, p.name, p.dosage, p.requires_prescription, oi.quantity, oi.unit_price
+    `SELECT oi.order_id, oi.product_id, p.name, p.dosage, p.image_url, p.requires_prescription, oi.quantity, oi.unit_price
        FROM order_items oi
        JOIN products p ON p.id = oi.product_id
       WHERE oi.order_id IN (?)
@@ -58,7 +58,12 @@ async function loadOrders(whereSql, params) {
   for (const order of orders) {
     order.items = items
       .filter((item) => item.order_id === order.id)
-      .map((item) => ({ ...item, requires_prescription: item.requires_prescription === 1 }));
+      .map((item) => ({
+        ...item,
+        requires_prescription: item.requires_prescription === 1,
+        // The picture's address, as GET /api/products gives it (thumbnails in My orders).
+        image_url: item.image_url ? `/api/product-images/${item.image_url}` : null,
+      }));
     // True when the customer must show a paper prescription at pickup.
     order.needs_prescription = order.items.some((item) => item.requires_prescription);
     order.total = totalOf(order.items);

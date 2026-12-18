@@ -12,6 +12,7 @@ import { ConfirmDialog } from '../components/Modal';
 import { DEPOSIT_STATUS, formatDateTime, formatMoney, ORDER_STATUS } from '../format';
 import { t } from '../i18n';
 import { OrderReview } from '../components/Reviews';
+import { ProductImage } from '../components/ProductImage';
 
 // One plain sentence per status, so the customer knows what happens next.
 // (English sentences; t() translates them when they are shown.)
@@ -92,16 +93,17 @@ export default function MyOrders() {
                 </p>
               )}
 
-              <div>
+              <ul className="order-lines">
                 {order.items.map((item) => (
-                  <div key={item.product_id} className="summary-line">
-                    <span>
+                  <li key={item.product_id} className="order-line">
+                    <ProductImage product={item} size="thumb" />
+                    <span className="order-line-name">
                       {item.quantity} × {item.name} {item.dosage} {item.requires_prescription && <RxBadge />}
                     </span>
-                    <span>{formatMoney((item.quantity * Math.round(item.unit_price * 1000)) / 1000)}</span>
-                  </div>
+                    <span className="order-line-price">{formatMoney((item.quantity * Math.round(item.unit_price * 1000)) / 1000)}</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
 
               {order.needs_prescription && ['pending', 'approved', 'ready'].includes(order.status) && (
                 <Alert type="info">{t('Bring your prescription when you collect this order.')}</Alert>

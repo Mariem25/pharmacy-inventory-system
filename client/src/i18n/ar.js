@@ -707,6 +707,26 @@ export default {
 
   // Sidebar group (owner area)
   'Pharmacy': 'الصيدلية',
+  // Storefront style (customer pages)
+  "Add {product} to the cart": "أضف {product} إلى السلة",
+  "Call us about an order": "اتصل بنا بخصوص طلب",
+  "Cart, {count} items": "السلة، {count} منتجات",
+  "Closed today": "مغلقة اليوم",
+  "Delivery for items without a prescription": "توصيل المنتجات التي لا تحتاج وصفة طبية",
+  "How ordering works": "كيف يتم الطلب",
+  "Items without a prescription, {fee}, cash on delivery.": "المنتجات التي لا تحتاج وصفة، {fee}، الدفع عند الاستلام.",
+  "Key facts": "معلومات أساسية",
+  "Open today {hours}": "مفتوحة اليوم {hours}",
+  "Opening hours below": "أوقات العمل أدناه",
+  "Pickup at the counter": "الاستلام من الصيدلية",
+  "Pickup at the counter only. A pharmacist approves the order, and you bring your prescription when you collect.": "الاستلام من الصيدلية فقط. يوافق الصيدلي على الطلب، وتحضر وصفتك الطبية عند الاستلام.",
+  "Pickup at the counter, or delivery with cash on delivery.": "الاستلام من الصيدلية، أو التوصيل مع الدفع عند الاستلام.",
+  "Price and availability": "السعر والتوفر",
+  "Ready once a pharmacist has approved your order.": "جاهز بعد موافقة الصيدلي على طلبك.",
+  "Refundable deposit": "عربون قابل للاسترجاع",
+  "Search medicines…": "ابحث عن دواء…",
+  "Skip to content": "انتقل إلى المحتوى",
+  "{amount} paid now, deducted from what you pay.": "{amount} تُدفع الآن وتُخصم مما تدفعه.",
   // Upload checks
   "The file is not a real JPG, PNG or WebP image.": "الملف ليس صورة JPG أو PNG أو WebP حقيقية.",
   // ---------------- Owner area (Change 17) ----------------

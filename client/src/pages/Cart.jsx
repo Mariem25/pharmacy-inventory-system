@@ -13,10 +13,11 @@ import { showToast } from '../store/toastSlice';
 import { Alert, Button, PageHeader, RxBadge } from '../components/ui';
 import { TextField } from '../components/Field';
 import { ConfirmDialog } from '../components/Modal';
-import { EmptyState, ErrorState, SkeletonBlocks } from '../components/States';
+import { ErrorState, SkeletonBlocks } from '../components/States';
 import { formatMoney } from '../format';
 import { t } from '../i18n';
 import { ProductImage } from '../components/ProductImage';
+import { OrderServiceFacts } from '../components/Storefront';
 
 // Adds or subtracts amounts in millimes, so 0.1 + 0.2 never gives 0.30000000000000004.
 const addMoney = (...amounts) => amounts.reduce((sum, amount) => sum + Math.round(amount * 1000), 0) / 1000;
@@ -85,10 +86,16 @@ export default function Cart() {
     return (
       <>
         <PageHeader title={t('Cart')} />
-        <EmptyState
-          message={t('Your cart is empty. Add medicines from the catalog to place an order.')}
-          action={<Button to="/products">{t('Browse the catalog')}</Button>}
-        />
+        {/* DocMorris: a plain information box, then how ordering works. No drawing. */}
+        <div className="stack">
+          <Alert type="info">{t('Your cart is empty. Add medicines from the catalog to place an order.')}</Alert>
+          <div>
+            <Button variant="primary" to="/products">
+              {t('Browse the catalog')}
+            </Button>
+          </div>
+          <OrderServiceFacts />
+        </div>
       </>
     );
   }
@@ -98,6 +105,7 @@ export default function Cart() {
       <PageHeader title={t('Cart')} />
 
       <div className="split">
+        <div className="stack">
         <div className="table-wrap">
           <table className="table">
             <thead>
@@ -169,8 +177,10 @@ export default function Cart() {
             </tbody>
           </table>
         </div>
+        <OrderServiceFacts />
+        </div>
 
-        <section className="card stack" aria-label={t('Order summary')}>
+        <section className="card stack store-summary" aria-label={t('Order summary')}>
           <h2>{t('Your order')}</h2>
           {error && <Alert type="error">{error}</Alert>}
 

@@ -739,6 +739,26 @@ export default {
 
   // Sidebar group (owner area)
   'Pharmacy': 'Pharmacie',
+  // Storefront style (customer pages)
+  "Add {product} to the cart": "Ajouter {product} au panier",
+  "Call us about an order": "Appelez-nous pour une commande",
+  "Cart, {count} items": "Panier, {count} articles",
+  "Closed today": "Fermé aujourd'hui",
+  "Delivery for items without a prescription": "Livraison des produits sans ordonnance",
+  "How ordering works": "Comment commander",
+  "Items without a prescription, {fee}, cash on delivery.": "Produits sans ordonnance, {fee}, paiement à la livraison.",
+  "Key facts": "L'essentiel",
+  "Open today {hours}": "Ouvert aujourd'hui {hours}",
+  "Opening hours below": "Horaires ci-dessous",
+  "Pickup at the counter": "Retrait au comptoir",
+  "Pickup at the counter only. A pharmacist approves the order, and you bring your prescription when you collect.": "Retrait au comptoir uniquement. Un pharmacien valide la commande, et vous apportez votre ordonnance au retrait.",
+  "Pickup at the counter, or delivery with cash on delivery.": "Retrait au comptoir, ou livraison avec paiement à la livraison.",
+  "Price and availability": "Prix et disponibilité",
+  "Ready once a pharmacist has approved your order.": "Prête dès qu'un pharmacien a validé votre commande.",
+  "Refundable deposit": "Caution remboursable",
+  "Search medicines…": "Rechercher un médicament…",
+  "Skip to content": "Aller au contenu",
+  "{amount} paid now, deducted from what you pay.": "{amount} payés maintenant, déduits de ce que vous payez.",
   // Upload checks
   "The file is not a real JPG, PNG or WebP image.": "Le fichier n'est pas une vraie image JPG, PNG ou WebP.",
   // ---------------- Owner area (Change 17) ----------------

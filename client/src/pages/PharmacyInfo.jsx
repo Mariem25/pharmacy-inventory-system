@@ -2,13 +2,15 @@
 // Everything shown here comes from the database (GET /api/pharmacy); the
 // admin edits it on /admin/pharmacy.
 import { useSelector } from 'react-redux';
-import { ExternalLink } from 'lucide-react';
+import { Clock, ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import { Alert, Badge, Button, PageHeader } from '../components/ui';
 import { ErrorState, SkeletonBlocks } from '../components/States';
+import { timeRange } from '../format';
 import { t } from '../i18n';
 import { PublicReviews } from '../components/Reviews';
+import { ServiceFacts } from '../components/Storefront';
 
 // English names; dayName() translates them.
 export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -54,7 +56,23 @@ export default function PharmacyInfo() {
       <PageHeader title={pharmacy.name} action={editButton} />
 
       <div className="stack" style={{ maxWidth: 880 }}>
-        {today &&
+        {/* Customers: the shop's facts as a row (Parapharmacie.tn, DESIGN.md "Storefront style"). */}
+        {user.role === 'customer' && (
+          <ServiceFacts
+            label={t('Contact')}
+            facts={[
+              {
+                icon: Clock,
+                title: today?.is_open ? t('Open today {hours}', { hours: timeRange(today.opens_at, today.closes_at) }) : t('Closed today'),
+                text: today?.is_on_duty ? t('The pharmacy is on duty (de garde) today.') : t('Opening hours below'),
+              },
+              { icon: Phone, title: pharmacy.phone, href: `tel:${pharmacy.phone}`, text: t('Call us about an order') },
+              { icon: Mail, title: pharmacy.email, href: `mailto:${pharmacy.email}`, text: t('Email') },
+              { icon: MapPin, title: pharmacy.address, text: t('Pickup at the counter') },
+            ]}
+          />
+        )}
+        {user.role !== 'customer' && today &&
           (today.is_open ? (
             <Alert type={today.is_on_duty ? 'warning' : 'info'}>
               {t('Open today from {from} to {to}.', { from: today.opens_at, to: today.closes_at })}
@@ -64,6 +82,8 @@ export default function PharmacyInfo() {
             <Alert type="warning">{t('Closed today.')}</Alert>
           ))}
 
+        {/* Customers see these details in the facts row above. */}
+        {user.role !== 'customer' && (
         <section className="card card-lg">
           <h2 style={{ marginBottom: 12 }}>{t('Contact')}</h2>
           <dl className="detail-list">
@@ -79,6 +99,7 @@ export default function PharmacyInfo() {
             <dd>{pharmacy.address}</dd>
           </dl>
         </section>
+        )}
 
         <section className="card card-lg stack">
           <h2>{t('Where to find us')}</h2>

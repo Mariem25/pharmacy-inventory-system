@@ -21,8 +21,55 @@ import { EmptyState, ErrorState } from '../components/States';
 import { formatMoney, pluralize, stockBadge } from '../format';
 import { t } from '../i18n';
 import { ProductImage } from '../components/ProductImage';
+import { CategoryDot, CategoryLabel } from '../components/Storefront';
+import { categoryAccent, ALL_CATEGORIES_ICON } from '../categoryAccent';
 
 const PAGE_SIZE = 12;
+
+// The customer's product card (DESIGN.md, "Storefront style"): the DocMorris
+// grid card with the Parapharmacie.tn full-width button. Staff keep ProductCard.
+export function StoreProductCard({ product, waitingList }) {
+  const dispatch = useDispatch();
+  const name = `${product.name} ${product.dosage}`;
+
+  function handleAdd() {
+    dispatch(addToCart(product));
+    dispatch(showToast(t('Added to cart: {product}', { product: name })));
+  }
+
+  return (
+    <article className="store-card">
+      <Link to={`/products/${product.id}`} tabIndex={-1} aria-hidden="true">
+        <ProductImage product={product} size="card" />
+      </Link>
+      {product.requires_prescription && (
+        <div>
+          <RxBadge />
+        </div>
+      )}
+      <h2 className="store-card-name">
+        <Link to={`/products/${product.id}`}>{name}</Link>
+      </h2>
+      <p className="store-card-meta">{product.form}</p>
+      <CategoryLabel category={{ id: product.category_id, name: product.category_name }} />
+      <div className="store-card-buy">
+        <span className={`avail ${product.in_stock ? 'avail-in' : 'avail-out'}`}>{product.in_stock ? t('In stock') : t('Out of stock')}</span>
+        <span className="store-price">{formatMoney(product.price)}</span>
+        {product.in_stock ? (
+          <Button variant="primary" block onClick={handleAdd} aria-label={t('Add {product} to the cart', { product: name })}>
+            {t('Add to cart')}
+          </Button>
+        ) : waitingList?.isWaiting(product.id) ? (
+          <span className="store-card-meta">{t('We will call you')}</span>
+        ) : (
+          <Button block loading={waitingList?.joiningId === product.id} onClick={() => waitingList?.join(product)}>
+            {t('Notify me')}
+          </Button>
+        )}
+      </div>
+    </article>
+  );
+}
 
 // waitingList (customers only): lets an out-of-stock card offer "Notify me".
 export function ProductCard({ product, staff, waitingList }) {
@@ -146,6 +193,7 @@ export default function Catalog() {
             className={`filter-item ${categoryId === String(category.id) ? 'active' : ''}`}
             onClick={() => chooseCategory(String(category.id))}
           >
+            {!staff && <CategoryDot category={category} />}
             {category.name}
           </button>
         ))}
@@ -160,7 +208,7 @@ export default function Catalog() {
     content = (
       <div className="catalog-grid" aria-busy="true" aria-label={t('Loading')}>
         {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="skeleton-block" style={{ height: 168 }} />
+          <div key={index} className="skeleton-block" style={{ height: staff ? 168 : 360 }} />
         ))}
       </div>
     );
@@ -174,9 +222,13 @@ export default function Catalog() {
   } else {
     content = (
       <div className="catalog-grid">
-        {products.map((product) => (
-          <ProductCard key={product.id} product={product} staff={staff} waitingList={waitingList} />
-        ))}
+        {products.map((product) =>
+          staff ? (
+            <ProductCard key={product.id} product={product} staff waitingList={waitingList} />
+          ) : (
+            <StoreProductCard key={product.id} product={product} waitingList={waitingList} />
+          )
+        )}
       </div>
     );
   }
@@ -196,6 +248,35 @@ export default function Catalog() {
       );
     } else if (categoryList.length === 0) {
       tiles = <EmptyState message={t('There are no categories yet. Products added in the inventory appear here.')} />;
+    } else if (!staff) {
+      // Customers: tiles in the category's accent with its icon (DESIGN.md, "Storefront style").
+      tiles = (
+        <div className="store-tiles">
+          <Link to="/products?category=all" className="store-tile tile-all">
+            <span className="store-tile-icon" aria-hidden="true">
+              <ALL_CATEGORIES_ICON size={22} />
+            </span>
+            <span>
+              <span className="store-tile-name">{t('All categories')}</span>
+              <span className="store-tile-count">{pluralize(categories.data.total_products, 'product')}</span>
+            </span>
+          </Link>
+          {categoryList.map((category) => {
+            const { accent, icon: Icon } = categoryAccent(category);
+            return (
+              <Link key={category.id} to={`/products?category=${category.id}`} className={`store-tile tile-${accent}`}>
+                <span className="store-tile-icon" aria-hidden="true">
+                  <Icon size={22} />
+                </span>
+                <span>
+                  <span className="store-tile-name">{category.name}</span>
+                  <span className="store-tile-count">{pluralize(category.product_count, 'product')}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      );
     } else {
       tiles = (
         <div className="category-grid">
